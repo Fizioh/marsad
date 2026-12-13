@@ -43,6 +43,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `zone_geometry(name)`: polygon of a loaded maritime zone by name, so `next_passes`
   accepts zone names.
 - End-to-end test that runs the MCP server over stdio.
+- Validation protocol for satellite passes against ESA acquisition plans
+  (`docs/validation-protocol.md`), written before any measurement.
 - Read-only database account `marsad_reader` for the MCP server (`MARSAD_READER_USER`,
   `MARSAD_READER_PASSWORD`), created by `db/create-reader.sh`: it may only read the
   `marsad` schema, its sessions are read-only, and queries are cancelled after
@@ -69,6 +71,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- `depth_at` treats the outer east and south edges of a grid as inside it instead of
+  returning `out_of_coverage`, and resolves points on pixel edges with a fixed rule (the
+  pixel to the east or south, with a small tolerance for floating point edges) (#11).
 - `next_passes` returns a pass already in progress at the start of the search, or still
   in progress at its end, with its real start and end instead of cutting it at the window
   edge, and flags it with the new `Pass.overlaps_window_edge` field (#10).

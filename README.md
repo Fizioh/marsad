@@ -257,6 +257,8 @@ depth_at(56.5, 25.0)
 `depth_m` is a depth: metres below mean sea level, **positive down**. `elevation_m` is the
 raw grid value, positive up as in GEBCO. Points where the grid is at or above 0 m have
 `status='land'` and no depth; points with no loaded data have `status='out_of_coverage'`.
+A point on the edge between two pixels takes the pixel to its east or south, and the outer
+edges of a grid are inside it, so the answer never depends on rounding.
 
 ```python
 from marsad.zones import maritime_zone_at
