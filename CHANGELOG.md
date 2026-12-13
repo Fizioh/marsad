@@ -15,3 +15,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Continuous integration for lint, unit tests and database tests.
 - Local PostgreSQL + PostGIS (with raster support) through Docker Compose.
 - Pre-commit hooks, including a Conventional Commits message check.
+- `DEMO_BBOX` constant for the demonstration area and a database connection helper reading
+  `POSTGRES_*` settings from the environment or `.env`.
+- `marsad-load-bathymetry`: downloads the GEBCO grid, clips it to the demonstration area and
+  loads it into `marsad.bathymetry` as PostGIS raster tiles.

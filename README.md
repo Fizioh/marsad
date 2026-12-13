@@ -96,6 +96,26 @@ pytest                      # database tests are skipped if PostGIS is not runni
 
 Stop the database with `docker compose down` (add `-v` to delete its data).
 
+### Loading the data
+
+The loaders download open datasets into `data/raw/` (never committed), clip them to the
+demonstration area (`DEMO_BBOX` in `src/marsad/config.py`: longitude 54 to 60 E, latitude
+22 to 27 N) and load them into the `marsad` schema. Each one is a single command and can be
+run again to refresh the data.
+
+```bash
+pip install -e ".[load]"     # rasterio, needed by the bathymetry loader (included in [dev])
+
+# GEBCO_2024 grid (15 arc-second) into marsad.bathymetry, as PostGIS raster tiles.
+# The default download is the global GeoTIFF archive (several GB). To start faster, export
+# the demonstration area from https://download.gebco.net and pass the file instead.
+marsad-load-bathymetry
+marsad-load-bathymetry --file data/raw/gebco_subset.tif
+```
+
+Rasters are read and clipped with rasterio and written with `ST_SetValues`, so neither
+`raster2pgsql` nor a system GDAL is needed. Run any loader with `--help` for its options.
+
 ## Contributing
 
 Contributions are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) first: it explains
