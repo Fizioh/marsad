@@ -134,6 +134,17 @@ depth_at(56.5, 25.0)
 raw grid value, positive up as in GEBCO. Points where the grid is at or above 0 m have
 `status='land'` and no depth; points with no loaded data have `status='out_of_coverage'`.
 
+```python
+from marsad.zones import maritime_zone_at
+
+maritime_zone_at(56.5, 25.0)
+# ZoneResult(zone_type='eez', name='...', sovereign='...', source='MarineRegions:eez', ...)
+```
+
+`zone_type` is `territorial_sea`, `eez`, `high_seas` (inside the loaded area but in no
+zone) or `out_of_coverage` (no EEZ data loaded there). A point on a boundary counts as
+inside; `also_in` lists every other zone that contains the point.
+
 ## Contributing
 
 Contributions are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) first: it explains

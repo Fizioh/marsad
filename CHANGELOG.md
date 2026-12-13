@@ -23,3 +23,5 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   demonstration area from the Marine Regions WFS and loads them into `marsad.maritime_zones`.
 - `depth_at(lon, lat)`: depth in metres (positive down), source and resolution from the
   finest loaded grid, with explicit `land` and `out_of_coverage` results.
+- `maritime_zone_at(lon, lat)`: territorial sea or EEZ containing a point (name, sovereign,
+  Marine Regions id), "high seas", or `out_of_coverage` outside the loaded area.

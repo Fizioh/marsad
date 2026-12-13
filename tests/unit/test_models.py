@@ -25,3 +25,10 @@ def test_depth_result_serialises_to_json() -> None:
     result = DepthResult(longitude=56.3, latitude=25.3, status="out_of_coverage")
     assert result.model_dump()["status"] == "out_of_coverage"
     assert '"depth_m":null' in result.model_dump_json()
+
+
+def test_maritime_zone_at_validates_coordinates_first() -> None:
+    from marsad.zones import maritime_zone_at
+
+    with pytest.raises(ValueError):
+        maritime_zone_at(0, 95)

@@ -60,3 +60,24 @@ def synthetic_bathymetry(conn):
     insert_raster(conn, "SYNTH_COARSE", COARSE, west=100, north=-10, res=1.0)
     insert_raster(conn, "SYNTH_FINE", FINE, west=100, north=-10, res=0.5)
     return conn
+
+
+@pytest.fixture
+def synthetic_zones(conn):
+    """EEZ A (lon 10-12), a joint EEZ (12-13) and A's territorial sea (10-10.5), lat 10-12.
+
+    Both layers are recorded as loaded over lon 9-14, lat 9-13, so lon 13-14 is high seas.
+    """
+    from marsad import zones
+    from marsad.config import BBox
+    from marsad.loaders.zones import load_zones, parse_zone
+    from zone_samples import EEZ_A, EEZ_JOINT, TS_A
+
+    zones.ensure_schema(conn)
+    conn.execute("DELETE FROM marsad.maritime_zones")
+    conn.execute("DELETE FROM marsad.maritime_zone_coverage")
+    area = BBox(9, 9, 14, 13)
+    eez = [parse_zone(EEZ_A, "eez"), parse_zone(EEZ_JOINT, "eez")]
+    load_zones(conn, eez, "TEST:eez", "eez", area)
+    load_zones(conn, [parse_zone(TS_A, "territorial_sea")], "TEST:12nm", "territorial_sea", area)
+    return conn
