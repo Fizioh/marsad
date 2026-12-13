@@ -9,6 +9,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- One command to try the server: `uvx --from git+https://github.com/Fizioh/marsad
+  marsad-mcp` (and `uvx marsad-mcp` after the first PyPI release). Orbital elements are
+  cached in `~/.cache/marsad` when no `data/` directory exists.
+- CI `package` job (build, `twine check`, the installed wheel tested over stdio) and a
+  `Release` workflow that publishes version tags to PyPI with trusted publishing.
 - `marsad-check-concordance` and `docs/concordance.md`: predicted passes checked against
   the images actually published, both ways; first results in the README status.
 - Map: "Last 30 days" list of past passes marked "image found", "no image" or "not

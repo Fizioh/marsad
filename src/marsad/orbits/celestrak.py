@@ -54,8 +54,21 @@ class TLE:
 
 
 def data_dir() -> Path:
-    """Root directory for downloaded data: ``$MARSAD_DATA_DIR`` or ``./data``."""
-    return Path(os.environ.get(DATA_DIR_ENV, "data"))
+    """Root directory for downloaded data.
+
+    ``$MARSAD_DATA_DIR`` when set; otherwise ``./data`` when it exists (a clone of the
+    repository); otherwise the user cache directory (``$XDG_CACHE_HOME/marsad``, by
+    default ``~/.cache/marsad``), so that an installed ``marsad-mcp`` started from any
+    directory, even a read-only one, has somewhere to keep its cache.
+    """
+    configured = os.environ.get(DATA_DIR_ENV)
+    if configured:
+        return Path(configured)
+    local = Path("data")
+    if local.is_dir():
+        return local
+    cache_home = os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache"
+    return Path(cache_home) / "marsad"
 
 
 def default_max_age() -> timedelta:

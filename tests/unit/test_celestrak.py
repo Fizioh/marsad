@@ -1,5 +1,6 @@
 import json
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 import httpx
 import pytest
@@ -160,6 +161,15 @@ def test_data_dir_and_max_age_from_environment(tmp_path, monkeypatch):
     recorder = Recorder()
     fetch_tle(42063, client=recorder.client(), now=NOW + timedelta(hours=3, minutes=1))
     assert len(recorder.requests) == 1
+
+
+def test_data_dir_defaults(tmp_path, monkeypatch):
+    monkeypatch.delenv("MARSAD_DATA_DIR", raising=False)
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "xdg"))
+    monkeypatch.chdir(tmp_path)
+    assert celestrak.data_dir() == tmp_path / "xdg" / "marsad"
+    (tmp_path / "data").mkdir()
+    assert celestrak.data_dir() == Path("data")
 
 
 def test_invalid_max_age_env(monkeypatch):

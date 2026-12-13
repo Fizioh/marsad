@@ -98,7 +98,8 @@ JSON field names are those of the CSV format documented by CelesTrak.
 TLE format from `https://celestrak.org/NORAD/elements/gp.php?CATNR=<id>&FORMAT=TLE`.
 
 - **Cache.** Each satellite is cached in `<data dir>/cache/celestrak/<id>.json` with
-  the time of the download. The data directory is `$MARSAD_DATA_DIR`, or `./data`.
+  the time of the download. The data directory is `$MARSAD_DATA_DIR`; otherwise `./data` if it exists,
+  otherwise `$XDG_CACHE_HOME/marsad` (`~/.cache/marsad` by default).
 - **Refresh.** A new download happens only when the cached copy is older than the
   maximum age: `$MARSAD_TLE_MAX_AGE_HOURS`, 6 hours by default. Values below 2 hours
   are refused: CelesTrak updates GP data every 2 hours and blocks clients that
