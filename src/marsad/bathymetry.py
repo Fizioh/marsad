@@ -96,7 +96,7 @@ def depth_at(lon: float, lat: float, *, conn: psycopg.Connection | None = None) 
     """
     point = Point(longitude=lon, latitude=lat)
     if conn is None:
-        with db.connect(autocommit=True) as own:
+        with db.connect(autocommit=True, read_only=True) as own:
             return depth_at(lon, lat, conn=own)
 
     if not _table_exists(conn, TABLE):

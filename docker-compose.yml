@@ -10,8 +10,11 @@ services:
       - db-data:/var/lib/postgresql/data
       # Runs after the image's own PostGIS setup script (10_postgis.sh).
       - ./db/init.sql:/docker-entrypoint-initdb.d/20_marsad.sql:ro
+      # Read-only role of the MCP server (MARSAD_READER_USER / MARSAD_READER_PASSWORD).
+      - ./db/create-reader.sh:/docker-entrypoint-initdb.d/30_marsad_reader.sh:ro
+      - ./db/reader.sql:/opt/marsad/reader.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
       interval: 5s
       timeout: 5s
       retries: 12

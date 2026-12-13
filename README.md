@@ -40,16 +40,33 @@ virtual environment:
   "mcpServers": {
     "marsad": {
       "command": "/path/to/marsad/.venv/bin/marsad-mcp",
-      "env": { "POSTGRES_PASSWORD": "your local password" }
+      "env": { "MARSAD_READER_PASSWORD": "the value from your .env" }
     }
   }
 }
 ```
 
 For remote clients, `marsad-mcp --transport streamable-http --host 127.0.0.1 --port 8000`
-serves MCP over HTTP at `/mcp`. All tools are read-only. `next_passes` accepts zones of up to
-100 square degrees and horizons of up to 16 days; invalid input returns a tool error that
-explains what to change.
+serves MCP over HTTP at `/mcp` (or use the [Docker image](#run-with-docker)).
+
+### Read-only access and request limits
+
+The server cannot change the database, by construction:
+
+- It connects as a dedicated account, `marsad_reader` (`MARSAD_READER_USER` and
+  `MARSAD_READER_PASSWORD` in `.env`), that may only connect and `SELECT` from the `marsad`
+  schema, including tables the loaders create later. The loaders keep using the owner
+  account (`POSTGRES_USER`). The account is created by
+  [`db/create-reader.sh`](db/create-reader.sh) when the database starts on an empty volume;
+  to add it to a database created before, run
+  `docker compose exec db bash /docker-entrypoint-initdb.d/30_marsad_reader.sh`.
+- Its sessions are read-only (`default_transaction_read_only`), and every query is
+  cancelled after `MARSAD_STATEMENT_TIMEOUT_MS` milliseconds (default 5000).
+
+Requests are bounded too: coordinates must be WGS84 (longitude -180 to 180, latitude -90 to
+90); `next_passes` accepts zones of up to 100 square degrees and 10,000 vertices, zone names
+of up to 200 characters, up to 10 satellites and horizons of up to 16 days. Invalid input,
+and queries that time out, return a tool error that explains what to change.
 
 ## Satellite passes (Python)
 
@@ -84,7 +101,7 @@ Orbital elements are downloaded from CelesTrak and cached in `data/cache/` (set
 - No global coverage at first: the demonstration area is the coast of Sharjah, the Gulf of
   Oman and the approach to the Strait of Hormuz.
 - No legal advice: maritime boundaries come from public datasets and can be disputed.
-- No write access: the server is read-only.
+- No write access: the server connects through a read-only database account.
 
 ## Roadmap
 
@@ -134,7 +151,7 @@ pip install -e ".[dev]"
 pre-commit install
 
 # Local database (PostgreSQL 17 + PostGIS 3.5, raster included)
-cp .env.example .env        # then set POSTGRES_PASSWORD
+cp .env.example .env        # then set POSTGRES_PASSWORD and MARSAD_READER_PASSWORD
 docker compose up -d --wait
 
 # Checks
@@ -156,7 +173,8 @@ Three levels of tests run on every push and pull request (see `.github/workflows
 | End to end | `tests/e2e/` | PostGIS from Docker Compose for the loader tests; nothing for the MCP server test | `pytest -m e2e` |
 
 Integration tests load small synthetic rasters and polygons and call the lookups, directly
-and through the MCP tools. End-to-end tests run the loader commands with mocked downloads,
+and through the MCP tools; they also check that the server's read-only account cannot
+write (they create a probe table in `marsad`, as the owner, and drop it afterwards). End-to-end tests run the loader commands with mocked downloads,
 then call the lookups, and start `marsad-mcp` as a subprocess and talk to it over stdio
 like a desktop client would. Both work inside a transaction that
 is rolled back, so they never change the data you have loaded. Without a database they are

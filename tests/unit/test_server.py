@@ -127,3 +127,82 @@ def test_zone_names_are_resolved_from_the_database(server, monkeypatch):
     result = call(server, "next_passes", {"zone": "Omani Exclusive Economic Zone"})
     assert result.is_error
     assert "database is unreachable" in result.content[0].text
+
+
+def test_next_passes_rejects_a_polygon_with_too_many_vertices(server):
+    import math
+
+    from marsad.server import MAX_ZONE_VERTICES
+
+    n = MAX_ZONE_VERTICES + 10
+    ring = [
+        [56 + math.cos(2 * math.pi * i / n), 25 + math.sin(2 * math.pi * i / n)] for i in range(n)
+    ]
+    ring.append(ring[0])
+    result = call(server, "next_passes", {"zone": {"type": "Polygon", "coordinates": [ring]}})
+    assert result.is_error
+    assert f"the limit is {MAX_ZONE_VERTICES}" in result.content[0].text
+
+
+def test_next_passes_rejects_too_many_satellites(server):
+    from marsad.server import MAX_SATELLITES
+
+    satellites = ["sentinel-2"] * (MAX_SATELLITES + 1)
+    result = call(server, "next_passes", {"zone": DEMO_ZONE, "satellites": satellites})
+    assert result.is_error
+    assert "satellites" in result.content[0].text
+
+
+def test_next_passes_rejects_an_overlong_zone_name(server):
+    from marsad.server import MAX_ZONE_NAME_LENGTH
+
+    result = call(server, "next_passes", {"zone": "x" * (MAX_ZONE_NAME_LENGTH + 1)})
+    assert result.is_error
+    assert "zone" in result.content[0].text
+
+
+def test_point_tools_report_a_cancelled_query(server, monkeypatch):
+    import psycopg.errors
+
+    from marsad import server as server_module
+
+    def slow(*_args, **_kwargs):
+        raise psycopg.errors.QueryCanceled("canceling statement due to statement timeout")
+
+    monkeypatch.setattr(server_module, "depth_at", slow)
+    result = call(create_server(), "depth_at", {"longitude": 56.5, "latitude": 25.5})
+    assert result.is_error
+    assert "took too long" in result.content[0].text
+
+
+def test_lookups_open_read_only_connections(monkeypatch):
+    """depth_at, maritime_zone_at and zone_geometry never use the owner account."""
+    from marsad import bathymetry, db, zones
+
+    seen = []
+
+    class Stop(Exception):
+        pass
+
+    def fake_connect(**kwargs):
+        seen.append(kwargs)
+        raise Stop
+
+    monkeypatch.setattr(db, "connect", fake_connect)
+    for lookup in (
+        lambda: bathymetry.depth_at(56, 25),
+        lambda: zones.maritime_zone_at(56, 25),
+        lambda: zones.zone_geometry("Omani Exclusive Economic Zone"),
+    ):
+        with pytest.raises(Stop):
+            lookup()
+    assert [kwargs.get("read_only") for kwargs in seen] == [True, True, True]
+
+
+def test_main_refuses_an_invalid_statement_timeout(monkeypatch):
+    from marsad.server import main
+
+    monkeypatch.setenv("MARSAD_STATEMENT_TIMEOUT_MS", "0")
+    with pytest.raises(SystemExit) as excinfo:
+        main(["--transport", "stdio"])
+    assert excinfo.value.code == 2

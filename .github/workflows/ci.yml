@@ -39,9 +39,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
-      - name: Create .env with a throwaway database password
+      - name: Create .env with throwaway database passwords
         run: |
-          sed "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$(openssl rand -hex 16)/" .env.example > .env
+          sed -e "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$(openssl rand -hex 16)/" \
+              -e "s/^MARSAD_READER_PASSWORD=.*/MARSAD_READER_PASSWORD=$(openssl rand -hex 16)/" \
+              .env.example > .env
       - name: Start PostGIS
         run: docker compose up -d --wait
       - name: Install

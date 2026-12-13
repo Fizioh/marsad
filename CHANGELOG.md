@@ -43,3 +43,19 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `zone_geometry(name)`: polygon of a loaded maritime zone by name, so `next_passes`
   accepts zone names.
 - End-to-end test that runs the MCP server over stdio.
+- Read-only database account `marsad_reader` for the MCP server (`MARSAD_READER_USER`,
+  `MARSAD_READER_PASSWORD`), created by `db/create-reader.sh`: it may only read the
+  `marsad` schema, its sessions are read-only, and queries are cancelled after
+  `MARSAD_STATEMENT_TIMEOUT_MS` (default 5 s). Integration tests check that writes through
+  the server's connection are refused.
+- Request limits on `next_passes`: at most 10,000 polygon vertices, 200-character zone
+  names and 10 satellites, in addition to the existing area and horizon limits.
+
+### Changed
+
+- The lookups, and so the MCP server, connect as the read-only account instead of
+  `POSTGRES_USER`. Set `MARSAD_READER_PASSWORD` in `.env`; for a database created before
+  this change, add the account with
+  `docker compose exec db bash /docker-entrypoint-initdb.d/30_marsad_reader.sh`.
+- The database health check connects over TCP, so it no longer reports the database as
+  ready while the initialisation scripts are still running.
