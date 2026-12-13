@@ -2,58 +2,15 @@
 
 These tests need a running database (`docker compose up -d`). They are skipped
 when it cannot be reached, so `pytest` still works without Docker, unless
-MARSAD_REQUIRE_DB=1 is set (as in CI), in which case they fail.
+MARSAD_REQUIRE_DB=1 is set (as in CI), in which case they fail. The `conn`
+fixture comes from tests/conftest.py.
 """
-
-import os
-from collections.abc import Iterator
-from pathlib import Path
 
 import pytest
 
 psycopg = pytest.importorskip("psycopg")
 
 pytestmark = pytest.mark.integration
-
-
-def _env_file() -> dict[str, str]:
-    """Read KEY=VALUE pairs from the .env file at the repository root, if any."""
-    path = Path(__file__).resolve().parents[2] / ".env"
-    if not path.is_file():
-        return {}
-    pairs = {}
-    for line in path.read_text().splitlines():
-        line = line.strip()
-        if line and not line.startswith("#") and "=" in line:
-            key, value = line.split("=", 1)
-            pairs[key.strip()] = value.strip()
-    return pairs
-
-
-def _setting(name: str, default: str = "") -> str:
-    return os.getenv(name) or _env_file().get(name) or default
-
-
-def _dsn() -> str:
-    return (
-        f"host={_setting('POSTGRES_HOST', 'localhost')} "
-        f"port={_setting('POSTGRES_PORT', '5432')} "
-        f"dbname={_setting('POSTGRES_DB', 'marsad')} "
-        f"user={_setting('POSTGRES_USER', 'marsad')} "
-        f"password={_setting('POSTGRES_PASSWORD')}"
-    )
-
-
-@pytest.fixture(scope="module")
-def conn() -> Iterator["psycopg.Connection"]:
-    try:
-        connection = psycopg.connect(_dsn(), connect_timeout=3)
-    except psycopg.OperationalError as exc:
-        if os.getenv("MARSAD_REQUIRE_DB") == "1":
-            pytest.fail(f"PostGIS is not reachable: {exc}")
-        pytest.skip(f"PostGIS is not reachable: {exc}")
-    with connection:
-        yield connection
 
 
 @pytest.mark.parametrize("extension", ["postgis", "postgis_raster"])

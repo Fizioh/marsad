@@ -15,6 +15,18 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Continuous integration for lint, unit tests and database tests.
 - Local PostgreSQL + PostGIS (with raster support) through Docker Compose.
 - Pre-commit hooks, including a Conventional Commits message check.
+- `DEMO_BBOX` constant for the demonstration area and a database connection helper reading
+  `POSTGRES_*` settings from the environment or `.env`.
+- `marsad-load-bathymetry`: downloads the GEBCO grid, clips it to the demonstration area and
+  loads it into `marsad.bathymetry` as PostGIS raster tiles.
+- `marsad-load-zones`: downloads Marine Regions EEZ and territorial seas over the
+  demonstration area from the Marine Regions WFS and loads them into `marsad.maritime_zones`.
+- `depth_at(lon, lat)`: depth in metres (positive down), source and resolution from the
+  finest loaded grid, with explicit `land` and `out_of_coverage` results.
+- `maritime_zone_at(lon, lat)`: territorial sea or EEZ containing a point (name, sovereign,
+  Marine Regions id), "high seas", or `out_of_coverage` outside the loaded area.
+- End-to-end tests that run the loaders with mocked downloads against PostGIS, and a
+  README section describing the unit, integration and end-to-end test levels.
 - Download of Sentinel-1 and Sentinel-2 orbital elements from CelesTrak, with a
   local cache that respects CelesTrak's update interval.
 - Orbit propagation with Skyfield and 24-hour ground tracks as GeoJSON, split at

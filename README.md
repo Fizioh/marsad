@@ -119,10 +119,72 @@ ruff format --check .
 pytest                      # database tests are skipped if PostGIS is not running
 ```
 
-Unit tests (`tests/unit/`) run offline: orbital elements come from
-`tests/fixtures/` and HTTP calls to CelesTrak are mocked.
-
 Stop the database with `docker compose down` (add `-v` to delete its data).
+
+### Tests
+
+Three levels of tests run on every push and pull request (see `.github/workflows/ci.yml`):
+
+| Level | Where | Needs | Run with |
+| --- | --- | --- | --- |
+| Unit | `tests/unit/`, `tests/test_*.py` | nothing: HTTP is mocked, orbital elements come from `tests/fixtures/` | `pytest -m "not integration"` |
+| Integration | `tests/integration/` | PostGIS from Docker Compose | `pytest -m integration` |
+| End to end | `tests/e2e/` | PostGIS from Docker Compose | `pytest -m e2e` |
+
+Integration tests load small synthetic rasters and polygons; end-to-end tests run the loader
+commands with mocked downloads, then call the lookups. Both work inside a transaction that
+is rolled back, so they never change the data you have loaded. Without a database they are
+skipped; set `MARSAD_REQUIRE_DB=1` to make them fail instead, as CI does. No test needs
+network access to the data providers.
+
+### Loading the data
+
+The loaders download open datasets into `data/raw/` (never committed), clip them to the
+demonstration area (`DEMO_BBOX` in `src/marsad/config.py`: longitude 54 to 60 E, latitude
+22 to 27 N) and load them into the `marsad` schema. Each one is a single command and can be
+run again to refresh the data.
+
+```bash
+pip install -e ".[load]"     # rasterio, needed by the bathymetry loader (included in [dev])
+
+# GEBCO_2026 grid (15 arc-second) into marsad.bathymetry, as PostGIS raster tiles.
+# The default download is the global GeoTIFF archive (several GB). To start faster, export
+# the demonstration area from https://download.gebco.net and pass the file instead.
+marsad-load-bathymetry
+marsad-load-bathymetry --file data/raw/gebco_subset.tif
+
+# Marine Regions EEZ (MarineRegions:eez) and territorial seas (MarineRegions:eez_12nm),
+# from the WFS at geo.vliz.be, into marsad.maritime_zones (GIST index on geom).
+marsad-load-zones
+```
+
+Rasters are read and clipped with rasterio and written with `ST_SetValues`, so neither
+`raster2pgsql` nor a system GDAL is needed. Run any loader with `--help` for its options.
+
+Once loaded, the lookups can be called from Python (they return Pydantic models):
+
+```python
+from marsad.bathymetry import depth_at
+
+depth_at(56.5, 25.0)
+# DepthResult(status='sea', depth_m=..., elevation_m=..., source='GEBCO_2026',
+#             resolution_arcsec=15.0, ...)
+```
+
+`depth_m` is a depth: metres below mean sea level, **positive down**. `elevation_m` is the
+raw grid value, positive up as in GEBCO. Points where the grid is at or above 0 m have
+`status='land'` and no depth; points with no loaded data have `status='out_of_coverage'`.
+
+```python
+from marsad.zones import maritime_zone_at
+
+maritime_zone_at(56.5, 25.0)
+# ZoneResult(zone_type='eez', name='...', sovereign='...', source='MarineRegions:eez', ...)
+```
+
+`zone_type` is `territorial_sea`, `eez`, `high_seas` (inside the loaded area but in no
+zone) or `out_of_coverage` (no EEZ data loaded there). A point on a boundary counts as
+inside; `also_in` lists every other zone that contains the point.
 
 ## Contributing
 
