@@ -9,6 +9,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Five depth control points in the Persian Gulf, west of Musandam (R.V. Meteor 1965,
+  PANGAEA.509839), for 15 in all.
 - Agent evaluation suite: 100 questions with reference answers in `evals/`, a frozen
   environment, `marsad-eval` (oracle and Anthropic API agents, scores per category) and
   a manual **Agent evaluation** workflow. See `docs/evals.md`.

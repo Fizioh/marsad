@@ -14,6 +14,8 @@ on:
       - src/marsad/orbits/celestrak.py
       - src/marsad/orbits/satcat.py
       - db/**
+      - data/demo/**
+      - src/marsad/check_depths.py
       - src/marsad/images/**
       - src/marsad/acquisitions.py
       - src/marsad/validation/concordance.py
