@@ -40,7 +40,12 @@ jobs:
             local name=$1 base=$2 layers=$3
             curl -fsS --max-time 60 "$base?service=WMS&request=GetCapabilities&version=1.1.1" -o caps.xml
             for layer in ${layers//,/ }; do
-              grep -q "<Name>$layer</Name>" caps.xml || { echo "::error::$name: layer $layer not advertised"; exit 1; }
+              # A workspace endpoint may list its layers without the workspace prefix.
+              grep -Eq "<Name>([A-Za-z]+:)?${layer#*:}</Name>" caps.xml || {
+                echo "::error::$name: layer $layer not advertised"
+                grep -o "<Name>[^<]*</Name>" caps.xml | head -50
+                exit 1
+              }
             done
             # Demonstration area (54-60 E, 22-27 N) in Web Mercator.
             curl -fsS --max-time 60 -o tile.png -w "$name tile: %{http_code} %{content_type} %{size_download} bytes in %{time_total} s\n" \
