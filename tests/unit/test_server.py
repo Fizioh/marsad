@@ -164,7 +164,7 @@ def test_zone_names_are_resolved_from_the_database(server, monkeypatch):
 def test_next_passes_rejects_a_polygon_with_too_many_vertices(server):
     import math
 
-    from marsad.server import MAX_ZONE_VERTICES
+    from marsad.queries import MAX_ZONE_VERTICES
 
     n = MAX_ZONE_VERTICES + 10
     ring = [
