@@ -18,7 +18,10 @@ written with ``ST_MakeEmptyRaster`` / ``ST_AddBand`` / ``ST_SetValues``.
 from __future__ import annotations
 
 import argparse
+import io
+import struct
 import sys
+import time
 import zipfile
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
@@ -91,6 +94,93 @@ def raster_paths(path: Path) -> list[str]:
     return [str(path)]
 
 
+class HTTPRangeFile(io.RawIOBase):
+    """A read-only, seekable view of a remote file, fetched with HTTP range requests.
+
+    Lets :mod:`zipfile` read the central directory of a remote archive (a few kilobytes at
+    its end) without downloading the archive.
+    """
+
+    def __init__(self, client: httpx.Client, url: str) -> None:
+        self._client = client
+        self._url = url
+        self._pos = 0
+        response = client.get(url, headers={"Range": "bytes=0-0"})
+        response.raise_for_status()
+        content_range = response.headers.get("Content-Range", "")
+        if response.status_code != 206 or "/" not in content_range:
+            raise ValueError(f"{url} does not support HTTP range requests")
+        self.size = int(content_range.rsplit("/", 1)[1])
+
+    def readable(self) -> bool:
+        return True
+
+    def seekable(self) -> bool:
+        return True
+
+    def tell(self) -> int:
+        return self._pos
+
+    def seek(self, offset: int, whence: int = io.SEEK_SET) -> int:
+        base = {io.SEEK_SET: 0, io.SEEK_CUR: self._pos, io.SEEK_END: self.size}[whence]
+        self._pos = max(0, base + offset)
+        return self._pos
+
+    def read(self, size: int = -1) -> bytes:
+        if self._pos >= self.size or size == 0:
+            return b""
+        end = self.size - 1 if size < 0 else min(self.size, self._pos + size) - 1
+        response = self._client.get(self._url, headers={"Range": f"bytes={self._pos}-{end}"})
+        response.raise_for_status()
+        data = response.content
+        self._pos += len(data)
+        return data
+
+
+def remote_raster_paths(client: httpx.Client, url: str) -> list[str]:
+    """GDAL paths that read the tiles of a remote zip archive in place.
+
+    The member names come from the archive's central directory, read with range requests;
+    GDAL then reads only the parts of each tile it needs (``/vsizip/`` over ``/vsicurl/``).
+    """
+    with zipfile.ZipFile(HTTPRangeFile(client, url)) as archive:
+        members = [
+            info for info in archive.infolist() if info.filename.lower().endswith((".tif", ".tiff"))
+        ]
+    if not members:
+        raise ValueError(f"{url} contains no GeoTIFF file")
+    for info in members:
+        method = "stored" if info.compress_type == zipfile.ZIP_STORED else "deflated"
+        print(f"  {info.filename}: {info.file_size / 1e9:.2f} GB, {method}", file=sys.stderr)
+    return [f"/vsizip/{{/vsicurl/{url}}}/{info.filename}" for info in members]
+
+
+def save_grid(grid: Grid, path: Path) -> Path:
+    """Write ``grid`` as a compressed GeoTIFF, to reload it later with ``--file``."""
+    import rasterio
+    from rasterio.transform import from_origin
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    rows, cols = grid.values.shape
+    with rasterio.open(
+        path,
+        "w",
+        driver="GTiff",
+        width=cols,
+        height=rows,
+        count=1,
+        dtype=grid.values.dtype,
+        crs=f"EPSG:{SRID}",
+        transform=from_origin(grid.west, grid.north, grid.res_x, grid.res_y),
+        nodata=grid.nodata,
+        compress="deflate",
+        predictor=2 if grid.values.dtype.kind in "iu" else 3,
+        tiled=True,
+    ) as dst:
+        dst.write(grid.values, 1)
+    return path
+
+
 def read_grid(paths: Sequence[str], bbox: BBox) -> Grid:
     """Read and mosaic the part of ``paths`` that falls inside ``bbox``."""
     import rasterio
@@ -136,21 +226,41 @@ def iter_tiles(grid: Grid, size: int) -> Iterator[tuple[int, int, np.ndarray]]:
             yield row, col, grid.values[row : row + size, col : col + size]
 
 
-INSERT_TILE = """
-INSERT INTO marsad.bathymetry (source, rast)
-VALUES (
-    %(source)s,
-    ST_SetValues(
-        ST_AddBand(
-            ST_MakeEmptyRaster(
-                %(width)s, %(height)s, %(ulx)s, %(uly)s, %(res_x)s, %(neg_res_y)s, 0, 0, %(srid)s
-            ),
-            %(pixel_type)s::text, %(nodata)s::double precision, %(nodata)s::double precision
-        ),
-        1, 1, 1, %(values)s::double precision[][]
+#: PostGIS raster WKB pixel type codes and the matching struct formats.
+WKB_PIXEL_TYPES = {"16BSI": (5, "h"), "32BSI": (7, "i"), "32BF": (10, "f"), "64BF": (11, "d")}
+_HAS_NODATA = 0x40
+
+
+def raster_wkb(
+    block: np.ndarray,
+    *,
+    ulx: float,
+    uly: float,
+    res_x: float,
+    res_y: float,
+    srid: int,
+    pixel_type: str,
+    nodata: float,
+) -> bytes:
+    """One-band PostGIS raster in its well-known binary form (little endian).
+
+    Layout from the PostGIS raster WKB specification (``raster/doc/RFC2-WellKnownBinaryFormat``):
+    header (endianness, version, band count, scale, upper-left corner, skew, SRID, size),
+    then for the band its pixel type and flags, its nodata value and the pixels row by row.
+    """
+    code, fmt = WKB_PIXEL_TYPES[pixel_type]
+    height, width = block.shape
+    header = struct.pack(
+        "<BHHddddddiHH", 1, 0, 1, res_x, -res_y, ulx, uly, 0.0, 0.0, srid, width, height
     )
-)
-"""
+    value = int(nodata) if fmt in "hi" else float(nodata)
+    band = struct.pack(f"<B{fmt}", code | _HAS_NODATA, value)
+    pixels = block.astype(block.dtype.newbyteorder("<"), copy=False).tobytes(order="C")
+    return header + band + pixels
+
+
+#: Indexes rebuilt once after the tiles are copied, instead of updated tile by tile.
+_INDEXES = ("marsad.bathymetry_rast_gist", "marsad.bathymetry_source_idx")
 
 
 def load_grid(
@@ -162,35 +272,39 @@ def load_grid(
 ) -> int:
     """Replace the tiles of ``source`` in ``marsad.bathymetry`` with ``grid``.
 
-    Tiles holding only nodata are skipped. Runs in one transaction (a savepoint if one is
-    already open), so a failed load leaves the previous data in place. Returns the number
-    of tiles written.
+    Tiles are streamed with ``COPY`` as raster WKB, with the indexes dropped during the
+    copy and created again at the end. Tiles holding only nodata are skipped. Runs in one
+    transaction (a savepoint if one is already open), so a failed load leaves the previous
+    data and indexes in place. Returns the number of tiles written.
     """
     pixel_type = grid.pixel_type
     written = 0
     with conn.transaction():
         bathymetry.ensure_schema(conn)
         conn.execute("DELETE FROM marsad.bathymetry WHERE source = %s", (source,))
-        for row, col, block in iter_tiles(grid, tile_size):
-            if (block == grid.nodata).all():
-                continue
-            conn.execute(
-                INSERT_TILE,
-                {
-                    "source": source,
-                    "width": block.shape[1],
-                    "height": block.shape[0],
-                    "ulx": grid.west + col * grid.res_x,
-                    "uly": grid.north - row * grid.res_y,
-                    "res_x": grid.res_x,
-                    "neg_res_y": -grid.res_y,
-                    "srid": SRID,
-                    "pixel_type": pixel_type,
-                    "nodata": grid.nodata,
-                    "values": block.astype("float64").tolist(),
-                },
-            )
-            written += 1
+        for index in _INDEXES:
+            conn.execute(f"DROP INDEX IF EXISTS {index}")
+        with (
+            conn.cursor() as cur,
+            cur.copy("COPY marsad.bathymetry (source, rast) FROM STDIN") as copy,
+        ):
+            for row, col, block in iter_tiles(grid, tile_size):
+                if (block == grid.nodata).all():
+                    continue
+                wkb = raster_wkb(
+                    block,
+                    ulx=grid.west + col * grid.res_x,
+                    uly=grid.north - row * grid.res_y,
+                    res_x=grid.res_x,
+                    res_y=grid.res_y,
+                    srid=SRID,
+                    pixel_type=pixel_type,
+                    nodata=grid.nodata,
+                )
+                copy.write_row((source, wkb.hex()))
+                written += 1
+        bathymetry.ensure_schema(conn)  # creates the dropped indexes again
+        conn.execute("ANALYZE marsad.bathymetry")
     return written
 
 
@@ -244,6 +358,18 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--data-dir", type=Path, help="download cache (default: data/raw)")
     parser.add_argument("--force-download", action="store_true", help="ignore the cache")
+    parser.add_argument(
+        "--remote",
+        action="store_true",
+        help="read the area from the remote archive with range requests instead of "
+        "downloading it whole (falls back to the download if the server does not allow it)",
+    )
+    parser.add_argument(
+        "--save-clip",
+        type=Path,
+        metavar="PATH",
+        help="also write the clipped area as a GeoTIFF, to load it later with --file",
+    )
     parser.add_argument("--tile-size", type=int, default=DEFAULT_TILE_SIZE)
     return parser
 
@@ -256,19 +382,38 @@ def main(argv: Sequence[str] | None = None, *, transport: httpx.BaseTransport | 
         print(problem, file=sys.stderr)
         return 2
 
+    started = time.perf_counter()
+    grid = None
     path = args.file
-    if path is None:
-        dest = (args.data_dir or data_dir()) / default_filename(args.url, args.source_name)
-        print(f"Downloading {args.url} to {dest} (skipped if cached)", file=sys.stderr)
-        with make_client(transport) as client:
-            path = download(client, args.url, dest, force=args.force_download)
-
-    grid = read_grid(raster_paths(path), bbox)
+    if path is None and args.remote:
+        print(f"Reading {args.url} in place (range requests)", file=sys.stderr)
+        try:
+            with make_client(transport) as client:
+                paths = remote_raster_paths(client, args.url)
+            grid = read_grid(paths, bbox)
+            path = args.url
+        except Exception as exc:  # noqa: BLE001 - any failure falls back to the download
+            print(f"Remote read failed ({exc}); downloading the archive", file=sys.stderr)
+            grid = None
+    if grid is None:
+        if path is None:
+            dest = (args.data_dir or data_dir()) / default_filename(args.url, args.source_name)
+            print(f"Downloading {args.url} to {dest} (skipped if cached)", file=sys.stderr)
+            with make_client(transport) as client:
+                path = download(client, args.url, dest, force=args.force_download)
+        grid = read_grid(raster_paths(path), bbox)
     rows, cols = grid.values.shape
-    print(f"Read {cols} x {rows} pixels from {path}", file=sys.stderr)
+    read_s = time.perf_counter() - started
+    print(f"Read {cols} x {rows} pixels from {path} in {read_s:.1f} s", file=sys.stderr)
+    if args.save_clip is not None:
+        save_grid(grid, args.save_clip)
+        size_mb = args.save_clip.stat().st_size / 1e6
+        print(f"Saved the clipped area to {args.save_clip} ({size_mb:.1f} MB)", file=sys.stderr)
 
+    started = time.perf_counter()
     with db.connect() as conn:
         tiles = load_grid(conn, grid, args.source_name, tile_size=args.tile_size)
+    print(f"Imported in {time.perf_counter() - started:.1f} s", file=sys.stderr)
     print(f"Loaded {tiles} tiles of {args.source_name} into {bathymetry.TABLE}")
     return 0
 

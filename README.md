@@ -267,14 +267,28 @@ pip install -e ".[load]"     # rasterio, needed by the bathymetry loader (includ
 # the demonstration area from https://download.gebco.net and pass the file instead.
 marsad-load-bathymetry
 marsad-load-bathymetry --file data/raw/gebco_subset.tif
+# Read only the demonstration area from the remote archive (HTTP range requests, falls
+# back to the full download if the server refuses), and keep the clipped grid (a few MB)
+# to reload it later with --file.
+marsad-load-bathymetry --remote --save-clip data/raw/gebco_2026_demo.tif
 
 # Marine Regions EEZ (MarineRegions:eez) and territorial seas (MarineRegions:eez_12nm),
 # from the WFS at geo.vliz.be, into marsad.maritime_zones (GIST index on geom).
 marsad-load-zones
 ```
 
-Rasters are read and clipped with rasterio and written with `ST_SetValues`, so neither
-`raster2pgsql` nor a system GDAL is needed. Run any loader with `--help` for its options.
+Rasters are read and clipped with rasterio, encoded as PostGIS raster WKB in 256 x 256
+tiles and streamed with `COPY`, with the indexes created again after the import, so
+neither `raster2pgsql` nor a system GDAL is needed.
+
+**Skip the loaders.** The image `ghcr.io/fizioh/marsad-db:demo` is PostGIS with the
+demonstration area already loaded (rebuilt every Monday by the Live data check workflow).
+On an empty volume it restores the data in a few seconds:
+
+```bash
+docker compose down -v   # the data is restored on an empty volume only
+docker compose -f docker-compose.yml -f docker-compose.demo.yml up -d --wait
+``` Run any loader with `--help` for its options.
 
 Once loaded, the lookups can be called from Python (they return Pydantic models):
 
