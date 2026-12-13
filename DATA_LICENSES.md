@@ -1,7 +1,9 @@
 # Data licences and attribution
 
 Marsad does not redistribute any of the datasets below: scripts download them from their
-publishers into `data/raw/` and `data/cache/`, which are never versioned. Each dataset keeps
+publishers into `data/raw/` and `data/cache/`, which are never versioned. The one exception
+is the database image `ghcr.io/fizioh/marsad-db:demo`, which contains a clip of the GEBCO
+grid (public domain) and nothing else. Each dataset keeps
 its own licence. This file records, for each source, the licence, the attribution to show,
 what is allowed and any usage limits, with a link to the official terms.
 
@@ -89,7 +91,8 @@ None of these datasets is fit for navigation or for any purpose involving safety
 - **Allowed:** what CC BY 4.0 allows, with attribution. Two points to respect:
   - VLIZ "kindly request[s] our users not to make our products available for download
     elsewhere" and to refer people to marineregions.org for the latest versions. Marsad is
-    designed never to serve the boundary files themselves, only answers to point queries.
+    designed never to serve the boundary files themselves, only answers to point queries,
+    and the demonstration database image leaves the zones out for the same reason.
   - The disclaimer says Marine Regions "is developed solely for scientific, educational and
     research purposes" and "is not meant to be used for legal, economical (in the sense of
     exploration of natural resources) or navigational purposes". It asks users to contact

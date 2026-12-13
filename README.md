@@ -284,13 +284,16 @@ Rasters are read and clipped with rasterio, encoded as PostGIS raster WKB in 256
 tiles and streamed with `COPY`, with the indexes created again after the import, so
 neither `raster2pgsql` nor a system GDAL is needed.
 
-**Skip the loaders.** The image `ghcr.io/fizioh/marsad-db:demo` is PostGIS with the
-demonstration area already loaded (rebuilt every Monday by the Live data check workflow).
-On an empty volume it restores the data in a few seconds:
+**Skip the bathymetry download.** The image `ghcr.io/fizioh/marsad-db:demo` is PostGIS with
+the GEBCO bathymetry of the demonstration area already loaded (rebuilt every Monday by the
+Live data check workflow). On an empty volume it restores the data in a few seconds. The
+maritime zones are not included, since Marine Regions asks that its data is not offered for
+download elsewhere; load them with `marsad-load-zones` (a few seconds):
 
 ```bash
 docker compose down -v   # the data is restored on an empty volume only
 docker compose -f docker-compose.yml -f docker-compose.demo.yml up -d --wait
+marsad-load-zones
 ``` Run any loader with `--help` for its options.
 
 Once loaded, the lookups can be called from Python (they return Pydantic models):

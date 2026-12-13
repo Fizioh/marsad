@@ -1,5 +1,6 @@
-# Use the published database image with the demonstration data already loaded, instead
-# of running the loaders:
+# Use the published database image with the GEBCO bathymetry of the demonstration area
+# already loaded, instead of downloading it. Load the maritime zones afterwards with
+# marsad-load-zones:
 #
 #   docker compose -f docker-compose.yml -f docker-compose.demo.yml up -d --wait
 #

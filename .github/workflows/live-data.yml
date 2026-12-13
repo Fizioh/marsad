@@ -174,12 +174,12 @@ jobs:
               print(f"- {p.satellite} {p.start:%Y-%m-%d %H:%M:%S} to {p.end:%H:%M:%S} UTC, {p.orbit_direction}")
           PY
           cat depth-check.md >> "$GITHUB_STEP_SUMMARY"
-      - name: Build the database image with the demonstration data
+      - name: Build the database image with the demonstration bathymetry
         run: |
           mkdir -p build
           docker compose exec -T db sh -c \
             'pg_dump --format=custom --no-owner --no-privileges --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" \
-               --table marsad.bathymetry --table marsad.maritime_zones' > build/demo-data.dump
+               --table marsad.bathymetry' > build/demo-data.dump
           ls -la build/demo-data.dump
           docker build --file db/demo.Dockerfile --tag marsad-db:demo .
       - name: Start the image on an empty volume and count the rows
@@ -196,8 +196,7 @@ jobs:
           done
           echo "Ready after $(( $(date +%s) - start )) s"
           docker exec marsad-demo psql -U marsad -d marsad -c \
-            "select (select count(*) from marsad.bathymetry) as bathymetry_tiles,
-                    (select count(*) from marsad.maritime_zones) as zones"
+            "select count(*) as bathymetry_tiles from marsad.bathymetry"
           docker rm -f marsad-demo
       - name: Publish the database image
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
