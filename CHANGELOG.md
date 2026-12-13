@@ -19,3 +19,5 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `POSTGRES_*` settings from the environment or `.env`.
 - `marsad-load-bathymetry`: downloads the GEBCO grid, clips it to the demonstration area and
   loads it into `marsad.bathymetry` as PostGIS raster tiles.
+- `marsad-load-zones`: downloads Marine Regions EEZ and territorial seas over the
+  demonstration area from the Marine Regions WFS and loads them into `marsad.maritime_zones`.

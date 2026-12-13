@@ -111,6 +111,10 @@ pip install -e ".[load]"     # rasterio, needed by the bathymetry loader (includ
 # the demonstration area from https://download.gebco.net and pass the file instead.
 marsad-load-bathymetry
 marsad-load-bathymetry --file data/raw/gebco_subset.tif
+
+# Marine Regions EEZ (MarineRegions:eez) and territorial seas (MarineRegions:eez_12nm),
+# from the WFS at geo.vliz.be, into marsad.maritime_zones (GIST index on geom).
+marsad-load-zones
 ```
 
 Rasters are read and clipped with rasterio and written with `ST_SetValues`, so neither

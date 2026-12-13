@@ -37,6 +37,7 @@ dev = [
 
 [project.scripts]
 marsad-load-bathymetry = "marsad.loaders.bathymetry:main"
+marsad-load-zones = "marsad.loaders.zones:main"
 
 [project.urls]
 Repository = "https://github.com/Fizioh/marsad"
