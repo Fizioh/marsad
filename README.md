@@ -96,6 +96,22 @@ pytest                      # database tests are skipped if PostGIS is not runni
 
 Stop the database with `docker compose down` (add `-v` to delete its data).
 
+### Tests
+
+Three levels of tests run on every push and pull request (see `.github/workflows/ci.yml`):
+
+| Level | Where | Needs | Run with |
+| --- | --- | --- | --- |
+| Unit | `tests/unit/`, `tests/test_*.py` | nothing (HTTP is mocked) | `pytest -m "not integration"` |
+| Integration | `tests/integration/` | PostGIS from Docker Compose | `pytest -m integration` |
+| End to end | `tests/e2e/` | PostGIS from Docker Compose | `pytest -m e2e` |
+
+Integration tests load small synthetic rasters and polygons; end-to-end tests run the loader
+commands with mocked downloads, then call the lookups. Both work inside a transaction that
+is rolled back, so they never change the data you have loaded. Without a database they are
+skipped; set `MARSAD_REQUIRE_DB=1` to make them fail instead, as CI does. No test needs
+network access to the data providers.
+
 ### Loading the data
 
 The loaders download open datasets into `data/raw/` (never committed), clip them to the

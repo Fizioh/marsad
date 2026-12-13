@@ -50,6 +50,7 @@ testpaths = ["tests"]
 addopts = "-ra"
 markers = [
     "integration: needs the PostGIS database from docker compose",
+    "e2e: runs a loader command end to end, then the lookups (also marked integration)",
 ]
 
 [tool.ruff]

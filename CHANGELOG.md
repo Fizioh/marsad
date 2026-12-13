@@ -25,3 +25,5 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   finest loaded grid, with explicit `land` and `out_of_coverage` results.
 - `maritime_zone_at(lon, lat)`: territorial sea or EEZ containing a point (name, sovereign,
   Marine Regions id), "high seas", or `out_of_coverage` outside the loaded area.
+- End-to-end tests that run the loaders with mocked downloads against PostGIS, and a
+  README section describing the unit, integration and end-to-end test levels.
