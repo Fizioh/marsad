@@ -93,3 +93,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   last day of operations (`Satellite.operations_end`, replacing the `active` flag).
   Sentinel-2A leaves `sentinel-2` after 2026-12-31 and Sentinel-1A has left `sentinel-1`
   since 2026-06-30; both can still be requested by name or NORAD id (#8).
+- `next_passes` accepts zones that cross the antimeridian, given as a MultiPolygon split at
+  ±180° or as a polygon whose longitudes go past 180° (zone longitudes from -360° to 360°);
+  both forms give the same passes, and footprints are returned split at the antimeridian.
+  Zones spanning more than 180° of real longitude are still refused (#7).

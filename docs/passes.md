@@ -26,3 +26,22 @@ swath can reach the zone (zone radius plus swath reach), at a conservative groun
 of 6 km/s, plus two coarse steps. For the demonstration area this is 4 to 8 minutes on
 each side, which adds little to the run time. Passes found in the widened interval
 that do not overlap the window are dropped.
+
+## Zones crossing the antimeridian
+
+A zone that crosses the antimeridian (±180° longitude) can be given in two ways:
+
+- split at ±180° into a MultiPolygon, as [RFC 7946](https://www.rfc-editor.org/rfc/rfc7946#section-3.1.9)
+  recommends, for example 175° E to 180° and -180° to 175° W;
+- as one polygon whose longitudes go past 180°, for example 175° to 185° (or -185° to
+  -175°). Longitudes from -360° to 360° are accepted.
+
+Both forms give the same passes. Internally, the parts of the zone are shifted by 360° so
+that the zone is continuous (here 175° to 185°), and parts that touch along the
+antimeridian are merged; the satellite tracks are expressed around the zone centroid in
+the same frame. The `footprint` of a pass is returned with longitudes in [-180°, 180°],
+split at the antimeridian when it crosses it.
+
+Each polygon is taken literally: a single polygon going from -170° to 170° spans 340°,
+not 20°. A zone, however its parts are shifted, must not span more than 180° of
+longitude.

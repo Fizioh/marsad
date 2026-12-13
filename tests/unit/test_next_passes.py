@@ -2,10 +2,11 @@ from datetime import datetime, timedelta
 
 import pydantic
 import pytest
-from shapely.geometry import box, shape
+from shapely.geometry import box, mapping, shape
 
 from marsad.orbits.catalog import UnknownSatelliteError
 from marsad.passes import InvalidZoneError, Pass, next_passes
+from marsad.passes.zones import to_geometry
 
 from .conftest import DEMO_ZONE, T0
 
@@ -142,7 +143,10 @@ def test_zone_name_with_resolver(tle_source):
     [
         {"type": "Point", "coordinates": [57, 24]},
         {"type": "Polygon", "coordinates": [[[0, 0], [1, 1], [1, 0], [0, 1], [0, 0]]]},
-        {"type": "Polygon", "coordinates": [[[200, 0], [201, 0], [201, 1], [200, 0]]]},
+        {"type": "Polygon", "coordinates": [[[400, 0], [401, 0], [401, 1], [400, 0]]]},
+        {"type": "Polygon", "coordinates": [[[0, 0], [1, 0], [1, 91], [0, 0]]]},
+        # Spans 220 degrees of real longitude however its parts are shifted.
+        box(-100, 0, -80, 1).union(box(80, 0, 100, 1)),
         {"type": "Polygon"},
         {"type": "Feature", "geometry": None},
         box(-170, 0, 170, 1),
@@ -210,3 +214,82 @@ def test_family_follows_the_start_date(tle_source):
     assert {p.satellite for p in family} == {"SENTINEL-2B", "SENTINEL-2C"}
     named = next_passes(DEMO_ZONE, ["S2A"], 5, after, tle_source=tle_source)
     assert {p.satellite for p in named} == {"SENTINEL-2A"}
+
+
+def ring(west: float, south: float, east: float, north: float) -> list[list[float]]:
+    return [[west, south], [east, south], [east, north], [west, north], [west, south]]
+
+
+# The same Pacific zone, 175 E to 175 W, written four ways.
+PACIFIC_SPLIT = {
+    "type": "MultiPolygon",
+    "coordinates": [[ring(175, -25, 180, -15)], [ring(-180, -25, -175, -15)]],
+}
+PACIFIC_0_360 = {"type": "Polygon", "coordinates": [ring(175, -25, 185, -15)]}
+PACIFIC_WEST = {"type": "Polygon", "coordinates": [ring(-185, -25, -175, -15)]}
+PACIFIC_SPLIT_0_360 = {
+    "type": "MultiPolygon",
+    "coordinates": [[ring(175, -25, 180, -15)], [ring(180, -25, 185, -15)]],
+}
+
+
+@pytest.mark.parametrize("zone", [PACIFIC_0_360, PACIFIC_WEST, PACIFIC_SPLIT_0_360])
+def test_antimeridian_zone_forms_are_equivalent(zone):
+    expected = to_geometry(PACIFIC_SPLIT)
+    assert expected.equals(box(175, -25, 185, -15))
+    assert to_geometry(zone).equals(expected)
+
+
+def test_antimeridian_zone_normalisation_is_idempotent():
+    zone = to_geometry(
+        {
+            "type": "MultiPolygon",
+            "coordinates": [[ring(170, -25, 175, -15)], [ring(-175, -25, -170, -15)]],
+        }
+    )
+    assert zone.bounds == (170, -25, 190, -15)
+    assert to_geometry(zone).equals(zone)
+    assert to_geometry(mapping(zone)).equals(zone)
+
+
+def test_zones_in_the_usual_frame_are_unchanged():
+    zone = shape(DEMO_ZONE)
+    assert to_geometry(zone) is zone
+    assert to_geometry(box(-180, 0, -170, 1)).equals(box(-180, 0, -170, 1))
+    assert to_geometry(box(200, 0, 201, 1)).equals(box(-160, 0, -159, 1))
+
+
+def test_single_polygon_across_the_map_is_refused():
+    # Taken literally, -170 to 170 spans 340 degrees: the message says how to fix it.
+    with pytest.raises(InvalidZoneError, match="split at \\+/-180"):
+        to_geometry(box(-170, -25, 170, -15))
+
+
+def test_split_and_0_360_antimeridian_zones_give_the_same_passes(tle_source):
+    split = next_passes(PACIFIC_SPLIT, ["sentinel-1", "S2B"], 3, T0, tle_source=tle_source)
+    assert split
+    for zone in (PACIFIC_0_360, PACIFIC_WEST):
+        assert next_passes(zone, ["sentinel-1", "S2B"], 3, T0, tle_source=tle_source) == split
+
+
+def test_antimeridian_footprints_are_wrapped_to_rfc7946(tle_source):
+    passes = next_passes(
+        PACIFIC_SPLIT,
+        ["sentinel-1"],
+        3,
+        T0,
+        tle_source=tle_source,
+        include_footprint=True,
+        all_orbit_directions=True,
+    )
+    assert passes
+    zone = shape(PACIFIC_SPLIT)
+    crossing = 0
+    for p in passes:
+        footprint = shape(p.footprint)
+        assert not footprint.is_empty
+        west, _, east, _ = footprint.bounds
+        assert west >= -180 and east <= 180
+        assert footprint.difference(zone.buffer(1e-9)).is_empty
+        crossing += footprint.geom_type == "MultiPolygon"
+    assert crossing, "at least one swath covers both sides of the antimeridian"
