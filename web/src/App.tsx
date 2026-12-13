@@ -1,9 +1,12 @@
-import maplibregl from "maplibre-gl";
+import maplibregl, { type GeoJSONSource } from "maplibre-gl";
 import { useEffect, useRef, useState } from "react";
 
-import { describeDepth, describeZone, lookupPoint } from "./api";
+import { describeDepth, describeZone, fetchTracks, lookupPoint, utcToday } from "./api";
 import { DEMO_BBOX } from "./config";
-import { mapStyle } from "./style";
+import { SENSOR_COLORS, mapStyle } from "./style";
+
+const SATELLITES = ["sentinel-1", "sentinel-2"];
+const LOADING_TRACKS = "Loading ground tracks…";
 
 interface Lookup {
   lon: number;
@@ -22,20 +25,26 @@ function reason(result: PromiseSettledResult<unknown>): string {
 
 export default function App() {
   const container = useRef<HTMLDivElement>(null);
+  const map = useRef<maplibregl.Map | null>(null);
+  const [loaded, setLoaded] = useState(false);
   const [lookup, setLookup] = useState<Lookup | null>(null);
+  const [day, setDay] = useState(utcToday());
+  const [trackStatus, setTrackStatus] = useState(LOADING_TRACKS);
 
   useEffect(() => {
     if (!container.current) return;
-    const map = new maplibregl.Map({
+    const instance = new maplibregl.Map({
       container: container.current,
       style: mapStyle(),
       bounds: DEMO_BBOX,
       fitBoundsOptions: { padding: 40 },
       attributionControl: { compact: false },
     });
-    map.addControl(new maplibregl.NavigationControl(), "top-right");
-    map.addControl(new maplibregl.ScaleControl({ unit: "nautical" }), "bottom-left");
-    map.on("click", async (event) => {
+    map.current = instance;
+    instance.addControl(new maplibregl.NavigationControl(), "top-right");
+    instance.addControl(new maplibregl.ScaleControl({ unit: "nautical" }), "bottom-left");
+    instance.on("load", () => setLoaded(true));
+    instance.on("click", async (event) => {
       const { lng: lon, lat } = event.lngLat.wrap();
       setLookup({ lon, lat, depth: "…", zone: "…" });
       const { depth, zone } = await lookupPoint(lon, lat);
@@ -46,8 +55,28 @@ export default function App() {
         zone: zone.status === "fulfilled" ? describeZone(zone.value) : reason(zone),
       });
     });
-    return () => map.remove();
+    return () => {
+      map.current = null;
+      instance.remove();
+    };
   }, []);
+
+  useEffect(() => {
+    if (!loaded) return;
+    let cancelled = false;
+    fetchTracks(day, SATELLITES)
+      .then((tracks) => {
+        if (cancelled) return;
+        map.current?.getSource<GeoJSONSource>("tracks")?.setData(tracks);
+        setTrackStatus(`${tracks.features.length} satellites, 24 h from ${day} 00:00 UTC`);
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) setTrackStatus(error instanceof Error ? error.message : String(error));
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [day, loaded]);
 
   return (
     <div className="app">
@@ -68,6 +97,31 @@ export default function App() {
         ) : (
           <p className="hint">Click the sea for its depth and maritime zone.</p>
         )}
+        <label className="day">
+          Ground tracks for{" "}
+          <input
+            type="date"
+            value={day}
+            required
+            onChange={(event) => {
+              if (!event.target.value) return;
+              setTrackStatus(LOADING_TRACKS);
+              setDay(event.target.value);
+            }}
+          />{" "}
+          (UTC)
+        </label>
+        <ul className="legend">
+          <li>
+            <span style={{ background: SENSOR_COLORS.s1 }} /> Sentinel-1 (radar)
+          </li>
+          <li>
+            <span style={{ background: SENSOR_COLORS.s2 }} /> Sentinel-2 (optical)
+          </li>
+        </ul>
+        <p className="hint" aria-live="polite">
+          {trackStatus}
+        </p>
         <p className="warning">Not for navigation. Boundaries have no legal value.</p>
       </header>
       <div ref={container} className="map" role="region" aria-label="Map" />

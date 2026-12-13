@@ -66,3 +66,26 @@ body {
   color: #8a4b00;
   font-size: 0.8rem;
 }
+
+.day {
+  display: block;
+  margin-top: 8px;
+  font-size: 0.9rem;
+}
+
+.legend {
+  display: flex;
+  gap: 12px;
+  margin: 6px 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.85rem;
+}
+
+.legend span {
+  display: inline-block;
+  width: 14px;
+  height: 3px;
+  margin-right: 4px;
+  vertical-align: middle;
+}

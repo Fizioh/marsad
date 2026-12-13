@@ -82,8 +82,9 @@ the `api` extra (`pip install -e ".[api]"`), then `marsad-api --host 127.0.0.1 -
 | --- | --- |
 | `GET /v1/depth?lon=56.5&lat=25.5` | as `depth_at` |
 | `GET /v1/zone?lon=56.5&lat=25.5` | as `maritime_zone_at` |
-| `POST /v1/passes` with `{"zone": ..., "satellites": [...], "horizon_days": 3, "start": ...}` | as `next_passes` |
+| `POST /v1/passes` with `{"zone": ..., "satellites": [...], "horizon_days": 3, "start": ...}` | as `next_passes`; `"include_footprint": true` adds the covered part of the zone |
 | `POST /v1/images` with `{"zone": ..., "start": ..., "end": ..., "collections": [...]}` | as `available_images` |
+| `GET /v1/tracks?satellites=sentinel-1&satellites=sentinel-2&start=...&hours=24` | ground tracks as a GeoJSON FeatureCollection, split at the antimeridian (at most 48 h) |
 | `GET /health` | `{"status": "ok"}` without touching the database |
 
 It applies the same limits as the MCP tools. Errors are `{"detail": "..."}` with a status
@@ -97,7 +98,8 @@ server, `http://127.0.0.1:5173` and `http://localhost:5173`, in Docker Compose).
 
 [`web/`](web/README.md) holds a 2D map of the demonstration area (React, TypeScript,
 MapLibre GL JS): GEBCO bathymetry and Marine Regions boundaries from their publishers' web
-map services, and the depth and maritime zone of any clicked point from the HTTP API.
+map services, the Sentinel-1 and Sentinel-2 ground tracks of a chosen day, and the depth
+and maritime zone of any clicked point from the HTTP API.
 `cd web && npm ci && npm run dev`, then open `http://127.0.0.1:5173`.
 
 ## Run with Docker

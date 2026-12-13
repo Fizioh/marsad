@@ -27,7 +27,14 @@ def test_health_needs_no_database(client):
 
 def test_openapi_lists_the_endpoints(client):
     paths = client.get("/openapi.json").json()["paths"]
-    assert set(paths) == {"/health", "/v1/depth", "/v1/zone", "/v1/passes", "/v1/images"}
+    assert set(paths) == {
+        "/health",
+        "/v1/depth",
+        "/v1/zone",
+        "/v1/passes",
+        "/v1/images",
+        "/v1/tracks",
+    }
     assert set(paths["/v1/passes"]) == {"post"}
 
 
@@ -153,3 +160,41 @@ def test_cors_is_off_unless_configured(tle_source):
     assert "access-control-allow-origin" not in closed.get("/health", headers=headers).headers
     allowed = opened.get("/health", headers=headers).headers
     assert allowed["access-control-allow-origin"] == "http://localhost:5173"
+
+
+def test_tracks_are_geojson_per_satellite(client):
+    response = client.get(
+        "/v1/tracks",
+        params={"satellites": ["SENTINEL-2B", "S1C"], "start": T0.isoformat(), "hours": 24},
+    )
+    assert response.status_code == 200, response.text
+    collection = response.json()
+    assert collection["type"] == "FeatureCollection"
+    names = [f["properties"]["satellite"] for f in collection["features"]]
+    assert sorted(names) == ["SENTINEL-1C", "SENTINEL-2B"]
+    for feature in collection["features"]:
+        geometry = feature["geometry"]
+        # 24 h of a sun-synchronous orbit crosses the antimeridian many times.
+        assert geometry["type"] == "MultiLineString"
+        for part in geometry["coordinates"]:
+            assert all(-180 <= lon <= 180 and -90 <= lat <= 90 for lon, lat in part)
+
+
+def test_tracks_refuse_long_periods(client):
+    response = client.get("/v1/tracks", params={"satellites": "S2B", "hours": 72})
+    assert response.status_code == 422
+
+
+def test_passes_can_include_footprints(client):
+    response = client.post(
+        "/v1/passes",
+        json={
+            "zone": DEMO_ZONE,
+            "satellites": ["sentinel-2"],
+            "start": T0.isoformat(),
+            "include_footprint": True,
+        },
+    )
+    assert response.status_code == 200
+    passes = response.json()
+    assert passes and all(p["footprint"]["type"] in {"Polygon", "MultiPolygon"} for p in passes)

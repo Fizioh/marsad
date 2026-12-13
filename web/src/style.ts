@@ -9,6 +9,9 @@ import {
   MARINE_REGIONS_WMS,
 } from "./config";
 
+/** Line colours of the ground tracks: Sentinel-1 (radar) and Sentinel-2 (optical). */
+export const SENSOR_COLORS = { s1: "#ff6b6b", s2: "#4ecdc4" };
+
 /** Tile URL template of a WMS GetMap request in Web Mercator, for a MapLibre raster source. */
 export function wmsTileUrl(base: string, layers: string[], transparent: boolean): string {
   const params = new URLSearchParams({
@@ -65,11 +68,22 @@ export function mapStyle(): StyleSpecification {
         attribution: ATTRIBUTION.marineRegions,
       },
       demo: { type: "geojson", data: bboxPolygon(DEMO_BBOX) },
+      tracks: { type: "geojson", data: { type: "FeatureCollection", features: [] } },
     },
     layers: [
       { id: "background", type: "background", paint: { "background-color": "#0b2a4a" } },
       { id: "bathymetry", type: "raster", source: "gebco" },
       { id: "maritime-zones", type: "raster", source: "zones", paint: { "raster-opacity": 0.9 } },
+      {
+        id: "ground-tracks",
+        type: "line",
+        source: "tracks",
+        paint: {
+          "line-color": ["match", ["get", "sensor"], "s1-iw", SENSOR_COLORS.s1, SENSOR_COLORS.s2],
+          "line-width": 1.5,
+          "line-opacity": 0.85,
+        },
+      },
       {
         id: "demo-area",
         type: "line",

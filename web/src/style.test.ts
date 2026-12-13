@@ -17,11 +17,12 @@ describe("wmsTileUrl", () => {
 describe("mapStyle", () => {
   const style = mapStyle();
 
-  it("draws the bathymetry under the zones and the demonstration area", () => {
+  it("draws the bathymetry under the zones, the tracks and the demonstration area", () => {
     expect(style.layers.map((layer) => layer.id)).toEqual([
       "background",
       "bathymetry",
       "maritime-zones",
+      "ground-tracks",
       "demo-area",
     ]);
   });

@@ -7,6 +7,7 @@ TypeScript, Vite and [MapLibre GL JS](https://maplibre.org/). It shows:
 - the maritime boundaries (EEZ and 12 nautical mile limits), from the
   [Marine Regions web map service](https://www.marineregions.org/webservices.php);
 - the demonstration area, dashed;
+- the Sentinel-1 and Sentinel-2 ground tracks over 24 h of a chosen UTC day, from the API;
 - on click, the depth and maritime zone at the point, asked to the Marsad
   [HTTP API](../README.md#http-api).
 
