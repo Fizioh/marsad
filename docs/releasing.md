@@ -14,6 +14,18 @@ Marsad follows [Semantic Versioning](https://semver.org/) and keeps a
    - the installation check of [install-check.md](install-check.md) is up to date.
 3. No open issue labelled as a blocker for the version.
 
+## One-time setup for PyPI
+
+The `Release` workflow (`.github/workflows/release.yml`) publishes with
+[trusted publishing](https://docs.pypi.org/trusted-publishers/): no API token is stored.
+Once, before the first release:
+
+1. On PyPI, *Your account > Publishing > Add a new pending publisher*: project name
+   `marsad`, owner `Fizioh`, repository `marsad`, workflow `release.yml`, environment
+   `pypi`.
+2. On GitHub, *Settings > Environments > New environment* named `pypi` (optionally with
+   a required reviewer, so that every upload is approved by hand).
+
 ## Cut the release
 
 1. On a branch `chore/release-x.y.z`:
@@ -29,6 +41,8 @@ Marsad follows [Semantic Versioning](https://semver.org/) and keeps a
    git push origin vx.y.z
    ```
 
+   The `Release` workflow checks that the tag matches `__version__`, builds, and uploads
+   to PyPI. Then check `uvx marsad-mcp --help` from a clean machine.
 4. Create the GitHub release from the tag, with the changelog section of the version as
    notes and the link to the validation results.
 

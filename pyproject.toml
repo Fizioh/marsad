@@ -4,9 +4,10 @@ build-backend = "hatchling.build"
 
 [project]
 name = "marsad"
-version = "0.0.1"
+dynamic = ["version"]
 description = "Which satellite sees which sea area, and when. An MCP server for satellite pass prediction and bathymetry lookups, built on PostGIS and open data."
 readme = "README.md"
+keywords = ["mcp", "satellite", "sentinel", "maritime", "bathymetry", "postgis"]
 license = "Apache-2.0"
 license-files = ["LICENSE"]
 requires-python = ">=3.11"
@@ -14,7 +15,11 @@ authors = [{ name = "Benosmane Yassine" }]
 classifiers = [
     "Development Status :: 2 - Pre-Alpha",
     "Intended Audience :: Science/Research",
+    "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
     "Topic :: Scientific/Engineering :: GIS",
 ]
 dependencies = [
@@ -56,7 +61,22 @@ marsad-validate-passes = "marsad.validation.run:main"
 marsad-check-concordance = "marsad.validation.concordance:main"
 
 [project.urls]
+Homepage = "https://github.com/Fizioh/marsad"
 Repository = "https://github.com/Fizioh/marsad"
+Changelog = "https://github.com/Fizioh/marsad/blob/main/CHANGELOG.md"
+Issues = "https://github.com/Fizioh/marsad/issues"
+
+[tool.hatch.version]
+path = "src/marsad/__init__.py"
+
+[tool.hatch.build.targets.sdist]
+include = [
+    "/src",
+    "/tests",
+    "/docs",
+    "/CHANGELOG.md",
+    "/DATA_LICENSES.md",
+]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/marsad"]

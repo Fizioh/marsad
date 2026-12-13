@@ -20,7 +20,7 @@ WORKDIR /src
 COPY pyproject.toml README.md LICENSE ./
 RUN --mount=type=secret,id=pip_cert,required=false \
     if [ -s /run/secrets/pip_cert ]; then export PIP_CERT=/run/secrets/pip_cert; fi \
-    && mkdir -p src/marsad && touch src/marsad/__init__.py \
+    && mkdir -p src/marsad && echo '__version__ = "0"' > src/marsad/__init__.py \
     && pip install ".[api]" \
     && pip uninstall --yes marsad
 COPY src ./src

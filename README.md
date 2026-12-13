@@ -33,6 +33,39 @@ Data is stored in PostgreSQL + PostGIS.
 | `depth_at` | longitude, latitude (WGS84) | depth, data source and resolution; handles land and out-of-coverage points |
 | `maritime_zone_at` | longitude, latitude (WGS84) | the EEZ or territorial sea containing the point, "land" or "high seas" |
 
+## Try it in one command
+
+The pass and image tools need no database: [uv](https://docs.astral.sh/uv/) can fetch and
+start the server in one command, from any directory.
+
+```bash
+uvx --from git+https://github.com/Fizioh/marsad marsad-mcp
+```
+
+Once the first version is on PyPI, `uvx marsad-mcp` (or `pipx run marsad-mcp`) will do the
+same. To add it to Claude Code, or to any client that reads a JSON configuration:
+
+```bash
+claude mcp add marsad -- uvx --from git+https://github.com/Fizioh/marsad marsad-mcp
+```
+
+```json
+{
+  "mcpServers": {
+    "marsad": {
+      "command": "uvx",
+      "args": ["--from", "git+https://github.com/Fizioh/marsad", "marsad-mcp"]
+    }
+  }
+}
+```
+
+Then ask, for example, *"Which Sentinel satellite passes over the Strait of Hormuz before
+Tuesday, and were images published for its passes last week?"*. `next_passes` and
+`available_images` answer from CelesTrak and the Copernicus catalogue; orbital elements
+are cached in `~/.cache/marsad` (or `$MARSAD_DATA_DIR`). `depth_at` and `maritime_zone_at`
+answer "database is unreachable" until you set up PostGIS as described below.
+
 ## Use with an MCP client
 
 After the [development setup](#development-setup) and [loading the data](#loading-the-data),
@@ -152,8 +185,9 @@ for p in next_passes(
     print(p.satellite, p.start, p.end, p.max_elevation_deg, p.orbit_direction)
 ```
 
-Orbital elements are downloaded from CelesTrak and cached in `data/cache/` (set
-`MARSAD_DATA_DIR` to move it); they are refreshed at most every few hours. A family such as
+Orbital elements are downloaded from CelesTrak and cached in `data/cache/` when a `data/`
+directory exists (a clone of this repository), otherwise in `~/.cache/marsad` (set
+`MARSAD_DATA_DIR` to choose); they are refreshed at most every few hours. A family such as
 `sentinel-2` leaves out satellites whose mission has ended, from their planned end date or
 as soon as the CelesTrak satellite catalogue (SATCAT) reports them nonoperational or
 decayed; the status is cached for 24 hours, and the built-in end dates are used alone when
@@ -295,6 +329,10 @@ is rolled back, so they never change the data you have loaded. Without a databas
 skipped; set `MARSAD_REQUIRE_DB=1` to make them fail instead, as CI does. No test needs
 network access to the data providers: a session-wide fixture makes any real HTTP request
 to a host other than the local Compose services fail.
+
+A `package` job also builds the sdist and wheel, checks their metadata with
+`twine check --strict`, installs the wheel alone in a clean environment and runs the stdio
+end-to-end test against it, so what would be published to PyPI is tested as such.
 
 A separate workflow, **Live data check** (`.github/workflows/live-data.yml`), calls the real
 services: it fetches the CelesTrak elements and SATCAT status of every supported satellite,

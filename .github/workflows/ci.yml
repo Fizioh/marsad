@@ -41,6 +41,27 @@ jobs:
       - name: End-to-end test (built map in Chromium, API answered by the test)
         run: npm run test:e2e
 
+  package:
+    # Build the sdist and wheel as PyPI would get them, check their metadata, install the
+    # wheel alone in a clean environment and talk to its marsad-mcp over stdio.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Build
+        run: uv build
+      - name: Check metadata
+        run: uvx twine check --strict dist/*
+      - name: Install the wheel in a clean environment
+        run: |
+          uv venv --python 3.11 /tmp/wheel-env
+          VIRTUAL_ENV=/tmp/wheel-env uv pip install dist/*.whl pytest
+      - name: Start the installed server over stdio (no database, cached elements)
+        run: /tmp/wheel-env/bin/python -m pytest -p no:cacheprovider tests/e2e/test_mcp_stdio.py
+      - name: Run the published entry point as uvx would
+        working-directory: /tmp
+        run: uvx --from "$GITHUB_WORKSPACE"/dist/*.whl marsad-mcp --help
+
   lint-and-test:
     runs-on: ubuntu-latest
     strategy:
