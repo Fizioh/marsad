@@ -174,14 +174,16 @@ Work is split into blocks. Each block ends with a review before the next one sta
 
 **Block 3: AI layer.** Scope to be decided at the end of block 2.
 
-## Data sources (planned)
+## Data sources
 
-| Source | Used for |
-| --- | --- |
-| [CelesTrak](https://celestrak.org) | orbital elements of Sentinel-1 and Sentinel-2 |
-| [GEBCO](https://www.gebco.net) | global bathymetry grid |
-| [EMODnet Bathymetry](https://emodnet.ec.europa.eu/en/bathymetry) | higher resolution bathymetry where available |
-| [Marine Regions](https://www.marineregions.org) | EEZs and territorial seas |
+| Source | Used for | Status |
+| --- | --- | --- |
+| [CelesTrak](https://celestrak.org) GP elements | orbits of Sentinel-1 and Sentinel-2 | used by `next_passes`, cached locally |
+| [CelesTrak](https://celestrak.org) SATCAT | operational status of each satellite | used to filter the `sentinel-1` and `sentinel-2` families |
+| [GEBCO](https://www.gebco.net) | global bathymetry grid | loaded by `marsad-load-bathymetry` |
+| [Marine Regions](https://www.marineregions.org) | EEZs and territorial seas | loaded by `marsad-load-zones` |
+| [ESA acquisition plans](https://sentinels.copernicus.eu/) | reference for the pass validation | read by `marsad-validate-passes` |
+| [EMODnet Bathymetry](https://emodnet.ec.europa.eu/en/bathymetry) | higher resolution bathymetry | not used: it does not cover the demonstration area |
 
 Downloaded data is never committed to this repository. Each source's licence, required
 attribution and usage limits are listed in [DATA_LICENSES.md](DATA_LICENSES.md).
