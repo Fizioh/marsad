@@ -56,6 +56,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   and a `mcp` service in Docker Compose serving streamable HTTP on `127.0.0.1:8000/mcp`
   once PostGIS is healthy. CI builds the image, starts the stack and runs an end-to-end
   test over HTTP against it.
+- `marsad-check-depths`: compares `depth_at` with the depth control points of
+  `data/demo/control_points.geojson` and writes a Markdown report (per-point differences,
+  grid source and resolution, summary statistics, date and Marsad version) to stdout or a
+  file (OP-26).
 
 ### Changed
 
@@ -80,6 +84,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `next_passes` returns a pass already in progress at the start of the search, or still
   in progress at its end, with its real start and end instead of cutting it at the window
   edge, and flags it with the new `Pass.overlaps_window_edge` field (#10).
+- The bathymetry loader tests are skipped instead of stopping test collection when rasterio
+  is installed but cannot be loaded, and `marsad-load-bathymetry` then prints the import
+  error and the system library to install (`libexpat1` on Debian/Ubuntu) instead of a
+  generic message (#19).
 - Satellite families (`sentinel-1`, `sentinel-2`) expand to the satellites in operation on
   the start date of the search instead of a fixed list: catalogue entries carry an optional
   last day of operations (`Satellite.operations_end`, replacing the `active` flag).
