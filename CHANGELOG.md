@@ -81,3 +81,6 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `maritime_zone_at` returns `zone_type="land"` instead of "high seas" for a point in no
   zone where the loaded bathymetry grid is at or above 0 m. Without bathymetry covering the
   point, land is still reported as "high seas" (#5).
+- `next_passes` returns a pass already in progress at the start of the search, or still
+  in progress at its end, with its real start and end instead of cutting it at the window
+  edge, and flags it with the new `Pass.overlaps_window_edge` field (#10).

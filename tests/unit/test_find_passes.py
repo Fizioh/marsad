@@ -87,3 +87,71 @@ def test_zone_next_to_the_antimeridian(s1c, zone):
     for p, (start, end) in zip(passes, reference, strict=True):
         assert abs((p.start - start).total_seconds()) <= 1.0
         assert abs((p.end - end).total_seconds()) <= 1.0
+
+
+@pytest.fixture(scope="module")
+def reference_pass(s1c):
+    """A Sentinel-1C pass over the demo area, found well inside a one-day search."""
+    zone = shape(DEMO_ZONE)
+    passes = find_passes(
+        s1c, SWATH_MODELS["s1-iw"], zone, T0, T0 + timedelta(days=1), orbit_directions=BOTH
+    )
+    assert passes and not any(p.overlaps_window_edge for p in passes)
+    return passes[0]
+
+
+def same_pass(found, reference) -> bool:
+    # The maximum elevation is sampled every few seconds, from instants that depend on
+    # the search start, so it varies slightly from one search to another.
+    return (
+        abs((found.start - reference.start).total_seconds()) <= 1.0
+        and abs((found.end - reference.end).total_seconds()) <= 1.0
+        and abs(found.max_elevation_deg - reference.max_elevation_deg) <= 0.2
+        and found.orbit_direction == reference.orbit_direction
+    )
+
+
+def search(sat, start, end):
+    return find_passes(
+        sat, SWATH_MODELS["s1-iw"], shape(DEMO_ZONE), start, end, orbit_directions=BOTH
+    )
+
+
+def test_pass_in_progress_at_the_start_keeps_its_real_start(s1c, reference_pass):
+    mid = reference_pass.start + (reference_pass.end - reference_pass.start) / 2
+    first, *_ = search(s1c, mid, mid + timedelta(hours=6))
+    assert same_pass(first, reference_pass)
+    assert first.start < mid
+    assert first.overlaps_window_edge
+
+
+def test_pass_in_progress_at_the_end_keeps_its_real_end(s1c, reference_pass):
+    mid = reference_pass.start + (reference_pass.end - reference_pass.start) / 2
+    *_, last = search(s1c, mid - timedelta(hours=6), mid)
+    assert same_pass(last, reference_pass)
+    assert last.end > mid
+    assert last.overlaps_window_edge
+
+
+def test_window_inside_a_pass_returns_the_whole_pass(s1c, reference_pass):
+    mid = reference_pass.start + (reference_pass.end - reference_pass.start) / 2
+    (found,) = search(s1c, mid, mid + timedelta(seconds=1))
+    assert same_pass(found, reference_pass)
+    assert found.overlaps_window_edge
+
+
+def test_pass_that_ended_before_the_window_is_left_out(s1c, reference_pass):
+    after = reference_pass.end + timedelta(seconds=5)
+    found = search(s1c, after, after + timedelta(hours=1))
+    assert not any(same_pass(p, reference_pass) for p in found)
+    before = reference_pass.start - timedelta(seconds=5)
+    found = search(s1c, before - timedelta(hours=1), before)
+    assert not any(same_pass(p, reference_pass) for p in found)
+
+
+def test_passes_inside_the_window_are_not_flagged(s1c, reference_pass):
+    found = search(
+        s1c, reference_pass.start - timedelta(minutes=5), reference_pass.end + timedelta(minutes=5)
+    )
+    assert len(found) == 1 and same_pass(found[0], reference_pass)
+    assert not found[0].overlaps_window_edge

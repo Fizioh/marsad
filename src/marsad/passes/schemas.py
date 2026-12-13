@@ -31,7 +31,14 @@ class PassQuery(BaseModel):
 
 
 class Pass(BaseModel):
-    """One pass of a satellite swath over the zone."""
+    """One pass of a satellite swath over the zone.
+
+    ``start`` and ``end`` are the real start and end of the pass, even for a pass
+    already in progress at the start of the search or still in progress at its
+    end: such a pass is returned because it overlaps the search window, with
+    ``overlaps_window_edge=True`` and a ``start`` before the window or an ``end``
+    after it.
+    """
 
     model_config = ConfigDict(frozen=True)
 
@@ -50,6 +57,13 @@ class Pass(BaseModel):
     footprint: dict[str, Any] | None = Field(
         default=None,
         description="GeoJSON geometry of the part of the zone covered (when requested)",
+    )
+    overlaps_window_edge: bool = Field(
+        default=False,
+        description=(
+            "True when the pass starts before the search window or ends after it; "
+            "start and end are still the real times of the whole pass"
+        ),
     )
 
     @property
