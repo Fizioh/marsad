@@ -77,6 +77,7 @@ body {
 
 .legend {
   display: flex;
+<<<<<<< HEAD
   flex-wrap: wrap;
   gap: 4px 12px;
   margin: 6px 0;
@@ -136,3 +137,19 @@ body {
   display: block;
   color: #4a5868;
 }
+=======
+  gap: 12px;
+  margin: 6px 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.85rem;
+}
+
+.legend span {
+  display: inline-block;
+  width: 14px;
+  height: 3px;
+  margin-right: 4px;
+  vertical-align: middle;
+}
+>>>>>>> origin/main

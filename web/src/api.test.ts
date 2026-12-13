@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+<<<<<<< HEAD
 import {
   ApiError,
   describeDepth,
@@ -9,6 +10,9 @@ import {
   lookupPoint,
   utcToday,
 } from "./api";
+=======
+import { ApiError, describeDepth, describeZone, fetchTracks, lookupPoint, utcToday } from "./api";
+>>>>>>> origin/main
 
 function fakeFetch(responses: Record<string, Response>) {
   const seen: string[] = [];
@@ -81,6 +85,7 @@ describe("fetchTracks", () => {
     expect(utcToday(new Date("2026-12-13T23:30:00-02:00"))).toBe("2026-12-14");
   });
 });
+<<<<<<< HEAD
 
 describe("fetchPasses", () => {
   const zone: GeoJSON.Polygon = {
@@ -118,3 +123,5 @@ describe("fetchPasses", () => {
     );
   });
 });
+=======
+>>>>>>> origin/main

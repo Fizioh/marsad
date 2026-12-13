@@ -23,9 +23,12 @@ describe("mapStyle", () => {
       "bathymetry",
       "maritime-zones",
       "ground-tracks",
+<<<<<<< HEAD
       "swaths",
       "selected-swath",
       "selected-swath-outline",
+=======
+>>>>>>> origin/main
       "demo-area",
     ]);
   });

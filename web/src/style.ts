@@ -12,9 +12,12 @@ import {
 /** Line colours of the ground tracks: Sentinel-1 (radar) and Sentinel-2 (optical). */
 export const SENSOR_COLORS = { s1: "#ff6b6b", s2: "#4ecdc4" };
 
+<<<<<<< HEAD
 /** An empty GeoJSON source, filled once the API answers. */
 export const EMPTY: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [] };
 
+=======
+>>>>>>> origin/main
 /** Tile URL template of a WMS GetMap request in Web Mercator, for a MapLibre raster source. */
 export function wmsTileUrl(base: string, layers: string[], transparent: boolean): string {
   const params = new URLSearchParams({
@@ -85,9 +88,13 @@ export function mapStyle(): StyleSpecification {
         attribution: ATTRIBUTION.marineRegions,
       },
       demo: { type: "geojson", data: bboxPolygon(DEMO_BBOX) },
+<<<<<<< HEAD
       tracks: { type: "geojson", data: EMPTY },
       footprints: { type: "geojson", data: EMPTY },
       selected: { type: "geojson", data: EMPTY },
+=======
+      tracks: { type: "geojson", data: { type: "FeatureCollection", features: [] } },
+>>>>>>> origin/main
     },
     layers: [
       { id: "background", type: "background", paint: { "background-color": "#0b2a4a" } },
@@ -104,6 +111,7 @@ export function mapStyle(): StyleSpecification {
         },
       },
       {
+<<<<<<< HEAD
         id: "swaths",
         type: "fill",
         source: "footprints",
@@ -125,6 +133,8 @@ export function mapStyle(): StyleSpecification {
         paint: { "line-color": "#ffffff", "line-width": 1.5 },
       },
       {
+=======
+>>>>>>> origin/main
         id: "demo-area",
         type: "line",
         source: "demo",

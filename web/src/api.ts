@@ -31,6 +31,20 @@ async function get<T>(path: string, params: Params, fetcher = fetch): Promise<T>
   const query = new URLSearchParams();
   for (const [key, value] of Object.entries(params)) {
     for (const item of Array.isArray(value) ? value : [value]) query.append(key, String(item));
+<<<<<<< HEAD
+=======
+  }
+  const response = await fetcher(`${API_URL}${path}?${query.toString()}`);
+  if (!response.ok) {
+    let message = `${response.status} ${response.statusText}`;
+    try {
+      const body = (await response.json()) as { detail?: unknown };
+      if (typeof body.detail === "string") message = body.detail;
+    } catch {
+      // keep the status line
+    }
+    throw new ApiError(response.status, message);
+>>>>>>> origin/main
   }
   const response = await fetcher(`${API_URL}${path}?${query.toString()}`);
   if (!response.ok) throw await apiError(response);
@@ -85,6 +99,7 @@ export function describeZone(zone: Zone): string {
   }
 }
 
+<<<<<<< HEAD
 /** Properties of a ground track Feature of GET /v1/tracks. */
 export interface TrackProperties {
   satellite: string;
@@ -99,6 +114,17 @@ export type TrackCollection = GeoJSON.FeatureCollection<
   GeoJSON.LineString | GeoJSON.MultiLineString,
   TrackProperties
 >;
+=======
+/** Answer of GET /v1/tracks: one Feature per satellite. */
+export interface TrackCollection {
+  type: "FeatureCollection";
+  features: {
+    type: "Feature";
+    geometry: { type: "LineString" | "MultiLineString"; coordinates: unknown };
+    properties: { satellite: string; norad_id: number; sensor: string; start: string; end: string };
+  }[];
+}
+>>>>>>> origin/main
 
 /** Ground tracks over the UTC day ``day`` (YYYY-MM-DD). */
 export function fetchTracks(day: string, satellites: string[], fetcher = fetch) {
@@ -113,6 +139,7 @@ export function fetchTracks(day: string, satellites: string[], fetcher = fetch) 
 export function utcToday(now = new Date()): string {
   return now.toISOString().slice(0, 10);
 }
+<<<<<<< HEAD
 
 /** One pass of POST /v1/passes. */
 export interface Pass {
@@ -149,3 +176,5 @@ export async function fetchPasses(
   if (!response.ok) throw await apiError(response);
   return (await response.json()) as Pass[];
 }
+=======
+>>>>>>> origin/main
