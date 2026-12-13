@@ -259,7 +259,8 @@ see [loading the data](#loading-the-data).
 ### Tests
 
 Three levels of tests run on every push and pull request (see `.github/workflows/ci.yml`),
-and CI builds the Docker image and starts the Compose stack before the integration and end
+plus the map's checks (ESLint, TypeScript, Vitest and the production build, in the `web`
+job), and CI builds the Docker image and starts the Compose stack before the integration and end
 to end tests:
 
 | Level | Where | Needs | Run with |
@@ -267,6 +268,7 @@ to end tests:
 | Unit | `tests/unit/`, `tests/test_*.py` | nothing: HTTP is mocked, orbital elements come from `tests/fixtures/`, SATCAT status from a pre-filled cache | `pytest -m "not integration"` |
 | Integration | `tests/integration/` | PostGIS from Docker Compose | `pytest -m integration` |
 | End to end | `tests/e2e/` | PostGIS from Docker Compose for the loader tests; nothing for the MCP server over stdio; the `mcp` and `api` Compose services with `MARSAD_MCP_URL` and `MARSAD_API_URL` for the MCP server and the API over HTTP | `pytest -m e2e` |
+| Map (unit) | `web/src/*.test.ts` | Node.js 20+: map style and API client, `fetch` is faked | `cd web && npm test` |
 
 Integration tests load small synthetic rasters and polygons and call the lookups, directly
 and through the MCP tools; they also check that the server's read-only account cannot
