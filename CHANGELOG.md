@@ -61,6 +61,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   grid source and resolution, summary statistics, date and Marsad version) to stdout or a
   file (OP-26).
 
+- Technical note on block 1 (draft until the validation results are in) and release
+  procedure (`docs/technical-note.md`, `docs/releasing.md`).
+
 ### Changed
 
 - Families (`sentinel-1`, `sentinel-2`) also leave out satellites that the CelesTrak

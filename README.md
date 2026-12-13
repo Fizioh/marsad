@@ -302,6 +302,12 @@ command exits with status 2 and a message if the bathymetry is not loaded or the
 cannot be reached. The 1965 stations have position uncertainties of the order of a
 kilometre on steep slopes, so read large differences there with care.
 
+## Technical note
+
+The design choices, validation and limits of block 1 are summarised in the
+[technical note](docs/technical-note.md) (draft until the validation results are in).
+Releases follow [docs/releasing.md](docs/releasing.md).
+
 ## Contributing
 
 Contributions are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) first: it explains

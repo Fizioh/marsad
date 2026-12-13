@@ -1,0 +1,38 @@
+# Releasing
+
+Marsad follows [Semantic Versioning](https://semver.org/) and keeps a
+[changelog](../CHANGELOG.md) in the Keep a Changelog format. Releases are cut from `main`.
+
+## Before the release
+
+1. CI is green on `main` (lint, unit tests on Python 3.11 to 3.13, database and end to end
+   tests, Docker image).
+2. Everything the version promises is merged. For v0.1.0 (end of block 1):
+   - the pass validation has run and its results are in `validation/` (OP-38), linked from
+     the README and the [technical note](technical-note.md), whatever the verdict;
+   - the public demo is reachable and its link is in the README (OP-40);
+   - the installation check of [install-check.md](install-check.md) is up to date.
+3. No open issue labelled as a blocker for the version.
+
+## Cut the release
+
+1. On a branch `chore/release-x.y.z`:
+   - set `__version__` in `src/marsad/__init__.py`;
+   - in `CHANGELOG.md`, rename `[Unreleased]` to `[x.y.z] - YYYY-MM-DD`, add an empty
+     `[Unreleased]` section above it and the comparison links at the bottom.
+2. Open a pull request titled `chore(release): x.y.z`, wait for CI, squash merge.
+3. Tag the merge commit and push the tag:
+
+   ```bash
+   git switch main && git pull
+   git tag -a vx.y.z -m "Marsad x.y.z"
+   git push origin vx.y.z
+   ```
+
+4. Create the GitHub release from the tag, with the changelog section of the version as
+   notes and the link to the validation results.
+
+## After the release
+
+- Check that the README badges and links point to the new version.
+- Announce it where the release plan says (see the distribution tickets).
