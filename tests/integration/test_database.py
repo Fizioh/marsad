@@ -1,7 +1,8 @@
 """Checks that the local PostGIS database started by Docker Compose is usable.
 
 These tests need a running database (`docker compose up -d`). They are skipped
-when it cannot be reached, so `pytest` still works without Docker.
+when it cannot be reached, so `pytest` still works without Docker, unless
+MARSAD_REQUIRE_DB=1 is set (as in CI), in which case they fail.
 """
 
 import os
@@ -29,6 +30,8 @@ def conn() -> Iterator["psycopg.Connection"]:
     try:
         connection = psycopg.connect(_dsn(), connect_timeout=3)
     except psycopg.OperationalError as exc:
+        if os.getenv("MARSAD_REQUIRE_DB") == "1":
+            pytest.fail(f"PostGIS is not reachable: {exc}")
         pytest.skip(f"PostGIS is not reachable: {exc}")
     with connection:
         yield connection
