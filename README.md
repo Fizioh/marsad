@@ -85,7 +85,7 @@ pip install -e ".[dev]"
 pre-commit install
 
 # Local database (PostgreSQL 17 + PostGIS 3.5, raster included)
-cp .env.example .env        # then change the password
+cp .env.example .env        # then set POSTGRES_PASSWORD
 docker compose up -d --wait
 
 # Checks

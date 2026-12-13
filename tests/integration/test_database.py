@@ -7,6 +7,7 @@ MARSAD_REQUIRE_DB=1 is set (as in CI), in which case they fail.
 
 import os
 from collections.abc import Iterator
+from pathlib import Path
 
 import pytest
 
@@ -15,13 +16,31 @@ psycopg = pytest.importorskip("psycopg")
 pytestmark = pytest.mark.integration
 
 
+def _env_file() -> dict[str, str]:
+    """Read KEY=VALUE pairs from the .env file at the repository root, if any."""
+    path = Path(__file__).resolve().parents[2] / ".env"
+    if not path.is_file():
+        return {}
+    pairs = {}
+    for line in path.read_text().splitlines():
+        line = line.strip()
+        if line and not line.startswith("#") and "=" in line:
+            key, value = line.split("=", 1)
+            pairs[key.strip()] = value.strip()
+    return pairs
+
+
+def _setting(name: str, default: str = "") -> str:
+    return os.getenv(name) or _env_file().get(name) or default
+
+
 def _dsn() -> str:
     return (
-        f"host={os.getenv('POSTGRES_HOST', 'localhost')} "
-        f"port={os.getenv('POSTGRES_PORT', '5432')} "
-        f"dbname={os.getenv('POSTGRES_DB', 'marsad')} "
-        f"user={os.getenv('POSTGRES_USER', 'marsad')} "
-        f"password={os.getenv('POSTGRES_PASSWORD', 'marsad')}"
+        f"host={_setting('POSTGRES_HOST', 'localhost')} "
+        f"port={_setting('POSTGRES_PORT', '5432')} "
+        f"dbname={_setting('POSTGRES_DB', 'marsad')} "
+        f"user={_setting('POSTGRES_USER', 'marsad')} "
+        f"password={_setting('POSTGRES_PASSWORD')}"
     )
 
 
