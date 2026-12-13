@@ -37,6 +37,11 @@ def next_passes(
 ) -> list[Pass]:
     """Passes of the satellites' swaths over ``zone``, sorted by start time.
 
+    Every pass that overlaps the search window ``[start, start + horizon_days]``
+    is returned with its real start and end. A pass already in progress at the
+    start of the window (so it comes first, with a ``start`` before the window)
+    or still in progress at its end has ``overlaps_window_edge=True``.
+
     Args:
         zone: GeoJSON Polygon/MultiPolygon (geometry or Feature dict), a shapely
             (Multi)Polygon, or a maritime zone name (needs ``zone_resolver``).
@@ -104,6 +109,7 @@ def next_passes(
                     max_elevation_deg=round(raw.max_elevation_deg, 2),
                     orbit_direction=raw.orbit_direction,
                     footprint=mapping(raw.footprint) if raw.footprint is not None else None,
+                    overlaps_window_edge=raw.overlaps_window_edge,
                 )
             )
     results.sort(key=lambda p: (p.start, p.satellite))
