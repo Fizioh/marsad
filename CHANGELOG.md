@@ -50,6 +50,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   the server's connection are refused.
 - Request limits on `next_passes`: at most 10,000 polygon vertices, 200-character zone
   names and 10 satellites, in addition to the existing area and horizon limits.
+- Dockerfile for the MCP server (multi-stage, `python:3.13-slim`, non-root, no secrets)
+  and a `mcp` service in Docker Compose serving streamable HTTP on `127.0.0.1:8000/mcp`
+  once PostGIS is healthy. CI builds the image, starts the stack and runs an end-to-end
+  test over HTTP against it.
 
 ### Changed
 

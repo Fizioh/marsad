@@ -68,6 +68,29 @@ Requests are bounded too: coordinates must be WGS84 (longitude -180 to 180, lati
 of up to 200 characters, up to 10 satellites and horizons of up to 16 days. Invalid input,
 and queries that time out, return a tool error that explains what to change.
 
+## Run with Docker
+
+`docker compose up -d --wait` starts two services: `db` (PostGIS) and `mcp`, the MCP server
+built from the [Dockerfile](Dockerfile), once the database is healthy. MCP is then served over
+streamable HTTP at `http://127.0.0.1:8000/mcp` (set `MARSAD_MCP_PORT` in `.env` to change
+the port; it is published on the loopback interface only).
+
+```bash
+cp .env.example .env               # set POSTGRES_PASSWORD and MARSAD_READER_PASSWORD
+docker compose up -d --wait        # builds the image on the first run
+docker compose logs mcp            # "Uvicorn running on http://0.0.0.0:8000"
+docker compose down                # add -v to delete the database and the cache
+```
+
+The image is based on `python:3.13-slim`, runs as an unprivileged user (uid 10001) on a
+read-only root file system, and contains no secret: the container receives only the
+read-only database account, never `POSTGRES_PASSWORD`. Orbital elements are cached in the
+`mcp-cache` volume. Load the data from the host as described in
+[loading the data](#loading-the-data); the server sees it at once. Rebuild the image after
+changing the code with `docker compose up -d --wait --build`. Behind a proxy that
+intercepts TLS, give pip its CA bundle as a build secret:
+`docker build --secret id=pip_cert,src=/path/to/ca.pem -t marsad-mcp:local .`
+
 ## Satellite passes (Python)
 
 The pass prediction already works as a Python function; the MCP tool will wrap it.
@@ -164,19 +187,22 @@ Stop the database with `docker compose down` (add `-v` to delete its data).
 
 ### Tests
 
-Three levels of tests run on every push and pull request (see `.github/workflows/ci.yml`):
+Three levels of tests run on every push and pull request (see `.github/workflows/ci.yml`),
+and CI builds the Docker image and starts the Compose stack before the integration and end
+to end tests:
 
 | Level | Where | Needs | Run with |
 | --- | --- | --- | --- |
 | Unit | `tests/unit/`, `tests/test_*.py` | nothing: HTTP is mocked, orbital elements come from `tests/fixtures/` | `pytest -m "not integration"` |
 | Integration | `tests/integration/` | PostGIS from Docker Compose | `pytest -m integration` |
-| End to end | `tests/e2e/` | PostGIS from Docker Compose for the loader tests; nothing for the MCP server test | `pytest -m e2e` |
+| End to end | `tests/e2e/` | PostGIS from Docker Compose for the loader tests; nothing for the MCP server over stdio; the `mcp` Compose service and `MARSAD_MCP_URL` for the MCP server over HTTP | `pytest -m e2e` |
 
 Integration tests load small synthetic rasters and polygons and call the lookups, directly
 and through the MCP tools; they also check that the server's read-only account cannot
 write (they create a probe table in `marsad`, as the owner, and drop it afterwards). End-to-end tests run the loader commands with mocked downloads,
 then call the lookups, and start `marsad-mcp` as a subprocess and talk to it over stdio
-like a desktop client would. Both work inside a transaction that
+like a desktop client would; with `MARSAD_MCP_URL=http://127.0.0.1:8000/mcp`, they also
+call the `mcp` container over HTTP like a remote client. Both work inside a transaction that
 is rolled back, so they never change the data you have loaded. Without a database they are
 skipped; set `MARSAD_REQUIRE_DB=1` to make them fail instead, as CI does. No test needs
 network access to the data providers.
