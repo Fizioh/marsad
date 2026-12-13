@@ -24,7 +24,7 @@ Data is stored in PostgreSQL + PostGIS.
 
 | Tool | Input | Output |
 | --- | --- | --- |
-| `next_passes` | a zone (polygon or loaded maritime zone name), satellites, horizon in days | passes sorted by time: satellite, start, end, maximum elevation |
+| `next_passes` | a zone (polygon or loaded maritime zone name), satellites, horizon in days | passes sorted by time: satellite, real start and end (also for passes in progress at the window edges), maximum elevation |
 | `depth_at` | longitude, latitude (WGS84) | depth, data source and resolution; handles land and out-of-coverage points |
 | `maritime_zone_at` | longitude, latitude (WGS84) | the EEZ or territorial sea containing the point, "land" or "high seas" |
 
@@ -111,8 +111,12 @@ for p in next_passes(
 ```
 
 Orbital elements are downloaded from CelesTrak and cached in `data/cache/` (set
-`MARSAD_DATA_DIR` to move it); they are refreshed at most every few hours. See
-[docs/satellites.md](docs/satellites.md) for the supported satellites,
+`MARSAD_DATA_DIR` to move it); they are refreshed at most every few hours.
+
+A pass already in progress at the start of the search, or still in progress at its end, is
+returned with its real start and end and `overlaps_window_edge=True`; see
+[docs/passes.md](docs/passes.md). See [docs/satellites.md](docs/satellites.md) for the
+supported satellites,
 [docs/swath-model.md](docs/swath-model.md) for the swath assumptions and
 [docs/performance.md](docs/performance.md) for run times.
 
