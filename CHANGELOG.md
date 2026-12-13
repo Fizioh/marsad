@@ -9,6 +9,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Read-only HTTP API (`marsad-api`, FastAPI, `api` extra) with `/v1/depth`, `/v1/zone`,
+  `/v1/passes` and `/v1/images`, OpenAPI at `/docs`, and an `api` Docker Compose service.
+  The MCP server and the API share the checked queries of `marsad.queries`.
 - Copernicus Data Space catalogue terms and quotas in `DATA_LICENSES.md`; catalogue
   requests are sent one at a time, at least 0.2 s apart, and HTTP 429 is reported
   without retrying.

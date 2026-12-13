@@ -71,12 +71,36 @@ Requests are bounded too: coordinates must be WGS84 (longitude -180 to 180, lati
 of up to 200 characters, up to 10 satellites and horizons of up to 16 days. Invalid input,
 and queries that time out, return a tool error that explains what to change.
 
+## HTTP API
+
+The same lookups are served as a read-only JSON API, for the map and for scripts. It needs
+the `api` extra (`pip install -e ".[api]"`), then `marsad-api --host 127.0.0.1 --port 8080`
+(or the `api` service of [Docker Compose](#run-with-docker)). The OpenAPI description is at
+`/openapi.json`, browsable at `/docs`.
+
+| Endpoint | Answer |
+| --- | --- |
+| `GET /v1/depth?lon=56.5&lat=25.5` | as `depth_at` |
+| `GET /v1/zone?lon=56.5&lat=25.5` | as `maritime_zone_at` |
+| `POST /v1/passes` with `{"zone": ..., "satellites": [...], "horizon_days": 3, "start": ...}` | as `next_passes` |
+| `POST /v1/images` with `{"zone": ..., "start": ..., "end": ..., "collections": [...]}` | as `available_images` |
+| `GET /health` | `{"status": "ok"}` without touching the database |
+
+It applies the same limits as the MCP tools. Errors are `{"detail": "..."}` with a status
+that says where the problem is: 404 for an unknown zone name, 422 for invalid input, 502
+when CelesTrak or the catalogue fails, 503 when the database is unreachable or the data is
+not loaded, 504 when a query times out. Browsers may call it only from the origins listed
+in `MARSAD_CORS_ORIGINS` (comma separated; none by default, `http://localhost:5173` in
+Docker Compose).
+
 ## Run with Docker
 
-`docker compose up -d --wait` starts two services: `db` (PostGIS) and `mcp`, the MCP server
-built from the [Dockerfile](Dockerfile), once the database is healthy. MCP is then served over
-streamable HTTP at `http://127.0.0.1:8000/mcp` (set `MARSAD_MCP_PORT` in `.env` to change
-the port; it is published on the loopback interface only).
+`docker compose up -d --wait` starts three services: `db` (PostGIS), `mcp`, the MCP server
+built from the [Dockerfile](Dockerfile), and `api`, the [HTTP API](#http-api) from the same
+image, once the database is healthy. MCP is then served over streamable HTTP at
+`http://127.0.0.1:8000/mcp` and the API at `http://127.0.0.1:8080` (set `MARSAD_MCP_PORT`
+and `MARSAD_API_PORT` in `.env` to change the ports; both are published on the loopback
+interface only).
 
 ```bash
 cp .env.example .env               # set POSTGRES_PASSWORD and MARSAD_READER_PASSWORD
@@ -235,14 +259,15 @@ to end tests:
 | --- | --- | --- | --- |
 | Unit | `tests/unit/`, `tests/test_*.py` | nothing: HTTP is mocked, orbital elements come from `tests/fixtures/`, SATCAT status from a pre-filled cache | `pytest -m "not integration"` |
 | Integration | `tests/integration/` | PostGIS from Docker Compose | `pytest -m integration` |
-| End to end | `tests/e2e/` | PostGIS from Docker Compose for the loader tests; nothing for the MCP server over stdio; the `mcp` Compose service and `MARSAD_MCP_URL` for the MCP server over HTTP | `pytest -m e2e` |
+| End to end | `tests/e2e/` | PostGIS from Docker Compose for the loader tests; nothing for the MCP server over stdio; the `mcp` and `api` Compose services with `MARSAD_MCP_URL` and `MARSAD_API_URL` for the MCP server and the API over HTTP | `pytest -m e2e` |
 
 Integration tests load small synthetic rasters and polygons and call the lookups, directly
 and through the MCP tools; they also check that the server's read-only account cannot
 write (they create a probe table in `marsad`, as the owner, and drop it afterwards). End-to-end tests run the loader commands with mocked downloads,
 then call the lookups, and start `marsad-mcp` as a subprocess and talk to it over stdio
 like a desktop client would; with `MARSAD_MCP_URL=http://127.0.0.1:8000/mcp`, they also
-call the `mcp` container over HTTP like a remote client. Both work inside a transaction that
+call the `mcp` container over HTTP like a remote client, and with
+`MARSAD_API_URL=http://127.0.0.1:8080` the `api` container. Both work inside a transaction that
 is rolled back, so they never change the data you have loaded. Without a database they are
 skipped; set `MARSAD_REQUIRE_DB=1` to make them fail instead, as CI does. No test needs
 network access to the data providers: a session-wide fixture makes any real HTTP request

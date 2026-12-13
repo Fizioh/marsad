@@ -1,6 +1,6 @@
-# Marsad MCP server image.
+# Marsad image: the MCP server (default) and the HTTP API (entrypoint marsad-api).
 #
-#   docker compose up -d --wait        # PostGIS + this server on http://127.0.0.1:8000/mcp
+#   docker compose up -d --wait   # PostGIS, MCP on http://127.0.0.1:8000/mcp, API on :8080
 #
 # No secret is baked in: database settings come from the environment at run time.
 
@@ -21,7 +21,7 @@ COPY pyproject.toml README.md LICENSE ./
 RUN --mount=type=secret,id=pip_cert,required=false \
     if [ -s /run/secrets/pip_cert ]; then export PIP_CERT=/run/secrets/pip_cert; fi \
     && mkdir -p src/marsad && touch src/marsad/__init__.py \
-    && pip install . \
+    && pip install ".[api]" \
     && pip uninstall --yes marsad
 COPY src ./src
 RUN --mount=type=secret,id=pip_cert,required=false \
@@ -32,7 +32,7 @@ RUN --mount=type=secret,id=pip_cert,required=false \
 FROM python:3.13-slim AS runtime
 
 LABEL org.opencontainers.image.title="marsad" \
-      org.opencontainers.image.description="MCP server: satellite passes, depth and maritime zones" \
+      org.opencontainers.image.description="MCP server and HTTP API: satellite passes, depth and maritime zones" \
       org.opencontainers.image.source="https://github.com/Fizioh/marsad" \
       org.opencontainers.image.licenses="Apache-2.0"
 
