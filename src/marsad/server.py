@@ -12,14 +12,16 @@ from collections.abc import Callable
 from typing import Annotated, Any
 
 import psycopg
+import psycopg.errors
 import pydantic
+import shapely
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 from pydantic import AwareDatetime, Field
 from shapely.geometry import shape
 
-from marsad import __version__
+from marsad import __version__, db
 from marsad.bathymetry import DepthResult, depth_at
 from marsad.models import DataNotLoadedError
 from marsad.orbits.catalog import UnknownSatelliteError
@@ -34,6 +36,11 @@ logger = logging.getLogger(__name__)
 #: Largest zone accepted by ``next_passes``, in square degrees. The demonstration
 #: area (6 x 5 degrees) is 30; larger zones make the search slow and the answer long.
 MAX_ZONE_AREA_DEG2 = 100.0
+#: Largest number of vertices in a zone polygon: bounds the cost of the swath intersections.
+MAX_ZONE_VERTICES = 10_000
+#: Longest zone name, and most satellites, accepted by ``next_passes``.
+MAX_ZONE_NAME_LENGTH = 200
+MAX_SATELLITES = 10
 
 INSTRUCTIONS = """\
 Marsad answers three questions about the ocean from open data:
@@ -72,9 +79,25 @@ def _call(function: Callable[..., Any], *args: Any, **kwargs: Any) -> Any:
         return function(*args, **kwargs)
     except EXPECTED_ERRORS as exc:
         raise ToolError(str(exc)) from exc
+    except psycopg.errors.QueryCanceled as exc:
+        # statement_timeout of the read-only session (MARSAD_STATEMENT_TIMEOUT_MS).
+        logger.warning("database query cancelled: %s", exc)
+        raise ToolError(
+            "the database query took too long and was cancelled; try a smaller zone"
+        ) from exc
     except psycopg.OperationalError as exc:
         logger.warning("database unreachable: %s", exc)
         raise ToolError("the Marsad database is unreachable; try again later") from exc
+
+
+def _check_vertex_count(geometry: Any) -> None:
+    """Refuse client polygons with too many vertices (loaded zones are trusted)."""
+    vertices = shapely.get_num_coordinates(geometry)
+    if vertices > MAX_ZONE_VERTICES:
+        raise InvalidZoneError(
+            f"the zone has {vertices} vertices; the limit is {MAX_ZONE_VERTICES} "
+            "(simplify the polygon)"
+        )
 
 
 def _check_zone_size(geometry: dict[str, Any]) -> None:
@@ -100,7 +123,7 @@ def create_server(*, tle_source: TLESource | None = None) -> MCPServer:
     @server.tool(name="next_passes", title="Next satellite passes", annotations=READ_ONLY)
     def next_passes_tool(
         zone: Annotated[
-            dict[str, Any] | str,
+            dict[str, Any] | Annotated[str, Field(max_length=MAX_ZONE_NAME_LENGTH)],
             Field(
                 description=(
                     "Sea area: a GeoJSON Polygon or MultiPolygon (geometry or Feature) in "
@@ -114,6 +137,7 @@ def create_server(*, tle_source: TLESource | None = None) -> MCPServer:
             list[str],
             Field(
                 min_length=1,
+                max_length=MAX_SATELLITES,
                 description=(
                     "Satellites or families: 'sentinel-1', 'sentinel-2', or names such as "
                     "'SENTINEL-2B' / 'S2B'. Families expand to their active members."
@@ -138,11 +162,12 @@ def create_server(*, tle_source: TLESource | None = None) -> MCPServer:
         """
 
         def run() -> list[Pass]:
-            geometry = (
-                zone_geometry(zone)
-                if isinstance(zone, str)
-                else to_geometry(zone).__geo_interface__
-            )
+            if isinstance(zone, str):
+                geometry = zone_geometry(zone)
+            else:
+                polygon = to_geometry(zone)
+                _check_vertex_count(polygon)
+                geometry = polygon.__geo_interface__
             _check_zone_size(geometry)
             return next_passes(geometry, satellites, horizon_days, start, tle_source=tle_source)
 
@@ -182,6 +207,10 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--port", type=int, default=8000, help="HTTP port (streamable-http)")
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO)
+    try:
+        db.statement_timeout_ms(db.settings())
+    except ValueError as exc:
+        parser.error(str(exc))
 
     server = create_server()
     if args.transport == "stdio":

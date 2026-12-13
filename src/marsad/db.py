@@ -4,6 +4,13 @@ Settings come from the environment variables ``POSTGRES_HOST``, ``POSTGRES_PORT`
 ``POSTGRES_DB``, ``POSTGRES_USER`` and ``POSTGRES_PASSWORD``. Any variable that is not set
 is read from a ``.env`` file in the current directory or one of its parents (the same file
 Docker Compose uses), then falls back to a default suited to the local Compose database.
+
+There are two kinds of connections:
+
+- the owner account (``POSTGRES_USER``), used by the loaders, which create and fill tables;
+- the read-only account (``MARSAD_READER_USER`` / ``MARSAD_READER_PASSWORD``, created by
+  ``db/reader.sql``), used by the lookups and so by the MCP server. Its sessions are
+  read-only and every statement is cancelled after ``MARSAD_STATEMENT_TIMEOUT_MS``.
 """
 
 from __future__ import annotations
@@ -20,6 +27,9 @@ DEFAULTS = {
     "POSTGRES_DB": "marsad",
     "POSTGRES_USER": "marsad",
     "POSTGRES_PASSWORD": "",
+    "MARSAD_READER_USER": "marsad_reader",
+    "MARSAD_READER_PASSWORD": "",
+    "MARSAD_STATEMENT_TIMEOUT_MS": "5000",
 }
 
 
@@ -58,18 +68,56 @@ def settings(env_file: Path | None = None) -> dict[str, str]:
     }
 
 
-def conninfo(env_file: Path | None = None) -> str:
-    """Build a libpq connection string from :func:`settings`."""
+def statement_timeout_ms(values: dict[str, str]) -> int:
+    """The per-statement timeout of read-only sessions, in milliseconds (at least 1)."""
+    raw = values["MARSAD_STATEMENT_TIMEOUT_MS"]
+    try:
+        timeout = int(raw)
+    except ValueError:
+        raise ValueError(f"MARSAD_STATEMENT_TIMEOUT_MS must be an integer, not {raw!r}") from None
+    if timeout < 1:
+        # 0 would disable the timeout in PostgreSQL.
+        raise ValueError(f"MARSAD_STATEMENT_TIMEOUT_MS must be at least 1, not {timeout}")
+    return timeout
+
+
+def conninfo(env_file: Path | None = None, *, read_only: bool = False) -> str:
+    """Build a libpq connection string from :func:`settings`.
+
+    With ``read_only``, connect as the read-only account and ask the server to make every
+    transaction read-only and to cancel statements that run longer than the timeout.
+    """
     values = settings(env_file)
+    if not read_only:
+        return make_conninfo(
+            host=values["POSTGRES_HOST"],
+            port=values["POSTGRES_PORT"],
+            dbname=values["POSTGRES_DB"],
+            user=values["POSTGRES_USER"],
+            password=values["POSTGRES_PASSWORD"],
+        )
+    options = (
+        f"-c default_transaction_read_only=on -c statement_timeout={statement_timeout_ms(values)}"
+    )
     return make_conninfo(
         host=values["POSTGRES_HOST"],
         port=values["POSTGRES_PORT"],
         dbname=values["POSTGRES_DB"],
-        user=values["POSTGRES_USER"],
-        password=values["POSTGRES_PASSWORD"],
+        user=values["MARSAD_READER_USER"],
+        password=values["MARSAD_READER_PASSWORD"],
+        options=options,
+        application_name="marsad-reader",
     )
 
 
-def connect(*, autocommit: bool = False, connect_timeout: int = 5) -> psycopg.Connection:
-    """Open a connection to the Marsad database."""
-    return psycopg.connect(conninfo(), autocommit=autocommit, connect_timeout=connect_timeout)
+def connect(
+    *, autocommit: bool = False, connect_timeout: int = 5, read_only: bool = False
+) -> psycopg.Connection:
+    """Open a connection to the Marsad database.
+
+    ``read_only=True`` uses the read-only account (see :func:`conninfo`); the lookups and
+    the MCP server always do. The loaders use the owner account.
+    """
+    return psycopg.connect(
+        conninfo(read_only=read_only), autocommit=autocommit, connect_timeout=connect_timeout
+    )

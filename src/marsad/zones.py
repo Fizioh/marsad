@@ -136,7 +136,7 @@ def maritime_zone_at(
     """
     point = Point(longitude=lon, latitude=lat)
     if conn is None:
-        with db.connect(autocommit=True) as own:
+        with db.connect(autocommit=True, read_only=True) as own:
             return maritime_zone_at(lon, lat, conn=own)
 
     for table in TABLES:
@@ -196,7 +196,7 @@ def zone_geometry(name: str, *, conn: psycopg.Connection | None = None) -> dict:
     the zone tables do not exist.
     """
     if conn is None:
-        with db.connect(autocommit=True) as own:
+        with db.connect(autocommit=True, read_only=True) as own:
             return zone_geometry(name, conn=own)
 
     if not conn.execute("SELECT to_regclass(%s) IS NOT NULL", (TABLES[0],)).fetchone()[0]:
