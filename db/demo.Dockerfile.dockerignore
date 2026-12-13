@@ -1,0 +1,7 @@
+# Build context of db/demo.Dockerfile: the database scripts and the data dump only.
+*
+!db/init.sql
+!db/reader.sql
+!db/create-reader.sh
+!db/restore-demo-data.sh
+!build/demo-data.dump

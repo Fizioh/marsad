@@ -1,0 +1,9 @@
+# Use the published database image with the demonstration data already loaded, instead
+# of running the loaders:
+#
+#   docker compose -f docker-compose.yml -f docker-compose.demo.yml up -d --wait
+#
+# Start from an empty volume (docker compose down -v) for the data to be restored.
+services:
+  db:
+    image: ghcr.io/fizioh/marsad-db:demo
