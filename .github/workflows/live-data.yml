@@ -14,6 +14,7 @@ on:
       - src/marsad/orbits/celestrak.py
       - src/marsad/orbits/satcat.py
       - db/**
+      - src/marsad/images/**
   schedule:
     - cron: "0 5 * * 1"  # Mondays 05:00 UTC
 
@@ -58,6 +59,39 @@ jobs:
               record = status.get(sat.norad_id)
               code = getattr(record, "ops_status_code", record) if record else "missing"
               print(f"| {sat.name} | {sat.norad_id} | {epoch:%Y-%m-%d %H:%M} | {age:.0f} | {code} |")
+          PY
+
+  catalogue:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install
+        run: python -m pip install -e .
+      - name: Sentinel images of the last 14 days over the demonstration area
+        run: |
+          python - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import time
+          from collections import Counter
+          from datetime import UTC, datetime, timedelta
+          from marsad.config import DEMO_BBOX
+          from marsad.images import search_images
+
+          end = datetime.now(UTC)
+          t0 = time.perf_counter()
+          images = search_images(tuple(DEMO_BBOX), end - timedelta(days=14), end)
+          print(f"### Copernicus STAC catalogue ({time.perf_counter() - t0:.1f} s)\n")
+          print(f"{len(images)} images over the demonstration area in the last 14 days.\n")
+          for (sat, coll), n in sorted(Counter((i.satellite, i.collection) for i in images).items()):
+              print(f"- {sat} ({coll}): {n}")
+          print()
+          for i in images[-5:]:
+              print(f"- {i.acquired:%Y-%m-%d %H:%M} {i.satellite} {i.orbit_direction} "
+                    f"orbit {i.relative_orbit} cloud {i.cloud_cover} `{i.id}`")
+          assert images, "no image found: the catalogue query is probably wrong"
           PY
 
   load-and-query:
