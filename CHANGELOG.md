@@ -43,3 +43,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `zone_geometry(name)`: polygon of a loaded maritime zone by name, so `next_passes`
   accepts zone names.
 - End-to-end test that runs the MCP server over stdio.
+
+### Fixed
+
+- `depth_at` treats the outer east and south edges of a grid as inside it instead of
+  returning `out_of_coverage`, and resolves points on pixel edges with a fixed rule (the
+  pixel to the east or south, with a small tolerance for floating point edges) (#11).
