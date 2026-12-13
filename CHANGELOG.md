@@ -89,6 +89,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- `marsad-load-bathymetry` downloads GEBCO_2026 from its CEDA address; the former
+  bodc.ac.uk address answers 404 (#6).
 - `depth_at` treats the outer east and south edges of a grid as inside it instead of
   returning `out_of_coverage`, and resolves points on pixel edges with a fixed rule (the
   pixel to the east or south, with a small tolerance for floating point edges) (#11).
