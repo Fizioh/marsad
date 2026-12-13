@@ -192,3 +192,35 @@ export async function fetchImages(
   if (!response.ok) throw await apiError(response);
   return (await response.json()) as Image[];
 }
+
+/** One entry of POST /v1/acquisitions. */
+export interface Acquisition {
+  pass: Pass;
+  status: "image_found" | "no_image" | "not_yet_published";
+  image_ids: string[];
+}
+
+/** Days checked by the "last month" list. */
+export const CHECK_DAYS = 30;
+
+/** Past passes over ``zone`` in the last ``CHECK_DAYS`` days, each with its images. */
+export async function fetchAcquisitions(
+  zone: GeoJSON.Polygon,
+  satellites: string[],
+  now = new Date(),
+  fetcher = fetch,
+): Promise<Acquisition[]> {
+  const start = new Date(now.getTime() - CHECK_DAYS * 86_400_000);
+  const response = await fetcher(`${API_URL}/v1/acquisitions`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      zone,
+      start: start.toISOString(),
+      end: now.toISOString(),
+      satellites,
+    }),
+  });
+  if (!response.ok) throw await apiError(response);
+  return (await response.json()) as Acquisition[];
+}

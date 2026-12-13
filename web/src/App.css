@@ -139,6 +139,7 @@ body {
 
 .views {
   display: flex;
+  flex-wrap: wrap;
   gap: 12px;
   margin: 6px 0;
   font-size: 0.85rem;
@@ -148,4 +149,33 @@ body {
   margin: 2px 0 6px 8px;
   font-size: 0.75rem;
   overflow-wrap: anywhere;
+}
+
+.check {
+  margin: 2px 0;
+  padding: 4px 8px;
+  border: 1px solid #d5dbe1;
+  border-left-width: 4px;
+  border-radius: 4px;
+  font-size: 0.85rem;
+}
+
+.check small {
+  display: block;
+}
+
+.check.image_found {
+  border-left-color: #2a9d55;
+}
+
+.check.no_image {
+  border-left-color: #c0392b;
+}
+
+.check.not_yet_published {
+  border-left-color: #8a96a3;
+}
+
+.badge {
+  font-weight: 600;
 }
