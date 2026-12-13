@@ -200,3 +200,13 @@ def test_pass_in_progress_at_the_end_comes_last_with_its_real_times(demo_passes,
     assert last.overlaps_window_edge
     assert abs((last.end - reference.end).total_seconds()) <= 1.0
     assert last.model_dump(mode="json")["overlaps_window_edge"] is True
+
+
+def test_family_follows_the_start_date(tle_source):
+    # Sentinel-2A's extended campaign ends on 2026-12-31: a search starting on
+    # 2027-01-01 no longer includes it in "sentinel-2", but it can still be named.
+    after = datetime(2027, 1, 1, tzinfo=T0.tzinfo)
+    family = next_passes(DEMO_ZONE, ["sentinel-2"], 5, after, tle_source=tle_source)
+    assert {p.satellite for p in family} == {"SENTINEL-2B", "SENTINEL-2C"}
+    named = next_passes(DEMO_ZONE, ["S2A"], 5, after, tle_source=tle_source)
+    assert {p.satellite for p in named} == {"SENTINEL-2A"}

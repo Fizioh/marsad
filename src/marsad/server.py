@@ -140,7 +140,8 @@ def create_server(*, tle_source: TLESource | None = None) -> MCPServer:
                 max_length=MAX_SATELLITES,
                 description=(
                     "Satellites or families: 'sentinel-1', 'sentinel-2', or names such as "
-                    "'SENTINEL-2B' / 'S2B'. Families expand to their active members."
+                    "'SENTINEL-2B' / 'S2B'. Families expand to the members in operation on "
+                    "the start date."
                 ),
             ),
         ] = ["sentinel-1", "sentinel-2"],  # noqa: B006 - copied by pydantic per call
