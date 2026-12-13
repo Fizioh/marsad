@@ -262,7 +262,8 @@ def create_server(
         seen?'. Each image gives its catalogue id, satellite, acquisition time (UTC),
         orbit direction and relative orbit, cloud cover for optical images and a link to
         the catalogue item. Sentinel-2 images are cut in 110 km tiles, so one acquisition
-        can appear as several images. Metadata only: no image is downloaded.
+        can appear as several images. Metadata only: no image is downloaded. Source:
+        Copernicus Data Space Ecosystem catalogue; credit "Copernicus Sentinel data [year]".
         """
 
         def run() -> list[Image]:

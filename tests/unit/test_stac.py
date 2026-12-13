@@ -6,8 +6,15 @@ from datetime import UTC, datetime
 import httpx
 import pytest
 
-from marsad.images import CatalogueError, search_images
+from marsad.images import CatalogueError, search_images, stac
 from marsad.images.stac import parse_item
+
+
+@pytest.fixture(autouse=True)
+def _no_pacing(monkeypatch):
+    monkeypatch.setattr(stac, "MIN_INTERVAL", 0.0)
+    monkeypatch.setattr(stac, "_last_request", float("-inf"))
+
 
 START = datetime(2026, 12, 1, tzinfo=UTC)
 END = datetime(2026, 12, 8, tzinfo=UTC)
@@ -133,3 +140,35 @@ def test_invalid_queries_are_rejected(kwargs, message):
             **args,
             client=httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(500))),
         )
+
+
+def test_rate_limit_is_reported_without_retrying():
+    seen = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return httpx.Response(429)
+
+    client = httpx.Client(transport=httpx.MockTransport(handler))
+    with pytest.raises(CatalogueError, match="too many requests"):
+        search_images(BBOX, START, END, root="https://stac.test", client=client)
+    assert len(seen) == 1
+
+
+def test_requests_are_spaced(monkeypatch):
+    clock = {"now": 100.0}
+    sleeps = []
+
+    def sleep(seconds):
+        sleeps.append(seconds)
+        clock["now"] += seconds
+
+    monkeypatch.setattr(stac, "MIN_INTERVAL", 0.5)
+    monkeypatch.setattr(stac.time, "monotonic", lambda: clock["now"])
+    monkeypatch.setattr(stac.time, "sleep", sleep)
+    pages = [
+        {"features": [_item(1)], "links": [{"rel": "next", "href": "https://stac.test/p2"}]},
+        {"features": [_item(2)], "links": []},
+    ]
+    search_images(BBOX, START, END, root="https://stac.test", client=_client(pages, []))
+    assert sleeps == [0.5]

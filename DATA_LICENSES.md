@@ -19,6 +19,7 @@ None of these datasets is fit for navigation or for any purpose involving safety
 | [EMODnet Bathymetry](#emodnet-bathymetry) | DTM 2024 | CC BY 4.0 | Allowed by CC BY 4.0 | Allowed by CC BY 4.0 | None stated; does not cover the demonstration area |
 | [Marine Regions](#marine-regions-maritime-boundaries) | Maritime Boundaries v12 | CC BY 4.0 | See section | Publisher asks not to offer the files for download elsewhere | None stated |
 | [CelesTrak](#celestrak-gp-orbital-elements) | GP elements and SATCAT status, live | No licence stated | Not verified | Not verified | Strict download frequency rules |
+| [Copernicus Data Space catalogue](#copernicus-data-space-ecosystem-stac-catalogue) | STAC API v1, live metadata | Sentinel data: free, full and open; other content: see section | Sentinel data allowed; catalogue content not verified | Marsad returns metadata only, never files | Quotas per user; Marsad paces requests |
 
 ## GEBCO Grid
 
@@ -149,6 +150,31 @@ None of these datasets is fit for navigation or for any purpose involving safety
   caches each record for 24 hours by default (never less than 2 hours), makes one request
   per satellite and stops at the first error.
 - **Status codes:** <https://celestrak.org/satcat/status.php>
+
+## Copernicus Data Space Ecosystem (STAC catalogue)
+
+- **Product:** the public STAC API of the Copernicus Data Space Ecosystem,
+  `https://stac.dataspace.copernicus.eu/v1`, collections `sentinel-1-grd`, `sentinel-2-l2a`
+  and `sentinel-2-l1c`. The `available_images` tool reads item metadata only: identifier,
+  acquisition time, platform, orbit direction and relative orbit, cloud cover, footprint
+  and the link to the item. Marsad downloads no image, and searching needs no account.
+- **Licence:** the Terms and Conditions say Copernicus Sentinel data is free, full and
+  open, under the Copernicus data policy (Commission Delegated Regulation (EU) No
+  1159/2013). For other content of the service, the same terms say it is intended for
+  non-commercial use and must not be resold or redistributed. **Not verified:** whether
+  catalogue metadata counts as Sentinel data or as other content. Marsad therefore returns
+  metadata in answers to a query, with a link to the item, and does not mirror or bulk
+  republish the catalogue.
+- **Attribution:** "Contains modified Copernicus Sentinel data [year]" for derived
+  products, and "Copernicus Sentinel data [year]" otherwise, as the Copernicus data policy
+  asks. **Not verified** for answers that only list catalogue metadata; Marsad shows the
+  first line in its documentation and in the tool description to be safe.
+- **Usage limits** (Quotas page, checked on 2026-12-13): for registered users, 4 concurrent
+  connections and 20 MB/s, and a request quota that the page applies to S3 access. Marsad
+  sends catalogue requests one at a time per process, at least 0.2 s apart, follows at most
+  10 result pages per search, and stops with an error on HTTP 429 instead of retrying.
+- **Official terms:** <https://dataspace.copernicus.eu/node/10> (Terms and Conditions)
+- **Quotas:** <https://documentation.dataspace.copernicus.eu/Quotas.html>
 
 ## Demonstration data in this repository
 
