@@ -166,6 +166,9 @@ changing the code with `docker compose up -d --wait --build`. Behind a proxy tha
 intercepts TLS, give pip its CA bundle as a build secret:
 `docker build --secret id=pip_cert,src=/path/to/ca.pem -t marsad-mcp:local .`
 
+To deploy the demonstration on a server (Caddy with HTTPS, published images, deployment on
+a version tag), see [docs/deploy.md](docs/deploy.md).
+
 To back up and restore the database (`db/backup.sh`, `db/restore.sh`, daily timer), see
 [docs/backup.md](docs/backup.md).
 
