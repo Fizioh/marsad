@@ -66,7 +66,12 @@ def test_stdio_server_lists_tools_and_answers(server_params):
             lambda c: c.call_tool("depth_at", {"longitude": 56.5, "latitude": 25.5}),
         ],
     )
-    assert {t.name for t in tools.tools} == {"next_passes", "depth_at", "maritime_zone_at"}
+    assert {t.name for t in tools.tools} == {
+        "next_passes",
+        "available_images",
+        "depth_at",
+        "maritime_zone_at",
+    }
     assert not passes.is_error, passes.content[0].text
     assert passes.structured_content["result"]
     assert depth.is_error
