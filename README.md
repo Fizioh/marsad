@@ -166,6 +166,9 @@ changing the code with `docker compose up -d --wait --build`. Behind a proxy tha
 intercepts TLS, give pip its CA bundle as a build secret:
 `docker build --secret id=pip_cert,src=/path/to/ca.pem -t marsad-mcp:local .`
 
+To back up and restore the database (`db/backup.sh`, `db/restore.sh`, daily timer), see
+[docs/backup.md](docs/backup.md).
+
 ## Satellite passes (Python)
 
 The pass prediction already works as a Python function; the MCP tool will wrap it.
@@ -424,9 +427,10 @@ the point.
 
 ### Checking depths against the control points
 
-`data/demo/control_points.geojson` holds 10 sea points whose depth was measured
+`data/demo/control_points.geojson` holds 15 sea points whose depth was measured
 independently of GEBCO (see [data/demo/README.md](data/demo/README.md) for their sources
-and limits). Once the bathymetry is loaded, compare `depth_at` with them:
+and limits; the latest results on GEBCO_2026 are in [docs/depth-check.md](docs/depth-check.md)).
+Once the bathymetry is loaded, compare `depth_at` with them:
 
 ```bash
 marsad-check-depths                          # Markdown report on stdout

@@ -9,6 +9,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Five depth control points in the Persian Gulf, west of Musandam (R.V. Meteor 1965,
+  PANGAEA.509839), for 15 in all.
+- `db/backup.sh` and `db/restore.sh`: dated dumps of the `marsad` schema with a
+  checksum and retention, restore in one transaction with the read-only grants, a daily
+  systemd timer, and the whole procedure replayed on real data by the live data check.
+  See `docs/backup.md`.
 - Agent evaluation suite: 100 questions with reference answers in `evals/`, a frozen
   environment, `marsad-eval` (oracle and Anthropic API agents, scores per category) and
   a manual **Agent evaluation** workflow. See `docs/evals.md`.
