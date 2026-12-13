@@ -93,3 +93,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   last day of operations (`Satellite.operations_end`, replacing the `active` flag).
   Sentinel-2A leaves `sentinel-2` after 2026-12-31 and Sentinel-1A has left `sentinel-1`
   since 2026-06-30; both can still be requested by name or NORAD id (#8).
+- The Sentinel-1 IW swath uses the incidence angles at its near and far edges at the minimum
+  orbit altitude (30.86° to 46.00°, SentiWiki) instead of the 29.1° to 46.0° envelope over
+  the orbit: it is 250 km wide at 693 km, the nominal IW swath, instead of 274 km, and pass
+  start and end times are no longer up to about 3 seconds too generous (#9).

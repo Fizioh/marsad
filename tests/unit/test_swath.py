@@ -25,10 +25,17 @@ def test_incidence_zero_is_nadir():
 def test_sentinel1_iw_is_right_looking_and_offset():
     model = SWATH_MODELS["s1-iw"]
     near, far = model.edges_km(693.0)
-    assert 330 < near[0] < 355
-    assert 600 < far[0] < 630
-    # Envelope of the incidence range: a little wider than the 250 km nominal swath.
-    assert 250 <= nominal_width_check(model, 693.0) <= 285
+    assert near[0] == pytest.approx(367.3, abs=1.0)
+    assert far[0] == pytest.approx(617.2, abs=1.0)
+    # The nominal 250 km swath at the reference altitude of 693 km.
+    assert nominal_width_check(model, 693.0) == pytest.approx(250.0, abs=3.0)
+
+
+@pytest.mark.parametrize("altitude_km", [686.0, 700.0, 710.0])
+def test_sentinel1_iw_width_stays_close_to_nominal_over_the_orbit(altitude_km):
+    # Incidence angles are fixed, so the width grows a little with altitude.
+    width = nominal_width_check(SWATH_MODELS["s1-iw"], altitude_km)
+    assert width == pytest.approx(250.0, abs=6.0)
 
 
 def test_sentinel2_msi_is_centred():

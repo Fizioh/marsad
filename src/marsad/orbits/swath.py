@@ -69,13 +69,15 @@ class SwathModel:
 
 
 SWATH_MODELS: dict[str, SwathModel] = {
-    # Sentinel-1 C-SAR, Interferometric Wide swath mode: right-looking, incidence
-    # 29.1 to 46.0 degrees, 250 km nominal swath.
+    # Sentinel-1 C-SAR, Interferometric Wide swath mode: right-looking, 250 km
+    # nominal swath. Near edge of IW1 and far edge of IW3 at the lowest orbit
+    # altitude (SentiWiki), which give 250 km at 693 km; the 29.1 to 46.0 degree
+    # range is the envelope over all altitudes and would give 274 km.
     "s1-iw": SwathModel(
         key="s1-iw",
         label="Sentinel-1 C-SAR IW",
         nominal_width_km=250.0,
-        incidence_deg=(29.1, 46.0),
+        incidence_deg=(30.86, 46.0),
     ),
     # Sentinel-2 MSI: 290 km swath centred on nadir; acquires on the descending
     # (daytime, about 10:30 local time) part of the orbit only.

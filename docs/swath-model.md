@@ -11,23 +11,30 @@ from nadir.
 | Parameter | Value | Source |
 | --- | --- | --- |
 | Swath width | 250 km | [ESA, IW mode](https://sentinel.esa.int/web/sentinel/user-guides/sentinel-1-sar/acquisition-modes/interferometric-wide-swath), [SentiWiki S1 Mission](https://sentiwiki.copernicus.eu/web/s1-mission) |
-| Incidence angle range | 29.1° to 46.0° (3 sub-swaths) | same |
+| Incidence angle range | 29.1° to 46.0° over the orbit (3 sub-swaths) | same |
+| Incidence at the swath edges (model) | 30.86° (near edge of IW1) and 46.00° (far edge of IW3), at the minimum orbit altitude | [SentiWiki S1 Mission](https://sentiwiki.copernicus.eu/web/s1-mission), table 6 "IW Swath characteristics" |
 | Look direction | right of the direction of flight | [eoPortal, Copernicus Sentinel-1](https://www.eoportal.org/satellite-missions/copernicus-sentinel-1) (nominal attitude: "right side looking geometry") |
 | Orbit altitude | 693 km (reference) | [SentiWiki S1 Mission](https://sentiwiki.copernicus.eu/web/s1-mission) |
 
-Model: the swath edges are the ground points seen at 29.1° and 46.0° incidence,
-on the right-hand side of the ground track. On a spherical Earth (radius
-6371 km), a point seen at incidence θ from altitude *h* is at ground distance
-`R · (θ − asin(R sin θ / (R + h)))` from nadir. The altitude is the propagated
-altitude at each instant. At 693 km this gives a band from **343 km to 617 km**
-to the right of the track, i.e. 274 km wide.
+SentiWiki gives the incidence angles of each IW sub-swath at the minimum and at the
+maximum orbit altitude: IW1 30.86°–36.59° (29.16°–34.89° at the maximum altitude), IW2
+36.47°–41.85° (34.77°–40.15°), IW3 41.75°–46.00° (40.04°–44.28°). The overall 29.1°–46.0°
+range is the envelope of these values over the orbit, not the swath seen at one instant.
 
-This is slightly wider than the nominal 250 km because 29.1–46.0° is the envelope of
-incidence angles over the whole orbit; at a given altitude the near edge is a little
-further out (SentiWiki gives 30.86° for the near edge of IW1 at the lowest orbit
-altitude, which gives exactly 250 km). The model is therefore slightly generous:
-pass start and end times can be early or late by up to about 3 seconds
-(24 km ÷ 7 km/s) at the near edge.
+Model: the swath edges are the ground points seen at 30.86° and 46.00° incidence (the
+near edge of IW1 and the far edge of IW3 at the minimum altitude), on the right-hand side
+of the ground track, as one band (the sub-swaths overlap slightly and are not modelled
+separately). On a spherical Earth (radius 6371 km), a point seen at incidence θ from
+altitude *h* is at ground distance `R · (θ − asin(R sin θ / (R + h)))` from nadir. The
+altitude is the propagated altitude at each instant. At 693 km this gives a band from
+**367 km to 617 km** to the right of the track, i.e. **250 km** wide, the nominal IW swath.
+
+The incidence angles are kept fixed while the altitude changes, so the modelled width goes
+from about 248 km at 686 km altitude to 255 km at 710 km. The real instrument keeps its
+look angles instead, which lowers the incidence angles at high altitude (see the table
+above); the difference is a few km, under a second of flight time at the swath edges.
+An earlier version of the model used the 29.1°–46.0° envelope, which gave a 274 km swath
+and pass start and end times up to about 3 seconds too generous at the near edge.
 
 Sentinel-1 acquires on both ascending and descending passes.
 
