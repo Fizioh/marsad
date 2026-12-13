@@ -8,6 +8,31 @@ from datetime import UTC, datetime
 
 import pytest
 
+#: Hosts tests may reach: the local Compose services (PostGIS, the MCP server over HTTP).
+LOCAL_HOSTS = {"127.0.0.1", "localhost", "::1", "db"}
+
+
+@pytest.fixture(autouse=True, scope="session")
+def no_network() -> Iterator[None]:
+    """Fail any real HTTP request to a host other than the local services.
+
+    Tests use ``httpx.MockTransport`` or fixtures; a request that reaches the real
+    transport is a test that depends on CelesTrak, GEBCO or Marine Regions being up. The
+    Live data check workflow is where the real services are called.
+    """
+    import httpx
+
+    real = httpx.HTTPTransport.handle_request
+
+    def guarded(self, request):
+        if request.url.host not in LOCAL_HOSTS:
+            raise AssertionError(f"tests must not call the network: {request.url}")
+        return real(self, request)
+
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(httpx.HTTPTransport, "handle_request", guarded)
+        yield
+
 
 @pytest.fixture(autouse=True)
 def offline_celestrak(tmp_path_factory, monkeypatch) -> None:

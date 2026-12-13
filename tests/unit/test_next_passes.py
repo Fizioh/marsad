@@ -11,9 +11,24 @@ from marsad.passes.zones import to_geometry
 from .conftest import DEMO_ZONE, T0
 
 
+def _all_operational(norad_ids):
+    from marsad.orbits.satcat import SatcatRecord
+
+    return {n: SatcatRecord(norad_id=n, name="", ops_status_code="+") for n in norad_ids}
+
+
 @pytest.fixture(scope="module")
 def demo_passes(tle_source):
-    return next_passes(DEMO_ZONE, ["sentinel-1", "sentinel-2"], 10, T0, tle_source=tle_source)
+    # Module scoped, so it runs before the function-scoped SATCAT cache fixture: give the
+    # status explicitly instead of relying on it.
+    return next_passes(
+        DEMO_ZONE,
+        ["sentinel-1", "sentinel-2"],
+        10,
+        T0,
+        tle_source=tle_source,
+        status_source=_all_operational,
+    )
 
 
 def local_mean_solar_hour(when: datetime, lon: float) -> float:
