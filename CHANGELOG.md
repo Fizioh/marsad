@@ -9,6 +9,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Deployment: `docker-compose.prod.yml` (Caddy with HTTPS as the only public entry
+  point, serving the map and proxying the API and the MCP server), the map image
+  (`web/Dockerfile`), a **Deploy** workflow run by version tags, and a CI job that starts
+  the production stack. See `docs/deploy.md`.
 - Agent evaluation suite: 100 questions with reference answers in `evals/`, a frozen
   environment, `marsad-eval` (oracle and Anthropic API agents, scores per category) and
   a manual **Agent evaluation** workflow. See `docs/evals.md`.

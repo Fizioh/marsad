@@ -1,0 +1,125 @@
+name: Deploy
+
+# Builds the images of a version, publishes them to GHCR and updates the demonstration
+# server. Runs when a version tag (vX.Y.Z) is pushed, or by hand for a given version (to
+# roll back, run it with the previous one). The server and its credentials live in the
+# "production" environment's secrets, never in the repository: see docs/deploy.md.
+
+on:
+  push:
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to deploy (X.Y.Z); its images are rebuilt from the tag vX.Y.Z
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  images:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - name: Version
+        id: version
+        env:
+          INPUT: ${{ inputs.version }}
+        run: |
+          version="${INPUT:-${GITHUB_REF_NAME#v}}"
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::not a version: $version"; exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          ref: v${{ steps.version.outputs.version }}
+      - name: Log in to GHCR
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      - name: Build and push the server image (MCP and API)
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          docker build -t "ghcr.io/fizioh/marsad-mcp:$VERSION" .
+          docker push "ghcr.io/fizioh/marsad-mcp:$VERSION"
+      - name: Build and push the map image (Caddy)
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          docker build -t "ghcr.io/fizioh/marsad-web:$VERSION" web
+          docker push "ghcr.io/fizioh/marsad-web:$VERSION"
+
+  deploy:
+    needs: images
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://${{ vars.MARSAD_DOMAIN }}
+    env:
+      VERSION: ${{ needs.images.outputs.version }}
+      DEPLOY_DIR: ${{ vars.DEPLOY_DIR || '/opt/marsad' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: v${{ needs.images.outputs.version }}
+      - name: Check the deployment settings
+        env:
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          DOMAIN: ${{ vars.MARSAD_DOMAIN }}
+        run: |
+          if [ -z "$HOST" ] || [ -z "$DOMAIN" ]; then
+            echo "::error::set the DEPLOY_HOST secret and the MARSAD_DOMAIN variable of the production environment (docs/deploy.md)"
+            exit 1
+          fi
+      - name: Set up SSH
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+      - name: Copy the Compose files and the database scripts
+        env:
+          TARGET: ${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}
+        run: |
+          ssh -i ~/.ssh/id_deploy "$TARGET" "mkdir -p '$DEPLOY_DIR/db'"
+          scp -i ~/.ssh/id_deploy docker-compose.yml docker-compose.prod.yml "$TARGET:$DEPLOY_DIR/"
+          scp -i ~/.ssh/id_deploy db/init.sql db/create-reader.sh db/reader.sql \
+            db/backup.sh db/restore.sh "$TARGET:$DEPLOY_DIR/db/"
+      - name: Pull and restart
+        env:
+          TARGET: ${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}
+        run: |
+          ssh -i ~/.ssh/id_deploy "$TARGET" bash -s -- "$DEPLOY_DIR" "$VERSION" <<'REMOTE'
+          set -euo pipefail
+          cd "$1"
+          export MARSAD_VERSION="$2"
+          compose="docker compose -f docker-compose.yml -f docker-compose.prod.yml"
+          $compose pull mcp api web
+          $compose up -d --wait --remove-orphans
+          echo "$MARSAD_VERSION" > deployed-version
+          docker image prune -f
+          REMOTE
+      - name: Check the public endpoint
+        env:
+          DOMAIN: ${{ vars.MARSAD_DOMAIN }}
+        run: |
+          for attempt in $(seq 1 30); do
+            if body=$(curl -fsS "https://$DOMAIN/health"); then
+              echo "$body"
+              echo "$body" | grep -q "\"version\":\"$VERSION\"" && exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::https://$DOMAIN/health does not report version $VERSION"
+          exit 1
