@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { ApiError, describeDepth, describeZone, fetchTracks, lookupPoint, utcToday } from "./api";
+import {
+  ApiError,
+  describeDepth,
+  describeZone,
+  fetchPasses,
+  fetchTracks,
+  lookupPoint,
+  utcToday,
+} from "./api";
 
 function fakeFetch(responses: Record<string, Response>) {
   const seen: string[] = [];
@@ -71,5 +79,42 @@ describe("fetchTracks", () => {
 
   it("formats today in UTC", () => {
     expect(utcToday(new Date("2026-12-13T23:30:00-02:00"))).toBe("2026-12-14");
+  });
+});
+
+describe("fetchPasses", () => {
+  const zone: GeoJSON.Polygon = {
+    type: "Polygon",
+    coordinates: [
+      [
+        [54, 22],
+        [60, 22],
+        [60, 27],
+        [54, 22],
+      ],
+    ],
+  };
+
+  it("posts the zone and asks for footprints", async () => {
+    let body: Record<string, unknown> = {};
+    const fetcher = (async (_input: RequestInfo | URL, init?: RequestInit) => {
+      body = JSON.parse(String(init?.body)) as Record<string, unknown>;
+      return json([]);
+    }) as typeof fetch;
+    await fetchPasses(zone, "2026-12-14", ["sentinel-2"], 3, fetcher);
+    expect(body).toEqual({
+      zone,
+      satellites: ["sentinel-2"],
+      start: "2026-12-14T00:00:00Z",
+      horizon_days: 3,
+      include_footprint: true,
+    });
+  });
+
+  it("reports the API's error message", async () => {
+    const fetcher = (async () => json({ detail: "unknown satellite 'x'" }, 422)) as typeof fetch;
+    await expect(fetchPasses(zone, "2026-12-14", ["x"], 3, fetcher)).rejects.toThrow(
+      "unknown satellite",
+    );
   });
 });

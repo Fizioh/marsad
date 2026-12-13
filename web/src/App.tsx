@@ -1,12 +1,27 @@
-import maplibregl, { type GeoJSONSource } from "maplibre-gl";
+import maplibregl, { type GeoJSONSource, type LngLatBoundsLike } from "maplibre-gl";
 import { useEffect, useRef, useState } from "react";
 
-import { describeDepth, describeZone, fetchTracks, lookupPoint, utcToday } from "./api";
+import {
+  type Pass,
+  describeDepth,
+  describeZone,
+  fetchPasses,
+  fetchTracks,
+  lookupPoint,
+  utcToday,
+} from "./api";
 import { DEMO_BBOX } from "./config";
-import { SENSOR_COLORS, mapStyle } from "./style";
+import PassList from "./PassList";
+import { EMPTY, SENSOR_COLORS, bboxPolygon, footprintFeatures, mapStyle } from "./style";
 
-const SATELLITES = ["sentinel-1", "sentinel-2"];
-const LOADING_TRACKS = "Loading ground tracks…";
+/** Satellite families the map can show, with their legend. */
+const FAMILIES = [
+  { id: "sentinel-1", label: "Sentinel-1 (radar)", color: SENSOR_COLORS.s1 },
+  { id: "sentinel-2", label: "Sentinel-2 (optical)", color: SENSOR_COLORS.s2 },
+];
+/** Days of passes listed from the chosen day. */
+const PASS_DAYS = 3;
+const LOADING = "Loading…";
 
 interface Lookup {
   lon: number;
@@ -15,12 +30,21 @@ interface Lookup {
   zone: string;
 }
 
+function message(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
 function reason(result: PromiseSettledResult<unknown>): string {
-  return result.status === "rejected"
-    ? result.reason instanceof Error
-      ? result.reason.message
-      : String(result.reason)
-    : "";
+  return result.status === "rejected" ? message(result.reason) : "";
+}
+
+/** Bounding box of a footprint, for fitting the map to it. */
+function bounds(geometry: GeoJSON.Polygon | GeoJSON.MultiPolygon): LngLatBoundsLike {
+  const rings = geometry.type === "Polygon" ? [geometry.coordinates] : geometry.coordinates;
+  const points = rings.flat(2) as number[][];
+  const lons = points.map((p) => p[0] ?? 0);
+  const lats = points.map((p) => p[1] ?? 0);
+  return [Math.min(...lons), Math.min(...lats), Math.max(...lons), Math.max(...lats)];
 }
 
 export default function App() {
@@ -29,7 +53,10 @@ export default function App() {
   const [loaded, setLoaded] = useState(false);
   const [lookup, setLookup] = useState<Lookup | null>(null);
   const [day, setDay] = useState(utcToday());
-  const [trackStatus, setTrackStatus] = useState(LOADING_TRACKS);
+  const [satellites, setSatellites] = useState(FAMILIES.map((f) => f.id));
+  const [status, setStatus] = useState(LOADING);
+  const [passes, setPasses] = useState<Pass[]>([]);
+  const [selected, setSelected] = useState<number | null>(null);
 
   useEffect(() => {
     if (!container.current) return;
@@ -61,26 +88,60 @@ export default function App() {
     };
   }, []);
 
+  // Tracks and passes of the chosen day and satellites.
   useEffect(() => {
     if (!loaded) return;
+    const source = (id: string) => map.current?.getSource<GeoJSONSource>(id);
+    if (satellites.length === 0) {
+      source("tracks")?.setData(EMPTY);
+      source("footprints")?.setData(EMPTY);
+      return;
+    }
     let cancelled = false;
-    fetchTracks(day, SATELLITES)
-      .then((tracks) => {
+    Promise.all([
+      fetchTracks(day, satellites),
+      fetchPasses(bboxPolygon(DEMO_BBOX).geometry, day, satellites, PASS_DAYS),
+    ])
+      .then(([tracks, found]) => {
         if (cancelled) return;
-        map.current?.getSource<GeoJSONSource>("tracks")?.setData(tracks);
-        setTrackStatus(`${tracks.features.length} satellites, 24 h from ${day} 00:00 UTC`);
+        source("tracks")?.setData(tracks);
+        source("footprints")?.setData(footprintFeatures(found));
+        setPasses(found);
+        setStatus(`${found.length} passes in ${PASS_DAYS} days from ${day} 00:00 UTC`);
       })
       .catch((error: unknown) => {
-        if (!cancelled) setTrackStatus(error instanceof Error ? error.message : String(error));
+        if (!cancelled) setStatus(message(error));
       });
     return () => {
       cancelled = true;
     };
-  }, [day, loaded]);
+  }, [day, satellites, loaded]);
+
+  // Highlight the selected pass and zoom to its swath.
+  useEffect(() => {
+    const pass = selected === null ? undefined : passes[selected];
+    map.current
+      ?.getSource<GeoJSONSource>("selected")
+      ?.setData(pass ? footprintFeatures([pass]) : EMPTY);
+    if (pass?.footprint) map.current?.fitBounds(bounds(pass.footprint), { padding: 80 });
+  }, [selected, passes]);
+
+  const reset = () => {
+    setStatus(LOADING);
+    setPasses([]);
+    setSelected(null);
+  };
+
+  const toggle = (id: string) => {
+    reset();
+    setSatellites((current) =>
+      current.includes(id) ? current.filter((s) => s !== id) : [...current, id],
+    );
+  };
 
   return (
     <div className="app">
-      <header className="panel">
+      <aside className="panel">
         <h1>Marsad</h1>
         <p>Which satellite sees which sea area, and when.</p>
         {lookup ? (
@@ -98,32 +159,40 @@ export default function App() {
           <p className="hint">Click the sea for its depth and maritime zone.</p>
         )}
         <label className="day">
-          Ground tracks for{" "}
+          From{" "}
           <input
             type="date"
             value={day}
             required
             onChange={(event) => {
               if (!event.target.value) return;
-              setTrackStatus(LOADING_TRACKS);
+              reset();
               setDay(event.target.value);
             }}
           />{" "}
           (UTC)
         </label>
-        <ul className="legend">
-          <li>
-            <span style={{ background: SENSOR_COLORS.s1 }} /> Sentinel-1 (radar)
-          </li>
-          <li>
-            <span style={{ background: SENSOR_COLORS.s2 }} /> Sentinel-2 (optical)
-          </li>
-        </ul>
+        <fieldset className="legend">
+          <legend>Satellites</legend>
+          {FAMILIES.map((family) => (
+            <label key={family.id}>
+              <input
+                type="checkbox"
+                checked={satellites.includes(family.id)}
+                onChange={() => toggle(family.id)}
+              />
+              <span className="swatch" style={{ background: family.color }} /> {family.label}
+            </label>
+          ))}
+        </fieldset>
         <p className="hint" aria-live="polite">
-          {trackStatus}
+          {satellites.length === 0 ? "Choose at least one satellite." : status}
         </p>
+        {satellites.length > 0 && status !== LOADING && (
+          <PassList passes={passes} selected={selected} onSelect={setSelected} />
+        )}
         <p className="warning">Not for navigation. Boundaries have no legal value.</p>
-      </header>
+      </aside>
       <div ref={container} className="map" role="region" aria-label="Map" />
     </div>
   );

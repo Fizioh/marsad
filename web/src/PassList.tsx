@@ -1,0 +1,45 @@
+import type { Pass } from "./api";
+
+/** "Mon 14 Dec, 06:52–06:53 UTC" for a pass. */
+export function passTime(pass: Pass): string {
+  const start = new Date(pass.start);
+  const end = new Date(pass.end);
+  const day = start.toLocaleDateString("en-GB", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    timeZone: "UTC",
+  });
+  const clock = (date: Date) => date.toISOString().slice(11, 16);
+  return `${day}, ${clock(start)}–${clock(end)} UTC`;
+}
+
+interface Props {
+  passes: Pass[];
+  selected: number | null;
+  onSelect: (index: number) => void;
+}
+
+/** Passes as a list of buttons; the selected one is pressed. */
+export default function PassList({ passes, selected, onSelect }: Props) {
+  if (passes.length === 0) return <p className="hint">No pass in this period.</p>;
+  return (
+    <ol className="passes" aria-label="Passes over the demonstration area">
+      {passes.map((pass, index) => (
+        <li key={`${pass.norad_id}-${pass.start}`}>
+          <button
+            type="button"
+            aria-pressed={index === selected}
+            className={pass.sensor.startsWith("s1") ? "s1" : "s2"}
+            onClick={() => onSelect(index)}
+          >
+            <strong>{pass.satellite}</strong> {passTime(pass)}
+            <small>
+              {pass.orbit_direction}, max elevation {Math.round(pass.max_elevation_deg)}°
+            </small>
+          </button>
+        </li>
+      ))}
+    </ol>
+  );
+}

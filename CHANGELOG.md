@@ -9,6 +9,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Map: list of passes over the demonstration area for 3 days from the chosen day, swaths
+  drawn on the map, the selected pass highlighted and zoomed to, satellite filter.
 - Ground tracks: `marsad.passes.ground_tracks`, `GET /v1/tracks` (GeoJSON, split at the
   antimeridian) and a tracks layer with a day picker on the map. `POST /v1/passes`
   accepts `include_footprint`.
