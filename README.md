@@ -85,6 +85,7 @@ the `api` extra (`pip install -e ".[api]"`), then `marsad-api --host 127.0.0.1 -
 | `POST /v1/passes` with `{"zone": ..., "satellites": [...], "horizon_days": 3, "start": ...}` | as `next_passes`; `"include_footprint": true` adds the covered part of the zone |
 | `POST /v1/images` with `{"zone": ..., "start": ..., "end": ..., "collections": [...]}` | as `available_images` |
 | `GET /v1/tracks?satellites=sentinel-1&satellites=sentinel-2&start=...&hours=24` | ground tracks as a GeoJSON FeatureCollection, split at the antimeridian (at most 48 h) |
+| `POST /v1/acquisitions` with `{"zone": ..., "start": ..., "end": ..., "satellites": [...]}` | past passes (at most 30 days), each with the catalogue images taken during it and a status: `image_found`, `no_image`, or `not_yet_published` within 48 h |
 | `GET /health` | `{"status": "ok"}` without touching the database |
 
 It applies the same limits as the MCP tools. Errors are `{"detail": "..."}` with a status
