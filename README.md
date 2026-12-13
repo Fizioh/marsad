@@ -454,6 +454,9 @@ kilometre on steep slopes, so read large differences there with care.
 
 The design choices, validation and limits of block 1 are summarised in the
 [technical note](docs/technical-note.md) (draft until the validation results are in).
+Block 2 (the map, the HTTP API and the link between predicted passes and published
+images, with the concordance measured on real data) has its own
+[technical note](docs/technical-note-block-2.md).
 Releases follow [docs/releasing.md](docs/releasing.md).
 
 ## Contributing

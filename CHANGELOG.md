@@ -13,6 +13,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   point, serving the map and proxying the API and the MCP server), the map image
   (`web/Dockerfile`), a **Deploy** workflow run by version tags, and a CI job that starts
   the production stack. See `docs/deploy.md`.
+- Map: shareable view. The day, satellites and list are kept in the address, and "Share
+  this view" gives the link and the equivalent MCP call (`next_passes` or
+  `available_images`).
 - Five depth control points in the Persian Gulf, west of Musandam (R.V. Meteor 1965,
   PANGAEA.509839), for 15 in all.
 - `db/backup.sh` and `db/restore.sh`: dated dumps of the `marsad` schema with a
