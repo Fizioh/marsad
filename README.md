@@ -243,7 +243,8 @@ like a desktop client would; with `MARSAD_MCP_URL=http://127.0.0.1:8000/mcp`, th
 call the `mcp` container over HTTP like a remote client. Both work inside a transaction that
 is rolled back, so they never change the data you have loaded. Without a database they are
 skipped; set `MARSAD_REQUIRE_DB=1` to make them fail instead, as CI does. No test needs
-network access to the data providers.
+network access to the data providers: a session-wide fixture makes any real HTTP request
+to a host other than the local Compose services fail.
 
 A separate workflow, **Live data check** (`.github/workflows/live-data.yml`), calls the real
 services: it fetches the CelesTrak elements and SATCAT status of every supported satellite,
