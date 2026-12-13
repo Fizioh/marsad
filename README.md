@@ -426,7 +426,8 @@ the point.
 
 `data/demo/control_points.geojson` holds 15 sea points whose depth was measured
 independently of GEBCO (see [data/demo/README.md](data/demo/README.md) for their sources
-and limits). Once the bathymetry is loaded, compare `depth_at` with them:
+and limits; the latest results on GEBCO_2026 are in [docs/depth-check.md](docs/depth-check.md)).
+Once the bathymetry is loaded, compare `depth_at` with them:
 
 ```bash
 marsad-check-depths                          # Markdown report on stdout
