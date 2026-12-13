@@ -1,0 +1,192 @@
+"""Marsad MCP server: satellite passes, depth and maritime zones as MCP tools.
+
+Run it with ``marsad-mcp`` (stdio, for desktop MCP clients) or
+``marsad-mcp --transport streamable-http`` (HTTP, for remote clients).
+"""
+
+from __future__ import annotations
+
+import argparse
+import logging
+from collections.abc import Callable
+from typing import Annotated, Any
+
+import psycopg
+import pydantic
+from mcp.server.mcpserver import MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
+from mcp.types import ToolAnnotations
+from pydantic import AwareDatetime, Field
+from shapely.geometry import shape
+
+from marsad import __version__
+from marsad.bathymetry import DepthResult, depth_at
+from marsad.models import DataNotLoadedError
+from marsad.orbits.catalog import UnknownSatelliteError
+from marsad.orbits.celestrak import CelesTrakError
+from marsad.passes import MAX_HORIZON_DAYS, InvalidZoneError, Pass, next_passes
+from marsad.passes.api import TLESource
+from marsad.passes.zones import to_geometry
+from marsad.zones import UnknownZoneError, ZoneResult, maritime_zone_at, zone_geometry
+
+logger = logging.getLogger(__name__)
+
+#: Largest zone accepted by ``next_passes``, in square degrees. The demonstration
+#: area (6 x 5 degrees) is 30; larger zones make the search slow and the answer long.
+MAX_ZONE_AREA_DEG2 = 100.0
+
+INSTRUCTIONS = """\
+Marsad answers three questions about the ocean from open data:
+- next_passes: when Sentinel-1 (radar) and Sentinel-2 (optical) swaths will cover a sea area.
+- depth_at: water depth at a point (GEBCO bathymetry).
+- maritime_zone_at: the EEZ or territorial sea containing a point, or high seas.
+Coordinates are WGS84 longitude and latitude in degrees. Times are UTC.
+Predictions are geometric: a pass means the sensor could image the area, not that an
+image was acquired. Depths and boundaries are not fit for navigation or legal use.
+"""
+
+READ_ONLY = ToolAnnotations(readOnlyHint=True, destructiveHint=False, idempotentHint=True)
+
+Longitude = Annotated[
+    float, Field(ge=-180, le=180, description="WGS84 longitude in degrees east (-180 to 180)")
+]
+Latitude = Annotated[
+    float, Field(ge=-90, le=90, description="WGS84 latitude in degrees north (-90 to 90)")
+]
+
+#: Expected failures, reported to the client as tool errors with a readable message.
+EXPECTED_ERRORS: tuple[type[Exception], ...] = (
+    pydantic.ValidationError,
+    InvalidZoneError,
+    UnknownSatelliteError,
+    UnknownZoneError,
+    DataNotLoadedError,
+    CelesTrakError,
+    NotImplementedError,
+)
+
+
+def _call(function: Callable[..., Any], *args: Any, **kwargs: Any) -> Any:
+    """Run a lookup and turn expected failures into :class:`ToolError`."""
+    try:
+        return function(*args, **kwargs)
+    except EXPECTED_ERRORS as exc:
+        raise ToolError(str(exc)) from exc
+    except psycopg.OperationalError as exc:
+        logger.warning("database unreachable: %s", exc)
+        raise ToolError("the Marsad database is unreachable; try again later") from exc
+
+
+def _check_zone_size(geometry: dict[str, Any]) -> None:
+    area = shape(geometry).area
+    if area > MAX_ZONE_AREA_DEG2:
+        raise InvalidZoneError(
+            f"the zone covers {area:.0f} square degrees; the limit is "
+            f"{MAX_ZONE_AREA_DEG2:.0f} (split it into smaller zones)"
+        )
+
+
+def create_server(*, tle_source: TLESource | None = None) -> MCPServer:
+    """Build the MCP server. ``tle_source`` replaces CelesTrak (used by tests)."""
+    server = MCPServer(
+        name="marsad",
+        title="Marsad",
+        description="Which satellite sees which sea area, and when.",
+        instructions=INSTRUCTIONS,
+        website_url="https://github.com/Fizioh/marsad",
+        version=__version__,
+    )
+
+    @server.tool(name="next_passes", title="Next satellite passes", annotations=READ_ONLY)
+    def next_passes_tool(
+        zone: Annotated[
+            dict[str, Any] | str,
+            Field(
+                description=(
+                    "Sea area: a GeoJSON Polygon or MultiPolygon (geometry or Feature) in "
+                    "WGS84 lon/lat, or the name of a loaded maritime zone, e.g. "
+                    f"'Omani Exclusive Economic Zone'. At most {MAX_ZONE_AREA_DEG2:.0f} "
+                    "square degrees."
+                )
+            ),
+        ],
+        satellites: Annotated[
+            list[str],
+            Field(
+                min_length=1,
+                description=(
+                    "Satellites or families: 'sentinel-1', 'sentinel-2', or names such as "
+                    "'SENTINEL-2B' / 'S2B'. Families expand to their active members."
+                ),
+            ),
+        ] = ["sentinel-1", "sentinel-2"],  # noqa: B006 - copied by pydantic per call
+        horizon_days: Annotated[
+            float,
+            Field(ge=0, le=MAX_HORIZON_DAYS, description="How many days ahead to search."),
+        ] = 3.0,
+        start: Annotated[
+            AwareDatetime | None,
+            Field(description="Start of the search, ISO 8601 with a time zone; default now."),
+        ] = None,
+    ) -> list[Pass]:
+        """List the passes of satellite swaths over a sea area, sorted by start time.
+
+        Each pass gives the satellite, sensor, UTC start and end of the swath over the
+        area, orbit direction and the satellite's maximum elevation seen from the area's
+        centre. Sentinel-2 night-time (ascending) passes are left out, since the optical
+        sensor does not acquire then.
+        """
+
+        def run() -> list[Pass]:
+            geometry = (
+                zone_geometry(zone)
+                if isinstance(zone, str)
+                else to_geometry(zone).__geo_interface__
+            )
+            _check_zone_size(geometry)
+            return next_passes(geometry, satellites, horizon_days, start, tle_source=tle_source)
+
+        return _call(run)
+
+    @server.tool(name="depth_at", title="Depth at a point", annotations=READ_ONLY)
+    def depth_at_tool(longitude: Longitude, latitude: Latitude) -> DepthResult:
+        """Water depth at a point, from the finest loaded bathymetry grid.
+
+        ``status`` is 'sea' (``depth_m`` is metres below mean sea level, positive down),
+        'land' (no depth; ``elevation_m`` is the height) or 'out_of_coverage' (no grid
+        loaded there). Not for navigation.
+        """
+        return _call(depth_at, longitude, latitude)
+
+    @server.tool(name="maritime_zone_at", title="Maritime zone at a point", annotations=READ_ONLY)
+    def maritime_zone_at_tool(longitude: Longitude, latitude: Latitude) -> ZoneResult:
+        """The maritime zone containing a point: territorial sea, EEZ, or high seas.
+
+        A territorial sea wins over the EEZ around it; ``also_in`` lists other zones
+        that contain the point. 'out_of_coverage' means no zone data is loaded there.
+        Boundaries come from Marine Regions and have no legal value.
+        """
+        return _call(maritime_zone_at, longitude, latitude)
+
+    return server
+
+
+def main(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(prog="marsad-mcp", description=__doc__.splitlines()[0])
+    parser.add_argument(
+        "--transport", choices=["stdio", "streamable-http"], default="stdio", help="MCP transport"
+    )
+    parser.add_argument("--host", default="127.0.0.1", help="HTTP host (streamable-http)")
+    parser.add_argument("--port", type=int, default=8000, help="HTTP port (streamable-http)")
+    args = parser.parse_args(argv)
+    logging.basicConfig(level=logging.INFO)
+
+    server = create_server()
+    if args.transport == "stdio":
+        server.run("stdio")
+    else:
+        server.run("streamable-http", host=args.host, port=args.port)
+
+
+if __name__ == "__main__":
+    main()
