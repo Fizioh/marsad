@@ -43,3 +43,5 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `zone_geometry(name)`: polygon of a loaded maritime zone by name, so `next_passes`
   accepts zone names.
 - End-to-end test that runs the MCP server over stdio.
+- Validation protocol for satellite passes against ESA acquisition plans
+  (`docs/validation-protocol.md`), written before any measurement.
