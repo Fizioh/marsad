@@ -77,3 +77,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `maritime_zone_at` returns `zone_type="land"` instead of "high seas" for a point in no
   zone where the loaded bathymetry grid is at or above 0 m. Without bathymetry covering the
   point, land is still reported as "high seas" (#5).
+- Satellite families (`sentinel-1`, `sentinel-2`) expand to the satellites in operation on
+  the start date of the search instead of a fixed list: catalogue entries carry an optional
+  last day of operations (`Satellite.operations_end`, replacing the `active` flag).
+  Sentinel-2A leaves `sentinel-2` after 2026-12-31 and Sentinel-1A has left `sentinel-1`
+  since 2026-06-30; both can still be requested by name or NORAD id (#8).

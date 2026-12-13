@@ -5,19 +5,29 @@ public orbital elements published by [CelesTrak](https://celestrak.org).
 
 ## Supported satellites (checked in December 2026)
 
-| Name | NORAD id | Sensor model | Used by default | Status |
+| Name | NORAD id | Sensor model | Last day of operations | Status |
 | --- | --- | --- | --- | --- |
-| SENTINEL-1A | 39634 | `s1-iw` | no | End of operations on 30 June 2026 |
-| SENTINEL-1C | 62261 | `s1-iw` | yes | Operational (launched December 2024) |
-| SENTINEL-1D | 66315 | `s1-iw` | yes | Operational (launched November 2025) |
-| SENTINEL-2A | 40697 | `s2-msi` | yes | Extended campaign, planned until 31 December 2026 |
-| SENTINEL-2B | 42063 | `s2-msi` | yes | Operational |
-| SENTINEL-2C | 60989 | `s2-msi` | yes | Operational (launched September 2024) |
+| SENTINEL-1A | 39634 | `s1-iw` | 2026-06-30 | End of operations on 30 June 2026 |
+| SENTINEL-1C | 62261 | `s1-iw` | | Operational (launched December 2024) |
+| SENTINEL-1D | 66315 | `s1-iw` | | Operational (launched November 2025) |
+| SENTINEL-2A | 40697 | `s2-msi` | 2026-12-31 | Extended campaign, planned until 31 December 2026 |
+| SENTINEL-2B | 42063 | `s2-msi` | | Operational |
+| SENTINEL-2C | 60989 | `s2-msi` | | Operational (launched September 2024) |
 
-"Used by default" means the satellite is included when a family is requested
-(`sentinel-1`, `sentinel-2`, `S1`, `S2`). Any satellite of the table can still be
-requested by name (`SENTINEL-1A`, `S1A`) or NORAD id. Sentinel-2A should be
-marked inactive once its extended campaign ends.
+A family (`sentinel-1`, `sentinel-2`, `S1`, `S2`) expands to the satellites in operation
+on the start date of the search (in UTC): a satellite is included up to and including its
+last day of operations, and left out afterwards. With the dates above, `sentinel-2` means
+2A, 2B and 2C for a search starting on 31 December 2026, and 2B and 2C from 1 January 2027.
+The start date alone decides: a search that starts on 30 December with a 16-day horizon
+still includes Sentinel-2A for the whole period.
+
+Any satellite of the table can still be requested by name (`SENTINEL-2A`, `S2A`) or NORAD
+id, before or after its last day of operations, for example to study past acquisitions.
+
+The dates are written in `marsad.orbits.catalog` (`Satellite.operations_end`). A mission
+extension or an early end needs a code change for now; reading the operational status from
+the CelesTrak satellite catalogue (SATCAT) is tracked in
+[#8](https://github.com/Fizioh/marsad/issues/8).
 
 Sources:
 

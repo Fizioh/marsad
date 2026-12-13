@@ -41,7 +41,8 @@ def next_passes(
         zone: GeoJSON Polygon/MultiPolygon (geometry or Feature dict), a shapely
             (Multi)Polygon, or a maritime zone name (needs ``zone_resolver``).
         satellites: names (``"SENTINEL-2B"``, ``"S2B"``), families
-            (``"sentinel-1"``, ``"sentinel-2"``: active members) or NORAD ids.
+            (``"sentinel-1"``, ``"sentinel-2"``: members in operation on the
+            start date) or NORAD ids.
         horizon_days: how far ahead to look, from 0 to 16 days.
         start: timezone-aware start of the search; defaults to now (UTC).
         tle_source: function returning the elements for a NORAD id; defaults to
@@ -62,9 +63,10 @@ def next_passes(
         horizon_days=horizon_days,
         start=start,
     )
-    sats: list[Satellite] = resolve_satellites(query.satellites)
-    geometry = to_geometry(zone, zone_resolver)
     begin = (query.start or datetime.now(UTC)).astimezone(UTC)
+    # Families expand to the satellites in operation when the search starts.
+    sats: list[Satellite] = resolve_satellites(query.satellites, on=begin)
+    geometry = to_geometry(zone, zone_resolver)
     end = begin + timedelta(days=query.horizon_days)
     if end <= begin:
         return []

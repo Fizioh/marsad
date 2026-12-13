@@ -175,3 +175,13 @@ def test_pass_serialises_to_json(demo_passes):
     data = demo_passes[0].model_dump(mode="json")
     assert data["start"].endswith("Z") or data["start"].endswith("+00:00")
     assert set(data) >= {"satellite", "start", "end", "max_elevation_deg"}
+
+
+def test_family_follows_the_start_date(tle_source):
+    # Sentinel-2A's extended campaign ends on 2026-12-31: a search starting on
+    # 2027-01-01 no longer includes it in "sentinel-2", but it can still be named.
+    after = datetime(2027, 1, 1, tzinfo=T0.tzinfo)
+    family = next_passes(DEMO_ZONE, ["sentinel-2"], 5, after, tle_source=tle_source)
+    assert {p.satellite for p in family} == {"SENTINEL-2B", "SENTINEL-2C"}
+    named = next_passes(DEMO_ZONE, ["S2A"], 5, after, tle_source=tle_source)
+    assert {p.satellite for p in named} == {"SENTINEL-2A"}
