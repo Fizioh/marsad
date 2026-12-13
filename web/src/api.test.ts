@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { ApiError, describeDepth, describeZone, lookupPoint } from "./api";
+import { ApiError, describeDepth, describeZone, fetchTracks, lookupPoint, utcToday } from "./api";
 
 function fakeFetch(responses: Record<string, Response>) {
   const seen: string[] = [];
@@ -54,5 +54,22 @@ describe("describeDepth", () => {
     expect(
       describeDepth({ status: "out_of_coverage", depth_m: null, elevation_m: null, source: null }),
     ).toBe("No bathymetry loaded here");
+  });
+});
+
+describe("fetchTracks", () => {
+  it("asks for 24 h of tracks from the start of the UTC day, one parameter per satellite", async () => {
+    const { fetcher, seen } = fakeFetch({
+      "/v1/tracks": json({ type: "FeatureCollection", features: [] }),
+    });
+    await fetchTracks("2026-12-14", ["sentinel-1", "sentinel-2"], fetcher);
+    const url = new URL(seen[0] ?? "");
+    expect(url.searchParams.getAll("satellites")).toEqual(["sentinel-1", "sentinel-2"]);
+    expect(url.searchParams.get("start")).toBe("2026-12-14T00:00:00Z");
+    expect(url.searchParams.get("hours")).toBe("24");
+  });
+
+  it("formats today in UTC", () => {
+    expect(utcToday(new Date("2026-12-13T23:30:00-02:00"))).toBe("2026-12-14");
   });
 });

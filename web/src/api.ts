@@ -25,10 +25,13 @@ export class ApiError extends Error {
   }
 }
 
-async function get<T>(path: string, params: Record<string, number>, fetcher = fetch): Promise<T> {
-  const query = new URLSearchParams(
-    Object.entries(params).map(([key, value]) => [key, String(value)]),
-  );
+type Params = Record<string, number | string | string[]>;
+
+async function get<T>(path: string, params: Params, fetcher = fetch): Promise<T> {
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    for (const item of Array.isArray(value) ? value : [value]) query.append(key, String(item));
+  }
   const response = await fetcher(`${API_URL}${path}?${query.toString()}`);
   if (!response.ok) {
     let message = `${response.status} ${response.statusText}`;
@@ -77,4 +80,28 @@ export function describeZone(zone: Zone): string {
     default:
       return "No zone data loaded here";
   }
+}
+
+/** Answer of GET /v1/tracks: one Feature per satellite. */
+export interface TrackCollection {
+  type: "FeatureCollection";
+  features: {
+    type: "Feature";
+    geometry: { type: "LineString" | "MultiLineString"; coordinates: unknown };
+    properties: { satellite: string; norad_id: number; sensor: string; start: string; end: string };
+  }[];
+}
+
+/** Ground tracks over the UTC day ``day`` (YYYY-MM-DD). */
+export function fetchTracks(day: string, satellites: string[], fetcher = fetch) {
+  return get<TrackCollection>(
+    "/v1/tracks",
+    { satellites, start: `${day}T00:00:00Z`, hours: 24 },
+    fetcher,
+  );
+}
+
+/** Today's date in UTC, as YYYY-MM-DD. */
+export function utcToday(now = new Date()): string {
+  return now.toISOString().slice(0, 10);
 }

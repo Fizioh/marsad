@@ -91,6 +91,7 @@ def passes_over(
     horizon_days: float,
     start: datetime | None = None,
     *,
+    include_footprint: bool = False,
     tle_source: TLESource | None = None,
     status_source: StatusSource | None = None,
 ) -> list[Pass]:
@@ -102,6 +103,7 @@ def passes_over(
         start,
         tle_source=tle_source,
         status_source=status_source,
+        include_footprint=include_footprint,
     )
 
 

@@ -31,7 +31,7 @@ from marsad.models import DataNotLoadedError
 from marsad.orbits.catalog import UnknownSatelliteError
 from marsad.orbits.celestrak import CelesTrakError
 from marsad.orbits.satcat import StatusSource
-from marsad.passes import MAX_HORIZON_DAYS, InvalidZoneError, Pass
+from marsad.passes import MAX_HORIZON_DAYS, MAX_TRACK_HOURS, InvalidZoneError, Pass, ground_tracks
 from marsad.passes.api import TLESource
 from marsad.queries import (
     MAX_IMAGES,
@@ -74,6 +74,9 @@ class PassQuery(BaseModel):
     )
     horizon_days: float = Field(default=3.0, ge=0, le=MAX_HORIZON_DAYS)
     start: AwareDatetime | None = Field(default=None, description="Default: now.")
+    include_footprint: bool = Field(
+        default=False, description="Add the part of the zone each pass covers, as GeoJSON."
+    )
 
 
 class ImageQuery(BaseModel):
@@ -177,8 +180,30 @@ def create_app(
             query.satellites,
             query.horizon_days,
             query.start,
+            include_footprint=query.include_footprint,
             tle_source=tle_source,
             status_source=status_source,
+        )
+
+    @app.get("/v1/tracks", tags=["satellites"])
+    def tracks(
+        satellites: Annotated[
+            list[str],
+            Query(
+                min_length=1,
+                max_length=MAX_SATELLITES,
+                description="Satellites or families; repeat the parameter for several.",
+            ),
+        ] = ["sentinel-1", "sentinel-2"],  # noqa: B006 - copied per request
+        start: Annotated[AwareDatetime | None, Query(description="Default: now.")] = None,
+        hours: Annotated[float, Query(gt=0, le=MAX_TRACK_HOURS)] = 24.0,
+    ) -> dict[str, Any]:
+        """Ground tracks as a GeoJSON FeatureCollection, one Feature per satellite.
+
+        Tracks crossing the antimeridian are MultiLineStrings split at +/-180.
+        """
+        return ground_tracks(
+            satellites, start, hours, tle_source=tle_source, status_source=status_source
         )
 
     @app.post("/v1/images", tags=["satellites"])
