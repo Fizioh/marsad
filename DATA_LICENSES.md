@@ -134,3 +134,9 @@ None of these datasets is fit for navigation or for any purpose involving safety
   - Marsad's downloader must cache elements and respect these rules.
 - **Official terms:** <https://celestrak.org/usage-policy.php>
 - **Formats and query rules:** <https://celestrak.org/NORAD/documentation/gp-data-formats.php>
+
+## Demonstration data in this repository
+
+`data/demo/` is the only data versioned here. It contains a polygon drawn for Marsad and a
+list of depth control points taken from published PANGAEA datasets, each licensed under
+CC BY 3.0 or CC BY 4.0 and cited point by point. See [data/demo/README.md](data/demo/README.md).

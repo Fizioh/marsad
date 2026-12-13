@@ -17,3 +17,4 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Pre-commit hooks, including a Conventional Commits message check.
 - Data licences and required attribution for GEBCO, EMODnet Bathymetry, Marine Regions and
   CelesTrak (`DATA_LICENSES.md`).
+- Demonstration area polygon and depth control points with cited sources (`data/demo/`).
