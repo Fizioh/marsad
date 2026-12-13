@@ -19,7 +19,7 @@ from marsad.loaders import zones as zones_loader
 from marsad.zones import maritime_zone_at
 from zone_samples import EEZ_A, TS_A, collection
 
-pytest.importorskip("rasterio")
+pytest.importorskip("rasterio", exc_type=ImportError)
 
 pytestmark = [pytest.mark.integration, pytest.mark.e2e]
 

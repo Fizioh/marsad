@@ -1,12 +1,16 @@
 """Bathymetry loader: download (mocked HTTP), archive handling and clipping."""
 
+import builtins
+import sys
 import zipfile
 
 import httpx
 import numpy as np
 import pytest
 
-pytest.importorskip("rasterio")
+# exc_type: rasterio can be installed yet fail to load (missing libexpat1), which
+# raises ImportError rather than ModuleNotFoundError. Skip in both cases (#19).
+pytest.importorskip("rasterio", exc_type=ImportError)
 
 from marsad.config import BBox  # noqa: E402
 from marsad.loaders import bathymetry as loader  # noqa: E402
@@ -139,6 +143,44 @@ def test_main_downloads_reads_and_loads(monkeypatch, make_geotiff, tmp_path) -> 
 
 
 def test_main_explains_how_to_install_rasterio(monkeypatch, capsys) -> None:
-    monkeypatch.setitem(__import__("sys").modules, "rasterio", None)  # import fails
+    monkeypatch.setitem(sys.modules, "rasterio", None)  # import fails
     assert loader.main(["--file", "unused.tif"]) == 2
     assert 'pip install "marsad[load]"' in capsys.readouterr().err
+
+
+def _fail_rasterio_import(monkeypatch, error: ImportError) -> None:
+    real_import = builtins.__import__
+
+    def fake_import(name, *args, **kwargs):
+        if name == "rasterio" or name.startswith("rasterio."):
+            raise error
+        return real_import(name, *args, **kwargs)
+
+    monkeypatch.delitem(sys.modules, "rasterio", raising=False)
+    monkeypatch.setattr(builtins, "__import__", fake_import)
+
+
+def test_main_names_the_missing_system_library(monkeypatch, capsys) -> None:
+    # What a slim Debian image without libexpat1 raises when rasterio loads GDAL.
+    error = ImportError("libexpat.so.1: cannot open shared object file: No such file")
+    _fail_rasterio_import(monkeypatch, error)
+
+    assert loader.main(["--file", "unused.tif"]) == 2
+
+    err = capsys.readouterr().err
+    assert "libexpat.so.1: cannot open shared object file" in err
+    assert "apt-get install libexpat1" in err
+    assert "Traceback" not in err
+
+
+def test_main_names_a_missing_python_dependency_of_rasterio(monkeypatch, capsys) -> None:
+    _fail_rasterio_import(
+        monkeypatch, ModuleNotFoundError("No module named 'affine'", name="affine")
+    )
+
+    assert loader.main(["--file", "unused.tif"]) == 2
+
+    err = capsys.readouterr().err
+    assert "No module named 'affine'" in err
+    assert 'pip install "marsad[load]"' in err
+    assert "libexpat1" not in err

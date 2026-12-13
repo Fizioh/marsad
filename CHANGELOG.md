@@ -77,3 +77,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `maritime_zone_at` returns `zone_type="land"` instead of "high seas" for a point in no
   zone where the loaded bathymetry grid is at or above 0 m. Without bathymetry covering the
   point, land is still reported as "high seas" (#5).
+- The bathymetry loader tests are skipped instead of stopping test collection when rasterio
+  is installed but cannot be loaded, and `marsad-load-bathymetry` then prints the import
+  error and the system library to install (`libexpat1` on Debian/Ubuntu) instead of a
+  generic message (#19).

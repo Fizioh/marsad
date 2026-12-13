@@ -194,6 +194,30 @@ def default_filename(url: str, source: str) -> str:
     return Path(urlparse(url).path).name or f"{source.lower()}_download"
 
 
+def rasterio_problem() -> str | None:
+    """Explain why rasterio cannot be imported, or return ``None`` if it can.
+
+    Two cases: the package is not installed, or its wheel is installed but one of the
+    system libraries GDAL links against is missing. The second happens on slim images
+    such as ``python:3.13-slim``, which lack ``libexpat.so.1``.
+    """
+    try:
+        import rasterio  # noqa: F401
+    except ModuleNotFoundError as exc:
+        if exc.name not in (None, "rasterio"):
+            # rasterio is there but one of its Python dependencies is not.
+            return f'rasterio cannot be imported ({exc}): pip install "marsad[load]"'
+        return 'rasterio is missing: pip install "marsad[load]"'
+    except ImportError as exc:
+        return (
+            f"rasterio is installed but cannot be loaded: {exc}\n"
+            "A system library needed by its GDAL build is probably missing. On Debian or "
+            "Ubuntu (including python:*-slim images), install libexpat1:\n"
+            "    sudo apt-get install libexpat1"
+        )
+    return None
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="marsad-load-bathymetry",
@@ -221,10 +245,9 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: Sequence[str] | None = None, *, transport: httpx.BaseTransport | None = None) -> int:
     args = build_parser().parse_args(argv)
     bbox = BBox(*args.bbox)
-    try:
-        import rasterio  # noqa: F401
-    except ImportError:
-        print('rasterio is missing: pip install "marsad[load]"', file=sys.stderr)
+    problem = rasterio_problem()
+    if problem is not None:
+        print(problem, file=sys.stderr)
         return 2
 
     path = args.file

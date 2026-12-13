@@ -42,7 +42,7 @@ def conn(db_conn) -> Iterator[object]:
 @pytest.fixture
 def make_geotiff(tmp_path):
     """Return a function that writes a small north-up EPSG:4326 GeoTIFF and its path."""
-    rasterio = pytest.importorskip("rasterio")
+    rasterio = pytest.importorskip("rasterio", exc_type=ImportError)
     from rasterio.transform import from_origin
 
     def _make(values, *, west, north, res, nodata=-32768, name="grid.tif"):
