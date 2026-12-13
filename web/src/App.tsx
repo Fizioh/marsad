@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 import maplibregl, { type GeoJSONSource, type LngLatBoundsLike } from "maplibre-gl";
 import { useEffect, useRef, useState } from "react";
 
@@ -23,17 +22,6 @@ const FAMILIES = [
 /** Days of passes listed from the chosen day. */
 const PASS_DAYS = 3;
 const LOADING = "Loading…";
-=======
-import maplibregl, { type GeoJSONSource } from "maplibre-gl";
-import { useEffect, useRef, useState } from "react";
-
-import { describeDepth, describeZone, fetchTracks, lookupPoint, utcToday } from "./api";
-import { DEMO_BBOX } from "./config";
-import { SENSOR_COLORS, mapStyle } from "./style";
-
-const SATELLITES = ["sentinel-1", "sentinel-2"];
-const LOADING_TRACKS = "Loading ground tracks…";
->>>>>>> origin/main
 
 interface Lookup {
   lon: number;
@@ -65,14 +53,10 @@ export default function App() {
   const [loaded, setLoaded] = useState(false);
   const [lookup, setLookup] = useState<Lookup | null>(null);
   const [day, setDay] = useState(utcToday());
-<<<<<<< HEAD
   const [satellites, setSatellites] = useState(FAMILIES.map((f) => f.id));
   const [status, setStatus] = useState(LOADING);
   const [passes, setPasses] = useState<Pass[]>([]);
   const [selected, setSelected] = useState<number | null>(null);
-=======
-  const [trackStatus, setTrackStatus] = useState(LOADING_TRACKS);
->>>>>>> origin/main
 
   useEffect(() => {
     if (!container.current) return;
@@ -104,7 +88,6 @@ export default function App() {
     };
   }, []);
 
-<<<<<<< HEAD
   // Tracks and passes of the chosen day and satellites.
   useEffect(() => {
     if (!loaded) return;
@@ -128,24 +111,10 @@ export default function App() {
       })
       .catch((error: unknown) => {
         if (!cancelled) setStatus(message(error));
-=======
-  useEffect(() => {
-    if (!loaded) return;
-    let cancelled = false;
-    fetchTracks(day, SATELLITES)
-      .then((tracks) => {
-        if (cancelled) return;
-        map.current?.getSource<GeoJSONSource>("tracks")?.setData(tracks);
-        setTrackStatus(`${tracks.features.length} satellites, 24 h from ${day} 00:00 UTC`);
-      })
-      .catch((error: unknown) => {
-        if (!cancelled) setTrackStatus(error instanceof Error ? error.message : String(error));
->>>>>>> origin/main
       });
     return () => {
       cancelled = true;
     };
-<<<<<<< HEAD
   }, [day, satellites, loaded]);
 
   // Highlight the selected pass and zoom to its swath.
@@ -169,9 +138,6 @@ export default function App() {
       current.includes(id) ? current.filter((s) => s !== id) : [...current, id],
     );
   };
-=======
-  }, [day, loaded]);
->>>>>>> origin/main
 
   return (
     <div className="app">
@@ -193,28 +159,19 @@ export default function App() {
           <p className="hint">Click the sea for its depth and maritime zone.</p>
         )}
         <label className="day">
-<<<<<<< HEAD
           From{" "}
-=======
-          Ground tracks for{" "}
->>>>>>> origin/main
           <input
             type="date"
             value={day}
             required
             onChange={(event) => {
               if (!event.target.value) return;
-<<<<<<< HEAD
               reset();
-=======
-              setTrackStatus(LOADING_TRACKS);
->>>>>>> origin/main
               setDay(event.target.value);
             }}
           />{" "}
           (UTC)
         </label>
-<<<<<<< HEAD
         <fieldset className="legend">
           <legend>Satellites</legend>
           {FAMILIES.map((family) => (
@@ -234,19 +191,6 @@ export default function App() {
         {satellites.length > 0 && status !== LOADING && (
           <PassList passes={passes} selected={selected} onSelect={setSelected} />
         )}
-=======
-        <ul className="legend">
-          <li>
-            <span style={{ background: SENSOR_COLORS.s1 }} /> Sentinel-1 (radar)
-          </li>
-          <li>
-            <span style={{ background: SENSOR_COLORS.s2 }} /> Sentinel-2 (optical)
-          </li>
-        </ul>
-        <p className="hint" aria-live="polite">
-          {trackStatus}
-        </p>
->>>>>>> origin/main
         <p className="warning">Not for navigation. Boundaries have no legal value.</p>
       </aside>
       <div ref={container} className="map" role="region" aria-label="Map" />
