@@ -68,3 +68,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   clean container recorded in `docs/install-check.md`.
 - The database health check connects over TCP, so it no longer reports the database as
   ready while the initialisation scripts are still running.
+
+### Fixed
+
+- `depth_at` treats the outer east and south edges of a grid as inside it instead of
+  returning `out_of_coverage`, and resolves points on pixel edges with a fixed rule (the
+  pixel to the east or south, with a small tolerance for floating point edges) (#11).

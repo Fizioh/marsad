@@ -68,18 +68,48 @@ class DepthResult(BaseModel):
     )
 
 
+#: Distance to a pixel edge, in pixels, under which a point counts as on the edge. It
+#: absorbs floating point error, e.g. on GEBCO's 1/240-degree edges, which are not exact
+#: in binary: about 0.5 mm for a 15 arc-second pixel.
+EDGE_TOLERANCE_PX = 1e-6
+
+# Which pixel holds a point is computed here rather than by ST_Value(rast, point), so that
+# the rule is explicit (see depth_at) and the outer east and south edges are inside. The
+# grids are north-up with no rotation, as written by marsad-load-bathymetry.
 DEPTH_QUERY = """
-WITH point AS (SELECT ST_SetSRID(ST_MakePoint(%(lon)s, %(lat)s), 4326) AS geom)
+WITH candidates AS (
+    SELECT b.rid, b.source, b.rast,
+           abs(ST_ScaleX(b.rast)) AS resolution_deg,
+           ST_Width(b.rast) AS width,
+           ST_Height(b.rast) AS height,
+           (%(lon)s - ST_UpperLeftX(b.rast)) / ST_ScaleX(b.rast) AS px,
+           (%(lat)s - ST_UpperLeftY(b.rast)) / ST_ScaleY(b.rast) AS py
+    FROM marsad.bathymetry AS b
+    -- Coarse prefilter on the tile extents (indexed); the pixel test below decides.
+    WHERE ST_DWithin(
+        ST_ConvexHull(b.rast), ST_SetSRID(ST_MakePoint(%(lon)s, %(lat)s), 4326), 1e-6
+    )
+), snapped AS (
+    SELECT rid, source, rast, resolution_deg, width, height,
+           CASE WHEN abs(px - round(px)) < %(tol)s THEN round(px) ELSE px END AS px,
+           CASE WHEN abs(py - round(py)) < %(tol)s THEN round(py) ELSE py END AS py
+    FROM candidates
+), cells AS (
+    SELECT rid, source, rast, resolution_deg, width, height,
+           floor(px)::integer + 1 AS col,
+           floor(py)::integer + 1 AS row
+    FROM snapped
+    WHERE px >= 0 AND px <= width AND py >= 0 AND py <= height
+)
 SELECT source, value, resolution_deg
 FROM (
-    SELECT b.source,
-           ST_Value(b.rast, 1, point.geom, true) AS value,
-           abs(ST_ScaleX(b.rast)) AS resolution_deg
-    FROM marsad.bathymetry AS b, point
-    WHERE ST_Intersects(ST_ConvexHull(b.rast), point.geom)
-) AS candidates
+    SELECT rid, source, resolution_deg,
+           ST_Value(rast, 1, least(col, width), least(row, height), true) AS value,
+           (col > width OR row > height) AS on_outer_edge
+    FROM cells
+) AS pixels
 WHERE value IS NOT NULL
-ORDER BY resolution_deg, source
+ORDER BY resolution_deg, source, on_outer_edge, rid
 LIMIT 1
 """
 
@@ -91,6 +121,15 @@ def _table_exists(conn: psycopg.Connection, table: str) -> bool:
 def depth_at(lon: float, lat: float, *, conn: psycopg.Connection | None = None) -> DepthResult:
     """Return the depth at a WGS84 point, from the finest loaded grid that covers it.
 
+    Each pixel holds the points from its west edge included to its east edge excluded,
+    and from its north edge included to its south edge excluded: a point on the edge
+    between two pixels takes the value of the pixel to its east, or to its south. The
+    outer east and south edges of a grid are inside it and use its last column or row,
+    so a grid covers its whole extent. A point within ``EDGE_TOLERANCE_PX`` pixels of an
+    edge counts as on it. Where tiles of one grid meet, the tile the point falls
+    in by this rule wins over the neighbour whose outer edge it is on. When grids
+    overlap, the finest one with a value wins, then the first source by name.
+
     Raises ``pydantic.ValidationError`` (a ``ValueError``) for invalid coordinates and
     :class:`~marsad.models.DataNotLoadedError` if ``marsad.bathymetry`` does not exist.
     """
@@ -101,7 +140,8 @@ def depth_at(lon: float, lat: float, *, conn: psycopg.Connection | None = None) 
 
     if not _table_exists(conn, TABLE):
         raise DataNotLoadedError(f"{TABLE} does not exist: run marsad-load-bathymetry")
-    row = conn.execute(DEPTH_QUERY, {"lon": point.longitude, "lat": point.latitude}).fetchone()
+    params = {"lon": point.longitude, "lat": point.latitude, "tol": EDGE_TOLERANCE_PX}
+    row = conn.execute(DEPTH_QUERY, params).fetchone()
     base = {"longitude": point.longitude, "latitude": point.latitude}
     if row is None:
         return DepthResult(**base, status="out_of_coverage")
