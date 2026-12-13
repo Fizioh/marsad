@@ -36,8 +36,14 @@ if TYPE_CHECKING:  # numpy comes with rasterio, from the [load] extra
     import numpy as np
 
 GEBCO_SOURCE = "GEBCO_2026"
-#: Global GEBCO_2026 grid, GeoTIFF tiles of 90 x 90 degrees in one zip archive.
-GEBCO_URL = "https://www.bodc.ac.uk/data/open_download/gebco/gebco_2026/geotiff/"
+#: Global GEBCO_2026 grid (ice surface elevation), GeoTIFF tiles of 90 x 90 degrees in
+#: one zip archive of about 4 GB, as linked from
+#: https://www.gebco.net/data-products/gridded-bathymetry-data (hosted by CEDA since the
+#: 2026 release; the former bodc.ac.uk open_download address answers 404).
+GEBCO_URL = (
+    "https://dap.ceda.ac.uk/bodc/gebco/global/gebco_2026/ice_surface_elevation/"
+    "geotiff/gebco_2026_geotiff.zip?download=1"
+)
 GEBCO_FILENAME = "gebco_2026_geotiff.zip"
 DEFAULT_NODATA = -32768.0
 DEFAULT_TILE_SIZE = 256

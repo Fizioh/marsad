@@ -245,6 +245,13 @@ is rolled back, so they never change the data you have loaded. Without a databas
 skipped; set `MARSAD_REQUIRE_DB=1` to make them fail instead, as CI does. No test needs
 network access to the data providers.
 
+A separate workflow, **Live data check** (`.github/workflows/live-data.yml`), calls the real
+services: it fetches the CelesTrak elements and SATCAT status of every supported satellite,
+loads the Marine Regions zones and the GEBCO grid into a fresh PostGIS, checks the depths
+against the control points, runs a few lookups and predicts the passes of the next three
+days. It runs by hand (Actions tab, "Run workflow"), every Monday, and on pull requests that
+change the download code; its results are in the run summary.
+
 ### Loading the data
 
 The loaders download open datasets into `data/raw/` (never committed), clip them to the
