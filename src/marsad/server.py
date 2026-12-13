@@ -134,7 +134,8 @@ def create_server(*, tle_source: TLESource | None = None) -> MCPServer:
         Each pass gives the satellite, sensor, UTC start and end of the swath over the
         area, orbit direction and the satellite's maximum elevation seen from the area's
         centre. Sentinel-2 night-time (ascending) passes are left out, since the optical
-        sensor does not acquire then.
+        sensor does not acquire then. A pass in progress at the start or end of the
+        search is included with its real start and end and 'overlaps_window_edge' true.
         """
 
         def run() -> list[Pass]:

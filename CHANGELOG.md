@@ -43,3 +43,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `zone_geometry(name)`: polygon of a loaded maritime zone by name, so `next_passes`
   accepts zone names.
 - End-to-end test that runs the MCP server over stdio.
+
+### Fixed
+
+- `next_passes` returns a pass already in progress at the start of the search, or still
+  in progress at its end, with its real start and end instead of cutting it at the window
+  edge, and flags it with the new `Pass.overlaps_window_edge` field (#10).

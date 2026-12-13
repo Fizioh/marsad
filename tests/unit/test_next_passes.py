@@ -28,7 +28,10 @@ def test_demo_area_has_passes_of_every_active_satellite(demo_passes):
     s1 = [p for p in demo_passes if p.sensor == "s1-iw"]
     assert 12 <= len(s1) <= 25
     for p in demo_passes:
-        assert T0 <= p.start <= p.end <= T0 + timedelta(days=10)
+        assert p.start <= p.end
+        assert p.end >= T0 and p.start <= T0 + timedelta(days=10)
+        within = p.start >= T0 and p.end <= T0 + timedelta(days=10)
+        assert p.overlaps_window_edge is not within
         assert 10 < p.duration_s < 180
         assert 0 < p.max_elevation_deg <= 90
 
@@ -175,3 +178,25 @@ def test_pass_serialises_to_json(demo_passes):
     data = demo_passes[0].model_dump(mode="json")
     assert data["start"].endswith("Z") or data["start"].endswith("+00:00")
     assert set(data) >= {"satellite", "start", "end", "max_elevation_deg"}
+
+
+def test_pass_in_progress_at_the_start_comes_first_with_its_real_times(demo_passes, tle_source):
+    reference = next(p for p in demo_passes if p.satellite == "SENTINEL-1C")
+    mid = reference.start + (reference.end - reference.start) / 2
+    passes = next_passes(DEMO_ZONE, "S1C", 1, mid, tle_source=tle_source)
+    first = passes[0]
+    assert first.overlaps_window_edge
+    assert abs((first.start - reference.start).total_seconds()) <= 1.0
+    assert abs((first.end - reference.end).total_seconds()) <= 1.0
+    assert [p.start for p in passes] == sorted(p.start for p in passes)
+    assert not any(p.overlaps_window_edge for p in passes[1:-1])
+
+
+def test_pass_in_progress_at_the_end_comes_last_with_its_real_times(demo_passes, tle_source):
+    reference = next(p for p in demo_passes if p.satellite == "SENTINEL-1C")
+    mid = reference.start + (reference.end - reference.start) / 2
+    passes = next_passes(DEMO_ZONE, "S1C", 1, mid - timedelta(days=1), tle_source=tle_source)
+    last = passes[-1]
+    assert last.overlaps_window_edge
+    assert abs((last.end - reference.end).total_seconds()) <= 1.0
+    assert last.model_dump(mode="json")["overlaps_window_edge"] is True
