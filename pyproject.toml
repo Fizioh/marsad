@@ -19,6 +19,7 @@ classifiers = [
 ]
 dependencies = [
     "httpx>=0.27",
+    "mcp>=2.3,<3",
     "numpy>=1.26",
     "psycopg[binary]>=3.2",
     "pydantic>=2.7",
@@ -39,6 +40,7 @@ dev = [
 ]
 
 [project.scripts]
+marsad-mcp = "marsad.server:main"
 marsad-load-bathymetry = "marsad.loaders.bathymetry:main"
 marsad-load-zones = "marsad.loaders.zones:main"
 
