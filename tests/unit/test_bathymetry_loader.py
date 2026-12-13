@@ -95,7 +95,7 @@ def test_iter_tiles_covers_every_pixel_once() -> None:
 
 
 def test_default_filename() -> None:
-    assert loader.default_filename(loader.GEBCO_URL, "GEBCO_2024") == "gebco_2024_geotiff.zip"
+    assert loader.default_filename(loader.GEBCO_URL, "GEBCO_2026") == "gebco_2026_geotiff.zip"
     assert loader.default_filename("https://x.test/a/b.tif", "S") == "b.tif"
     assert loader.default_filename("https://x.test/", "S") == "s_download"
 
@@ -135,7 +135,7 @@ def test_main_downloads_reads_and_loads(monkeypatch, make_geotiff, tmp_path) -> 
     assert code == 0
     assert requested == [loader.GEBCO_URL]
     assert (tmp_path / "cache" / loader.GEBCO_FILENAME).is_file()
-    assert loaded == {"shape": (4, 6), "source": "GEBCO_2024", "tile_size": 256}
+    assert loaded == {"shape": (4, 6), "source": "GEBCO_2026", "tile_size": 256}
 
 
 def test_main_explains_how_to_install_rasterio(monkeypatch, capsys) -> None:

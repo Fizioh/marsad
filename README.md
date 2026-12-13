@@ -122,7 +122,7 @@ run again to refresh the data.
 ```bash
 pip install -e ".[load]"     # rasterio, needed by the bathymetry loader (included in [dev])
 
-# GEBCO_2024 grid (15 arc-second) into marsad.bathymetry, as PostGIS raster tiles.
+# GEBCO_2026 grid (15 arc-second) into marsad.bathymetry, as PostGIS raster tiles.
 # The default download is the global GeoTIFF archive (several GB). To start faster, export
 # the demonstration area from https://download.gebco.net and pass the file instead.
 marsad-load-bathymetry
@@ -142,7 +142,7 @@ Once loaded, the lookups can be called from Python (they return Pydantic models)
 from marsad.bathymetry import depth_at
 
 depth_at(56.5, 25.0)
-# DepthResult(status='sea', depth_m=..., elevation_m=..., source='GEBCO_2024',
+# DepthResult(status='sea', depth_m=..., elevation_m=..., source='GEBCO_2026',
 #             resolution_arcsec=15.0, ...)
 ```
 

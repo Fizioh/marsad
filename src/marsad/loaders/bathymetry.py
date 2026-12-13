@@ -35,10 +35,10 @@ from marsad.loaders._http import download, make_client
 if TYPE_CHECKING:  # numpy comes with rasterio, from the [load] extra
     import numpy as np
 
-GEBCO_SOURCE = "GEBCO_2024"
-#: Global GEBCO_2024 grid, GeoTIFF tiles of 90 x 90 degrees in one zip archive.
-GEBCO_URL = "https://www.bodc.ac.uk/data/open_download/gebco/gebco_2024/geotiff/"
-GEBCO_FILENAME = "gebco_2024_geotiff.zip"
+GEBCO_SOURCE = "GEBCO_2026"
+#: Global GEBCO_2026 grid, GeoTIFF tiles of 90 x 90 degrees in one zip archive.
+GEBCO_URL = "https://www.bodc.ac.uk/data/open_download/gebco/gebco_2026/geotiff/"
+GEBCO_FILENAME = "gebco_2026_geotiff.zip"
 DEFAULT_NODATA = -32768.0
 DEFAULT_TILE_SIZE = 256
 

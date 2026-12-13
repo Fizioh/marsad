@@ -46,7 +46,7 @@ def test_load_bathymetry_command_then_depth_at(use_test_connection, make_geotiff
     tif = make_geotiff(values, west=10, north=12, res=1 / 240)
     archive = tmp_path / "remote.zip"
     with zipfile.ZipFile(archive, "w") as zf:
-        zf.write(tif, "gebco_2024_n90.0_s0.0_w0.0_e90.0.tif")
+        zf.write(tif, "gebco_2026_n90.0_s0.0_w0.0_e90.0.tif")
     payload = archive.read_bytes()
     transport = httpx.MockTransport(lambda request: httpx.Response(200, content=payload))
 
@@ -57,7 +57,7 @@ def test_load_bathymetry_command_then_depth_at(use_test_connection, make_geotiff
     assert code == 0
 
     sea = depth_at(10.001, 11.999, conn=use_test_connection)
-    assert (sea.status, sea.depth_m, sea.source) == ("sea", 40.0, "GEBCO_2024")
+    assert (sea.status, sea.depth_m, sea.source) == ("sea", 40.0, "GEBCO_2026")
     assert sea.resolution_arcsec == pytest.approx(15.0)
     land = depth_at(10.0302, 11.999, conn=use_test_connection)
     assert (land.status, land.elevation_m) == ("land", 12.0)

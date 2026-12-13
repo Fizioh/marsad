@@ -62,7 +62,7 @@ class DepthResult(BaseModel):
     elevation_m: float | None = Field(
         default=None, description="grid value in metres, positive up (as in the source)"
     )
-    source: str | None = Field(default=None, description="name of the grid, e.g. GEBCO_2024")
+    source: str | None = Field(default=None, description="name of the grid, e.g. GEBCO_2026")
     resolution_arcsec: float | None = Field(
         default=None, description="pixel size of the grid, in arc-seconds"
     )
