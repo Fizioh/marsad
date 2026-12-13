@@ -140,3 +140,47 @@ def maritime_zone_at(
     if conn.execute(EEZ_COVERAGE_QUERY, params).fetchone()[0]:
         return ZoneResult(**base, zone_type="high_seas", name="High seas")
     return ZoneResult(**base, zone_type="out_of_coverage")
+
+
+class UnknownZoneError(LookupError):
+    """No loaded maritime zone has the requested name."""
+
+
+ZONE_BY_NAME_QUERY = """
+SELECT ST_AsGeoJSON(ST_Multi(ST_Union(geom)))::json
+FROM marsad.maritime_zones
+WHERE lower(name) = lower(%(name)s)
+HAVING count(*) > 0
+"""
+
+ZONE_NAMES_QUERY = """
+SELECT DISTINCT name FROM marsad.maritime_zones
+WHERE name ILIKE %(pattern)s
+ORDER BY name
+LIMIT %(limit)s
+"""
+
+
+def zone_geometry(name: str, *, conn: psycopg.Connection | None = None) -> dict:
+    """Return the GeoJSON geometry of the loaded maritime zone called ``name``.
+
+    The match ignores case. Zones loaded in several pieces are merged into one
+    MultiPolygon. Raises :class:`UnknownZoneError` when no zone has that name, with
+    close names in the message, and :class:`~marsad.models.DataNotLoadedError` if
+    the zone tables do not exist.
+    """
+    if conn is None:
+        with db.connect(autocommit=True) as own:
+            return zone_geometry(name, conn=own)
+
+    if not conn.execute("SELECT to_regclass(%s) IS NOT NULL", (TABLES[0],)).fetchone()[0]:
+        raise DataNotLoadedError(f"{TABLES[0]} does not exist: run marsad-load-zones")
+    row = conn.execute(ZONE_BY_NAME_QUERY, {"name": name}).fetchone()
+    if row is not None:
+        return row[0]
+
+    words = [word for word in name.split() if len(word) > 2] or [name]
+    pattern = "%" + "%".join(words) + "%"
+    close = [r[0] for r in conn.execute(ZONE_NAMES_QUERY, {"pattern": pattern, "limit": 5})]
+    hint = f"; did you mean: {', '.join(close)}?" if close else ""
+    raise UnknownZoneError(f"no loaded maritime zone is named {name!r}{hint}")
