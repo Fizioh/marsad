@@ -9,6 +9,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Map tests: React component tests with a fake map (Testing Library, jsdom) and a
+  Playwright end-to-end test of the built map in Chromium, both run by the `web` CI job.
 - Map: list of passes over the demonstration area for 3 days from the chosen day, swaths
   drawn on the map, the selected pass highlighted and zoomed to, satellite filter.
 - Ground tracks: `marsad.passes.ground_tracks`, `GET /v1/tracks` (GeoJSON, split at the

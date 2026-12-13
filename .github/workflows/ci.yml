@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   web:
-    # The map in web/: lint, type check, unit tests and production build.
+    # The map in web/: lint, type check, unit and component tests, build, end-to-end test.
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -36,6 +36,10 @@ jobs:
         run: npm test
       - name: Build
         run: npm run build
+      - name: Install Chromium for the end-to-end test
+        run: npx playwright install --with-deps chromium
+      - name: End-to-end test (built map in Chromium, API answered by the test)
+        run: npm run test:e2e
 
   lint-and-test:
     runs-on: ubuntu-latest

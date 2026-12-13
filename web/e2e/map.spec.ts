@@ -1,0 +1,91 @@
+import { expect, test } from "@playwright/test";
+
+// 1x1 transparent PNG, served for every map tile.
+const PNG = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
+  "base64",
+);
+
+const footprint = {
+  type: "Polygon",
+  coordinates: [
+    [
+      [55, 23],
+      [57, 23],
+      [57, 25],
+      [55, 25],
+      [55, 23],
+    ],
+  ],
+};
+
+const passes = [
+  {
+    satellite: "SENTINEL-1C",
+    norad_id: 62261,
+    sensor: "s1-iw",
+    start: "2026-12-14T01:58:00Z",
+    end: "2026-12-14T01:59:00Z",
+    max_elevation_deg: 63,
+    orbit_direction: "ascending",
+    footprint,
+    overlaps_window_edge: false,
+  },
+  {
+    satellite: "SENTINEL-2B",
+    norad_id: 42063,
+    sensor: "s2-msi",
+    start: "2026-12-14T06:52:00Z",
+    end: "2026-12-14T06:53:00Z",
+    max_elevation_deg: 80,
+    orbit_direction: "descending",
+    footprint,
+    overlaps_window_edge: false,
+  },
+];
+
+const tracks = {
+  type: "FeatureCollection",
+  features: [
+    {
+      type: "Feature",
+      geometry: { type: "LineString", coordinates: [[50, 10], [60, 40]] },
+      properties: { satellite: "SENTINEL-2B", norad_id: 42063, sensor: "s2-msi" },
+    },
+  ],
+};
+
+test.beforeEach(async ({ page }) => {
+  await page.route(/wms\.gebco\.net|geo\.vliz\.be/, (route) =>
+    route.fulfill({ contentType: "image/png", body: PNG }),
+  );
+  await page.route(/\/v1\/tracks/, (route) => route.fulfill({ json: tracks }));
+  await page.route(/\/v1\/passes/, (route) => route.fulfill({ json: passes }));
+  await page.route(/\/v1\/depth/, (route) =>
+    route.fulfill({ json: { status: "sea", depth_m: 88, elevation_m: null, source: "GEBCO" } }),
+  );
+  await page.route(/\/v1\/zone/, (route) =>
+    route.fulfill({ json: { zone_type: "eez", name: "Omani EEZ", sovereign: "Oman" } }),
+  );
+});
+
+test("the map loads with its passes, and a pass can be chosen", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Marsad" })).toBeVisible();
+  await expect(page.locator(".maplibregl-canvas")).toBeVisible();
+  await expect(page.getByText("2 passes in 3 days from")).toBeVisible();
+  await expect(page.getByText(/GEBCO Compilation Group/)).toBeVisible();
+
+  const pass = page.getByRole("button", { name: /SENTINEL-2B/ });
+  await pass.click();
+  await expect(pass).toHaveAttribute("aria-pressed", "true");
+
+  await page.locator(".maplibregl-canvas").click({ position: { x: 600, y: 400 } });
+  await expect(page.getByText("Depth 88 m")).toBeVisible();
+  await expect(page.getByText("Omani EEZ")).toBeVisible();
+
+  expect(errors).toEqual([]);
+});

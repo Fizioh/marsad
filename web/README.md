@@ -34,9 +34,12 @@ npm run dev                  # http://127.0.0.1:5173
 ```bash
 npm run lint        # ESLint (typescript-eslint, React hooks rules)
 npm run typecheck   # TypeScript, strict
-npm test            # Vitest: map style and API client, no network
+npm test            # Vitest: map style, API client and components (fake map), no network
+npm run test:e2e    # Playwright: the built map in Chromium, API answered by the test
 npm run build       # production build in dist/
 ```
 
 The map style lives in `src/style.ts` and the API client in `src/api.ts`, so both are
-tested without a browser.
+tested without a browser. Component tests replace MapLibre with a fake map (jsdom has no
+WebGL). The end-to-end test installs Chromium once with `npx playwright install chromium`;
+to use a Chromium already on the machine, set `PLAYWRIGHT_CHROMIUM_PATH`.
