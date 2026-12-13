@@ -34,6 +34,7 @@ def test_openapi_lists_the_endpoints(client):
         "/v1/passes",
         "/v1/images",
         "/v1/tracks",
+        "/v1/acquisitions",
     }
     assert set(paths["/v1/passes"]) == {"post"}
 
@@ -198,3 +199,44 @@ def test_passes_can_include_footprints(client):
     assert response.status_code == 200
     passes = response.json()
     assert passes and all(p["footprint"]["type"] in {"Polygon", "MultiPolygon"} for p in passes)
+
+
+def test_acquisitions_pair_past_passes_with_images(tle_source):
+    from datetime import timedelta
+
+    seen = []
+
+    def search(bbox, start, end, collections, *, limit, max_cloud_cover):
+        seen.append(collections)
+        return []
+
+    client = TestClient(create_app(tle_source=tle_source, image_source=search))
+    start = T0 - timedelta(days=40)
+    response = client.post(
+        "/v1/acquisitions",
+        json={
+            "zone": DEMO_ZONE,
+            "start": start.isoformat(),
+            "end": (start + timedelta(days=10)).isoformat(),
+            "satellites": ["S2B"],
+        },
+    )
+    assert response.status_code == 200, response.text
+    results = response.json()
+    assert results
+    assert {r["status"] for r in results} == {"no_image"}
+    assert results[0]["pass"]["satellite"] == "SENTINEL-2B"
+    assert seen == [["sentinel-2"]]
+
+
+def test_acquisitions_refuse_future_periods(client):
+    response = client.post(
+        "/v1/acquisitions",
+        json={
+            "zone": DEMO_ZONE,
+            "start": "2100-01-01T00:00:00Z",
+            "end": "2100-01-02T00:00:00Z",
+        },
+    )
+    assert response.status_code == 422
+    assert "past" in response.json()["detail"]

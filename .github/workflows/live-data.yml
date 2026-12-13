@@ -15,6 +15,7 @@ on:
       - src/marsad/orbits/satcat.py
       - db/**
       - src/marsad/images/**
+      - src/marsad/acquisitions.py
       - web/src/config.ts
       - web/src/style.ts
   schedule:
@@ -122,6 +123,44 @@ jobs:
               print(f"- {i.acquired:%Y-%m-%d %H:%M} {i.satellite} {i.orbit_direction} "
                     f"orbit {i.relative_orbit} cloud {i.cloud_cover} `{i.id}`")
           assert images, "no image found: the catalogue query is probably wrong"
+          PY
+      - name: Passes of the last 14 days paired with the published images
+        env:
+          MARSAD_DATA_DIR: ${{ runner.temp }}/marsad-data
+        run: |
+          python - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import time
+          from collections import Counter
+          from datetime import UTC, datetime, timedelta
+          from shapely.geometry import box, mapping
+          from marsad.acquisitions import check_passes
+          from marsad.config import DEMO_BBOX
+
+          end = datetime.now(UTC)
+          t0 = time.perf_counter()
+          results = check_passes(mapping(box(*DEMO_BBOX)), end - timedelta(days=14), end)
+          print(f"### Predicted passes and published images ({time.perf_counter() - t0:.1f} s)\n")
+          for (sat, status), n in sorted(Counter((r.passage.satellite, r.status) for r in results).items()):
+              print(f"- {sat}: {status} x{n}")
+          print()
+          print("| Pass start (UTC) | Satellite | Direction | Status | Images |")
+          print("| --- | --- | --- | --- | ---: |")
+          for r in results:
+              p = r.passage
+              print(f"| {p.start:%Y-%m-%d %H:%M:%S} | {p.satellite} | {p.orbit_direction} | {r.status} | {len(r.image_ids)} |")
+          # Nearest image of the same satellite for unmatched passes, to tune the matching.
+          from marsad.images import search_images
+          images = search_images(tuple(DEMO_BBOX), end - timedelta(days=15), end, limit=1000)
+          print("\n| Unmatched pass (UTC) | Satellite | Nearest image of that satellite (min) |")
+          print("| --- | --- | ---: |")
+          for r in results:
+              if r.status == "no_image":
+                  p = r.passage
+                  deltas = [(i.acquired - p.start).total_seconds() / 60 for i in images if i.satellite == p.satellite]
+                  nearest = min(deltas, key=abs, default=None)
+                  print(f"| {p.start:%Y-%m-%d %H:%M} | {p.satellite} | {nearest if nearest is None else round(nearest, 1)} |")
+          assert results, "no pass predicted over the demonstration area in 14 days"
+          assert any(r.status == "image_found" for r in results), "no pass matched an image"
           PY
 
   load-and-query:

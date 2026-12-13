@@ -117,6 +117,7 @@ def images_over(
     include_footprint: bool = False,
     *,
     image_source: ImageSource | None = None,
+    search_limit: int = MAX_IMAGES,
 ) -> list[Image]:
     """Images acquired over a checked zone, newest first.
 
@@ -141,7 +142,7 @@ def images_over(
         begin,
         stop,
         collections,
-        limit=MAX_IMAGES,
+        limit=search_limit,
         max_cloud_cover=max_cloud_cover,
     )
     prepared = shapely.prepared.prep(shape_)

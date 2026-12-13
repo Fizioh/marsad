@@ -25,6 +25,7 @@ from fastapi.responses import JSONResponse
 from pydantic import AwareDatetime, BaseModel, Field
 
 from marsad import __version__, db
+from marsad.acquisitions import MAX_CHECK_DAYS, PassAcquisition, check_passes
 from marsad.bathymetry import DepthResult, depth_at
 from marsad.images import CatalogueError, Image
 from marsad.models import DataNotLoadedError
@@ -89,6 +90,17 @@ class ImageQuery(BaseModel):
     max_cloud_cover: float | None = Field(default=None, ge=0, le=100)
     limit: int = Field(default=50, ge=1, le=MAX_IMAGES)
     include_footprint: bool = False
+
+
+class AcquisitionQuery(BaseModel):
+    """Body of ``POST /v1/acquisitions``."""
+
+    zone: Zone
+    start: AwareDatetime
+    end: AwareDatetime = Field(description=f"At most {MAX_CHECK_DAYS} days after start.")
+    satellites: list[str] = Field(
+        default=["sentinel-1", "sentinel-2"], min_length=1, max_length=MAX_SATELLITES
+    )
 
 
 class Health(BaseModel):
@@ -204,6 +216,23 @@ def create_app(
         """
         return ground_tracks(
             satellites, start, hours, tle_source=tle_source, status_source=status_source
+        )
+
+    @app.post("/v1/acquisitions", tags=["satellites"])
+    def acquisitions(query: AcquisitionQuery) -> list[PassAcquisition]:
+        """Past passes over a sea area, each with the catalogue images taken during it.
+
+        ``status`` is ``image_found``, ``no_image``, or ``not_yet_published`` for passes
+        of the last 48 hours.
+        """
+        return check_passes(
+            query.zone,
+            query.start,
+            query.end,
+            query.satellites,
+            tle_source=tle_source,
+            status_source=status_source,
+            image_source=image_source,
         )
 
     @app.post("/v1/images", tags=["satellites"])

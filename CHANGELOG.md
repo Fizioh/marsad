@@ -9,6 +9,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- `marsad.acquisitions` and `POST /v1/acquisitions`: past passes paired with the catalogue
+  images of the same satellite taken during them, with passes without image flagged.
 - Map: footprints of the catalogue images of the 7 days up to the chosen day, filtered by
   satellite, with a list that shows the chosen image's id and catalogue link.
 - Map tests: React component tests with a fake map (Testing Library, jsdom) and a
