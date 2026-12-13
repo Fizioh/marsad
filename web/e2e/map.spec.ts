@@ -96,9 +96,16 @@ test("the map loads with its passes, and a pass can be chosen", async ({ page })
   await expect(page.getByText("2 passes in 3 days from")).toBeVisible();
   await expect(page.getByText(/GEBCO Compilation Group/)).toBeVisible();
 
-  const pass = page.getByRole("button", { name: /SENTINEL-2B/ });
+  const list = page.getByRole("list", { name: "Passes over the demonstration area" });
+  const pass = list.getByRole("button", { name: /SENTINEL-2B/ });
   await pass.click();
   await expect(pass).toHaveAttribute("aria-pressed", "true");
+
+  const timeline = page.getByRole("region", { name: "Timeline" });
+  await timeline.getByRole("button", { name: /SENTINEL-2B/ }).click();
+  await expect(timeline.getByText(/pass(es)? within 2 h/)).toBeVisible();
+  await timeline.getByRole("button", { name: "Show all" }).click();
+  await expect(timeline.getByText("All passes")).toBeVisible();
 
   await page.getByLabel("Catalogue images").check();
   await page.getByRole("button", { name: /SENTINEL-1C/ }).click();
