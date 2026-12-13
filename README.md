@@ -1,5 +1,8 @@
 # Marsad
 
+[![CI](https://github.com/Fizioh/marsad/actions/workflows/ci.yml/badge.svg)](https://github.com/Fizioh/marsad/actions/workflows/ci.yml)
+[![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
+
 **Which satellite sees which sea area, and when.**
 
 Marsad is an open source [MCP](https://modelcontextprotocol.io) server that answers three
@@ -66,6 +69,32 @@ Work is split into blocks. Each block ends with a review before the next one sta
 
 Downloaded data is never committed to this repository. Each source's licence and required
 attribution will be listed in `DATA_LICENSES.md`.
+
+## Development setup
+
+Requirements: Python 3.11 or later, Docker with Docker Compose, Git.
+
+```bash
+git clone https://github.com/Fizioh/marsad.git
+cd marsad
+
+# Python environment
+python -m venv .venv
+source .venv/bin/activate
+pip install -e ".[dev]"
+pre-commit install
+
+# Local database (PostgreSQL 17 + PostGIS 3.5, raster included)
+cp .env.example .env        # then change the password
+docker compose up -d --wait
+
+# Checks
+ruff check .
+ruff format --check .
+pytest                      # database tests are skipped if PostGIS is not running
+```
+
+Stop the database with `docker compose down` (add `-v` to delete its data).
 
 ## Contributing
 

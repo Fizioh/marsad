@@ -65,6 +65,20 @@ docs: describe the demonstration area
 build(db): add postgis to docker compose
 ```
 
+## Running the checks locally
+
+Set up the environment as described in the README, then:
+
+```bash
+pre-commit install           # once: runs ruff and the commit message check
+docker compose up -d --wait  # for the database tests
+ruff check .
+ruff format --check .
+pytest
+```
+
+CI runs the same checks on every push and pull request.
+
 ## Data
 
 - Never commit downloaded datasets. Scripts download them into `data/`, which is ignored.
