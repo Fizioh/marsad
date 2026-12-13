@@ -15,8 +15,8 @@ def _clean_env(monkeypatch):
 
 def test_read_env_file_parses_pairs_and_skips_comments(tmp_path: Path) -> None:
     path = tmp_path / ".env"
-    path.write_text("# comment\n\nPOSTGRES_PORT=5433\nPOSTGRES_PASSWORD='s3cr=t'\nJUNK\n")
-    assert db.read_env_file(path) == {"POSTGRES_PORT": "5433", "POSTGRES_PASSWORD": "s3cr=t"}
+    path.write_text("# comment\n\nPOSTGRES_PORT=5433\nPOSTGRES_DB='mar=sad'\nJUNK\n")
+    assert db.read_env_file(path) == {"POSTGRES_PORT": "5433", "POSTGRES_DB": "mar=sad"}
 
 
 def test_read_env_file_missing_returns_empty(tmp_path: Path) -> None:
