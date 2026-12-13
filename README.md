@@ -275,6 +275,27 @@ the point, land cannot be detected and is reported as `high_seas`, so load the b
 too. A point on a boundary counts as inside; `also_in` lists every other zone that contains
 the point.
 
+### Checking depths against the control points
+
+`data/demo/control_points.geojson` holds 10 sea points whose depth was measured
+independently of GEBCO (see [data/demo/README.md](data/demo/README.md) for their sources
+and limits). Once the bathymetry is loaded, compare `depth_at` with them:
+
+```bash
+marsad-check-depths                          # Markdown report on stdout
+marsad-check-depths --output depth-check.md  # or in a file
+```
+
+Run it from the repository root (or pass `--points path/to/points.geojson`). The report is a
+Markdown table with, for each point, the reference depth, the depth returned by Marsad, the
+difference (Marsad minus reference) in metres and relative to the reference, and the grid
+that answered with its resolution; then summary statistics (bias, mean absolute difference,
+root mean square difference, largest difference, median relative difference, and how many
+points fell on land or outside the loaded grids), the date and the Marsad version. The
+command exits with status 2 and a message if the bathymetry is not loaded or the database
+cannot be reached. The 1965 stations have position uncertainties of the order of a
+kilometre on steep slopes, so read large differences there with care.
+
 ## Contributing
 
 Contributions are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) first: it explains
