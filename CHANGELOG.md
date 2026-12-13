@@ -84,3 +84,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `next_passes` returns a pass already in progress at the start of the search, or still
   in progress at its end, with its real start and end instead of cutting it at the window
   edge, and flags it with the new `Pass.overlaps_window_edge` field (#10).
+- The bathymetry loader tests are skipped instead of stopping test collection when rasterio
+  is installed but cannot be loaded, and `marsad-load-bathymetry` then prints the import
+  error and the system library to install (`libexpat1` on Debian/Ubuntu) instead of a
+  generic message (#19).
