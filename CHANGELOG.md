@@ -56,6 +56,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   and a `mcp` service in Docker Compose serving streamable HTTP on `127.0.0.1:8000/mcp`
   once PostGIS is healthy. CI builds the image, starts the stack and runs an end-to-end
   test over HTTP against it.
+- `marsad-check-depths`: compares `depth_at` with the depth control points of
+  `data/demo/control_points.geojson` and writes a Markdown report (per-point differences,
+  grid source and resolution, summary statistics, date and Marsad version) to stdout or a
+  file (OP-26).
 
 ### Changed
 
