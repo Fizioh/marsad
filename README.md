@@ -222,6 +222,15 @@ the predicted passes of the last 30 days with the images actually published in t
 Copernicus catalogue, both ways, and writes a Markdown report. See
 [docs/concordance.md](docs/concordance.md) for the method and the latest results.
 
+### Evaluating agents on Marsad
+
+`marsad-eval` asks an agent 100 questions with verified answers (*"which satellite will
+be the first to see the Strait of Hormuz between 13 and 16 December 2026?"*), in a
+frozen copy of the server, and scores whether it calls the right tools and answers
+right. `marsad-eval run --agent oracle` checks the suite without a model;
+`--agent anthropic --model claude-opus-5-5` runs a model of the Anthropic API. Questions,
+grading and how to add a provider: [docs/evals.md](docs/evals.md).
+
 ## What Marsad does not do (yet)
 
 - No pass prediction for satellites other than Sentinel-1 and Sentinel-2.
