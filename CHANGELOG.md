@@ -45,3 +45,26 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - End-to-end test that runs the MCP server over stdio.
 - Validation protocol for satellite passes against ESA acquisition plans
   (`docs/validation-protocol.md`), written before any measurement.
+- Read-only database account `marsad_reader` for the MCP server (`MARSAD_READER_USER`,
+  `MARSAD_READER_PASSWORD`), created by `db/create-reader.sh`: it may only read the
+  `marsad` schema, its sessions are read-only, and queries are cancelled after
+  `MARSAD_STATEMENT_TIMEOUT_MS` (default 5 s). Integration tests check that writes through
+  the server's connection are refused.
+- Request limits on `next_passes`: at most 10,000 polygon vertices, 200-character zone
+  names and 10 satellites, in addition to the existing area and horizon limits.
+- Dockerfile for the MCP server (multi-stage, `python:3.13-slim`, non-root, no secrets)
+  and a `mcp` service in Docker Compose serving streamable HTTP on `127.0.0.1:8000/mcp`
+  once PostGIS is healthy. CI builds the image, starts the stack and runs an end-to-end
+  test over HTTP against it.
+
+### Changed
+
+- The lookups, and so the MCP server, connect as the read-only account instead of
+  `POSTGRES_USER`. Set `MARSAD_READER_PASSWORD` in `.env`; for a database created before
+  this change, add the account with
+  `docker compose exec db bash /docker-entrypoint-initdb.d/30_marsad_reader.sh`.
+- Development setup in the README: system packages for Debian/Ubuntu (including
+  `libexpat1` for rasterio), port clashes and password generation, after a timed run on a
+  clean container recorded in `docs/install-check.md`.
+- The database health check connects over TCP, so it no longer reports the database as
+  ready while the initialisation scripts are still running.
