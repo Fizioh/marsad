@@ -4,6 +4,7 @@ import {
   ApiError,
   describeDepth,
   describeZone,
+  fetchImages,
   fetchPasses,
   fetchTracks,
   lookupPoint,
@@ -116,5 +117,23 @@ describe("fetchPasses", () => {
     await expect(fetchPasses(zone, "2026-12-14", ["x"], 3, fetcher)).rejects.toThrow(
       "unknown satellite",
     );
+  });
+});
+
+describe("fetchImages", () => {
+  it("asks for the 7 days up to the end of the chosen day, with footprints", async () => {
+    let body: Record<string, unknown> = {};
+    const fetcher = (async (_input: RequestInfo | URL, init?: RequestInit) => {
+      body = JSON.parse(String(init?.body)) as Record<string, unknown>;
+      return json([]);
+    }) as typeof fetch;
+    const zone: GeoJSON.Polygon = { type: "Polygon", coordinates: [] };
+    await fetchImages(zone, "2026-12-14", ["sentinel-1"], fetcher);
+    expect(body).toMatchObject({
+      start: "2026-12-08T00:00:00.000Z",
+      end: "2026-12-15T00:00:00.000Z",
+      collections: ["sentinel-1"],
+      include_footprint: true,
+    });
   });
 });

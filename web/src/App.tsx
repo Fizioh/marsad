@@ -2,17 +2,28 @@ import maplibregl, { type GeoJSONSource, type LngLatBoundsLike } from "maplibre-
 import { useEffect, useRef, useState } from "react";
 
 import {
+  IMAGE_DAYS,
+  type Image,
   type Pass,
   describeDepth,
   describeZone,
+  fetchImages,
   fetchPasses,
   fetchTracks,
   lookupPoint,
   utcToday,
 } from "./api";
 import { DEMO_BBOX } from "./config";
+import ImageList from "./ImageList";
 import PassList from "./PassList";
-import { EMPTY, SENSOR_COLORS, bboxPolygon, footprintFeatures, mapStyle } from "./style";
+import {
+  EMPTY,
+  SENSOR_COLORS,
+  bboxPolygon,
+  collectionSensor,
+  footprintFeatures,
+  mapStyle,
+} from "./style";
 
 /** Satellite families the map can show, with their legend. */
 const FAMILIES = [
@@ -22,6 +33,18 @@ const FAMILIES = [
 /** Days of passes listed from the chosen day. */
 const PASS_DAYS = 3;
 const LOADING = "Loading…";
+
+type View = "passes" | "images";
+
+/** Images as footprints, coloured like the passes of the same sensor. */
+function imageFeatures(images: Image[]) {
+  return footprintFeatures(
+    images.map((image) => ({
+      sensor: collectionSensor(image.collection),
+      footprint: image.footprint,
+    })),
+  );
+}
 
 interface Lookup {
   lon: number;
@@ -57,6 +80,9 @@ export default function App() {
   const [status, setStatus] = useState(LOADING);
   const [passes, setPasses] = useState<Pass[]>([]);
   const [selected, setSelected] = useState<number | null>(null);
+  const [view, setView] = useState<View>("passes");
+  const [images, setImages] = useState<Image[]>([]);
+  const [imageStatus, setImageStatus] = useState(LOADING);
 
   useEffect(() => {
     if (!container.current) return;
@@ -95,9 +121,21 @@ export default function App() {
     if (satellites.length === 0) {
       source("tracks")?.setData(EMPTY);
       source("footprints")?.setData(EMPTY);
+      source("images")?.setData(EMPTY);
       return;
     }
     let cancelled = false;
+    // The catalogue is a separate service: its failure leaves the passes shown.
+    fetchImages(bboxPolygon(DEMO_BBOX).geometry, day, satellites)
+      .then((found) => {
+        if (cancelled) return;
+        source("images")?.setData(imageFeatures(found));
+        setImages(found);
+        setImageStatus(`${found.length} images in the ${IMAGE_DAYS} days up to ${day}`);
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) setImageStatus(message(error));
+      });
     Promise.all([
       fetchTracks(day, satellites),
       fetchPasses(bboxPolygon(DEMO_BBOX).geometry, day, satellites, PASS_DAYS),
@@ -117,18 +155,23 @@ export default function App() {
     };
   }, [day, satellites, loaded]);
 
-  // Highlight the selected pass and zoom to its swath.
+  // Highlight the selected pass or image and zoom to its footprint.
   useEffect(() => {
-    const pass = selected === null ? undefined : passes[selected];
-    map.current
-      ?.getSource<GeoJSONSource>("selected")
-      ?.setData(pass ? footprintFeatures([pass]) : EMPTY);
-    if (pass?.footprint) map.current?.fitBounds(bounds(pass.footprint), { padding: 80 });
-  }, [selected, passes]);
+    const index = selected ?? -1;
+    const data =
+      view === "passes"
+        ? passes[index] && footprintFeatures([passes[index]])
+        : images[index] && imageFeatures([images[index]]);
+    map.current?.getSource<GeoJSONSource>("selected")?.setData(data ?? EMPTY);
+    const geometry = (view === "passes" ? passes[index] : images[index])?.footprint;
+    if (geometry) map.current?.fitBounds(bounds(geometry), { padding: 80 });
+  }, [selected, view, passes, images]);
 
   const reset = () => {
     setStatus(LOADING);
+    setImageStatus(LOADING);
     setPasses([]);
+    setImages([]);
     setSelected(null);
   };
 
@@ -185,11 +228,34 @@ export default function App() {
             </label>
           ))}
         </fieldset>
+        <div className="views" role="radiogroup" aria-label="List">
+          {(["passes", "images"] as const).map((name) => (
+            <label key={name}>
+              <input
+                type="radio"
+                name="view"
+                checked={view === name}
+                onChange={() => {
+                  setSelected(null);
+                  setView(name);
+                }}
+              />{" "}
+              {name === "passes" ? "Predicted passes" : "Catalogue images"}
+            </label>
+          ))}
+        </div>
         <p className="hint" aria-live="polite">
-          {satellites.length === 0 ? "Choose at least one satellite." : status}
+          {satellites.length === 0
+            ? "Choose at least one satellite."
+            : view === "passes"
+              ? status
+              : imageStatus}
         </p>
-        {satellites.length > 0 && status !== LOADING && (
+        {satellites.length > 0 && view === "passes" && status !== LOADING && (
           <PassList passes={passes} selected={selected} onSelect={setSelected} />
+        )}
+        {satellites.length > 0 && view === "images" && imageStatus !== LOADING && (
+          <ImageList images={images} selected={selected} onSelect={setSelected} />
         )}
         <p className="warning">Not for navigation. Boundaries have no legal value.</p>
       </aside>

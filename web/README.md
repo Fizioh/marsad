@@ -11,6 +11,9 @@ TypeScript, Vite and [MapLibre GL JS](https://maplibre.org/). It shows:
 - the passes over the demonstration area in the 3 days from that day, listed beside the
   map with their swaths; choosing a pass highlights its swath and zooms to it. Satellite
   check boxes filter both tracks and passes;
+- the Sentinel images actually published in the Copernicus Data Space catalogue over the
+  demonstration area in the 7 days up to that day, as outlines on the map and as a list;
+  choosing an image highlights its footprint and shows its id and catalogue link;
 - on click, the depth and maritime zone at the point, asked to the Marsad
   [HTTP API](../README.md#http-api).
 

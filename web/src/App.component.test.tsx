@@ -61,6 +61,20 @@ const PASSES = [
 
 const TRACKS = { type: "FeatureCollection", features: [] };
 
+const IMAGES = [
+  {
+    id: "S2B_MSIL2A_20261212",
+    collection: "sentinel-2-l2a",
+    satellite: "SENTINEL-2B",
+    acquired: "2026-12-12T06:52:04Z",
+    orbit_direction: "descending",
+    relative_orbit: 120,
+    cloud_cover: 3,
+    footprint,
+    url: "https://stac.test/items/S2B_MSIL2A_20261212",
+  },
+];
+
 function respond(body: unknown) {
   return new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json" } });
 }
@@ -74,6 +88,7 @@ beforeEach(() => {
       const path = new URL(String(input)).pathname;
       if (path === "/v1/tracks") return respond(TRACKS);
       if (path === "/v1/passes") return respond(PASSES);
+      if (path === "/v1/images") return respond(IMAGES);
       throw new Error(`unexpected ${path}`);
     }),
   );
@@ -97,6 +112,17 @@ describe("App", () => {
       features: [{ geometry: footprint, properties: { sensor: "s2-msi" } }],
     });
     expect(button).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("switches to catalogue images and shows the chosen image's footprint", async () => {
+    render(<App />);
+    await screen.findByRole("button", { name: /SENTINEL-2B/ });
+    expect(fake.sources.get("images")).toMatchObject({ features: [{ geometry: footprint }] });
+    await userEvent.click(screen.getByLabelText("Catalogue images"));
+    expect(screen.getByText(/1 images in the 7 days up to/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: /SENTINEL-2B/ }));
+    expect(screen.getByText("S2B_MSIL2A_20261212")).toBeInTheDocument();
+    await waitFor(() => expect(fake.fitBounds).toEqual([[55, 23, 57, 25]]));
   });
 
   it("asks for a satellite when none is chosen", async () => {
