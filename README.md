@@ -26,7 +26,7 @@ Data is stored in PostgreSQL + PostGIS.
 | --- | --- | --- |
 | `next_passes` | a zone (polygon or loaded maritime zone name), satellites, horizon in days | passes sorted by time: satellite, start, end, maximum elevation |
 | `depth_at` | longitude, latitude (WGS84) | depth, data source and resolution; handles land and out-of-coverage points |
-| `maritime_zone_at` | longitude, latitude (WGS84) | the EEZ or territorial sea containing the point, or "high seas" |
+| `maritime_zone_at` | longitude, latitude (WGS84) | the EEZ or territorial sea containing the point, "land" or "high seas" |
 
 ## Use with an MCP client
 
@@ -263,9 +263,13 @@ maritime_zone_at(56.5, 25.0)
 # ZoneResult(zone_type='eez', name='...', sovereign='...', source='MarineRegions:eez', ...)
 ```
 
-`zone_type` is `territorial_sea`, `eez`, `high_seas` (inside the loaded area but in no
-zone) or `out_of_coverage` (no EEZ data loaded there). A point on a boundary counts as
-inside; `also_in` lists every other zone that contains the point.
+`zone_type` is `territorial_sea`, `eez`, `land`, `high_seas` or `out_of_coverage` (no EEZ
+data loaded there). Zone polygons exclude land, so for a point inside the loaded area but in
+no zone the lookup reads the bathymetry grid: `land` if the grid is at or above 0 m there
+(`source` names the grid), `high_seas` otherwise. Without a loaded bathymetry grid covering
+the point, land cannot be detected and is reported as `high_seas`, so load the bathymetry
+too. A point on a boundary counts as inside; `also_in` lists every other zone that contains
+the point.
 
 ## Contributing
 

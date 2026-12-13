@@ -74,3 +74,6 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `depth_at` treats the outer east and south edges of a grid as inside it instead of
   returning `out_of_coverage`, and resolves points on pixel edges with a fixed rule (the
   pixel to the east or south, with a small tolerance for floating point edges) (#11).
+- `maritime_zone_at` returns `zone_type="land"` instead of "high seas" for a point in no
+  zone where the loaded bathymetry grid is at or above 0 m. Without bathymetry covering the
+  point, land is still reported as "high seas" (#5).
