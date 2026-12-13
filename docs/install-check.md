@@ -52,8 +52,8 @@ connection. The whole setup stays well under the 15-minute goal.
 4. **Port clashes.** A local PostgreSQL on 5432 makes `docker compose up` fail. The README
    now points at `POSTGRES_PORT` and `MARSAD_MCP_PORT`.
 5. **Passwords.** The README now says to pick two different values, with a command to
-   generate them. Compose refuses to start with a clear message when
-   `MARSAD_READER_PASSWORD` is empty.
+   generate them. The database init script refuses to create the read-only account
+   when `MARSAD_READER_PASSWORD` is empty.
 
 ### Not checked
 

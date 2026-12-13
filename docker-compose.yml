@@ -29,7 +29,8 @@ services:
       POSTGRES_PORT: "5432"  # inside the Compose network, whatever POSTGRES_PORT says
       POSTGRES_DB: ${POSTGRES_DB:-marsad}
       MARSAD_READER_USER: ${MARSAD_READER_USER:-marsad_reader}
-      MARSAD_READER_PASSWORD: ${MARSAD_READER_PASSWORD:?set MARSAD_READER_PASSWORD in .env}
+      # Value taken from .env; the db init script refuses an empty one.
+      MARSAD_READER_PASSWORD:
       MARSAD_STATEMENT_TIMEOUT_MS: ${MARSAD_STATEMENT_TIMEOUT_MS:-5000}
     ports:
       # Published on the loopback interface only; MCP is served at /mcp.
