@@ -85,7 +85,7 @@ jobs:
       - name: Validate the Caddyfile
         run: docker run --rm -e MARSAD_DOMAIN=:80 ghcr.io/fizioh/marsad-web:ci caddy validate --config /etc/caddy/Caddyfile
       - name: Start the production stack
-        run: docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --wait --pull never
+        run: docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --wait --pull missing
       - name: Map, API and MCP server through Caddy
         run: |
           set -euo pipefail
