@@ -72,8 +72,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `marsad-load-bathymetry --remote` reads only the requested area from the remote GEBCO
   archive with HTTP range requests (falls back to the full download), and `--save-clip`
   keeps the clipped grid to reload it with `--file`.
-- Database image `ghcr.io/fizioh/marsad-db:demo` with the demonstration data, and
-  `docker-compose.demo.yml` to use it.
+- Database image `ghcr.io/fizioh/marsad-db:demo` with the GEBCO bathymetry of the
+  demonstration area (not the Marine Regions zones, which their publisher asks not to
+  redistribute), and `docker-compose.demo.yml` to use it.
 
 - `marsad.images.search_images`: Sentinel-1 and Sentinel-2 images acquired over a bounding
   box and period, from the Copernicus Data Space Ecosystem STAC catalogue (metadata only)
