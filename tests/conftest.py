@@ -66,3 +66,21 @@ def make_geotiff(tmp_path):
         return path
 
     return _make
+
+
+@pytest.fixture(scope="session")
+def fixture_tles():
+    """Real Sentinel element sets from tests/fixtures, keyed by NORAD id."""
+    from tle_samples import load_fixture_tles
+
+    return load_fixture_tles()
+
+
+@pytest.fixture(scope="session")
+def tle_source(fixture_tles):
+    """Offline replacement for the CelesTrak download, for next_passes(tle_source=...)."""
+
+    def source(norad_id: int):
+        return fixture_tles[norad_id]
+
+    return source
