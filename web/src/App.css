@@ -179,3 +179,25 @@ body {
 .badge {
   font-weight: 600;
 }
+
+.share {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0.5rem 0;
+}
+
+.share input {
+  width: 100%;
+  font: inherit;
+  font-size: 0.8rem;
+}
+
+.share pre {
+  margin: 0;
+  max-height: 12rem;
+  overflow: auto;
+  padding: 0.5rem;
+  font-size: 0.75rem;
+  background: rgba(0, 0, 0, 0.06);
+  border-radius: 4px;
+}

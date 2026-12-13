@@ -100,6 +100,8 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  // The app keeps its view in the address: start each test from a bare one.
+  window.history.replaceState(null, "", "/");
 });
 
 describe("App", () => {
@@ -160,4 +162,19 @@ describe("App", () => {
     render(<App />);
     expect(await screen.findByText("the Marsad database is unreachable")).toBeInTheDocument();
   });
+
+  it("opens the view a link asks for and keeps the address in step", async () => {
+    window.history.replaceState(null, "", "/?day=2026-12-20&sat=sentinel-2&list=images");
+    render(<App />);
+    expect(screen.getByLabelText(/From/)).toHaveValue("2026-12-20");
+    expect(screen.getByLabelText(/Sentinel-1/)).not.toBeChecked();
+    expect(screen.getByRole("radio", { name: /Catalogue images/ })).toBeChecked();
+
+    await userEvent.click(screen.getByRole("radio", { name: /Predicted passes/ }));
+    expect(window.location.search).toBe("?day=2026-12-20&sat=sentinel-2&list=passes");
+
+    await userEvent.click(screen.getByRole("button", { name: "Share this view" }));
+    expect(screen.getByLabelText("MCP call")).toHaveTextContent('"satellites": [ "sentinel-2" ]');
+  });
 });
+

@@ -14,12 +14,12 @@ import {
   fetchPasses,
   fetchTracks,
   lookupPoint,
-  utcToday,
 } from "./api";
 import { DEMO_BBOX } from "./config";
 import AcquisitionList from "./AcquisitionList";
 import ImageList from "./ImageList";
 import PassList from "./PassList";
+import SharePanel from "./SharePanel";
 import {
   EMPTY,
   SENSOR_COLORS,
@@ -28,19 +28,16 @@ import {
   footprintFeatures,
   mapStyle,
 } from "./style";
+import { type List, PASS_DAYS, type ViewState, parseView, viewSearch } from "./view";
 
 /** Satellite families the map can show, with their legend. */
 const FAMILIES = [
   { id: "sentinel-1", label: "Sentinel-1 (radar)", color: SENSOR_COLORS.s1 },
   { id: "sentinel-2", label: "Sentinel-2 (optical)", color: SENSOR_COLORS.s2 },
 ];
-/** Days of passes listed from the chosen day. */
-const PASS_DAYS = 3;
 const LOADING = "Loading…";
 
-type View = "passes" | "images" | "checks";
-
-const VIEW_LABELS: Record<View, string> = {
+const VIEW_LABELS: Record<List, string> = {
   passes: "Predicted passes",
   images: "Catalogue images",
   checks: `Last ${CHECK_DAYS} days`,
@@ -85,16 +82,27 @@ export default function App() {
   const map = useRef<maplibregl.Map | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [lookup, setLookup] = useState<Lookup | null>(null);
-  const [day, setDay] = useState(utcToday());
-  const [satellites, setSatellites] = useState(FAMILIES.map((f) => f.id));
+  // The view a link asked for; kept in the address bar as it changes, so it can be shared.
+  const [initial] = useState(() => parseView(window.location.search));
+  const [day, setDay] = useState(initial.day);
+  const [satellites, setSatellites] = useState(initial.satellites);
   const [status, setStatus] = useState(LOADING);
   const [passes, setPasses] = useState<Pass[]>([]);
   const [selected, setSelected] = useState<number | null>(null);
-  const [view, setView] = useState<View>("passes");
+  const [view, setView] = useState<List>(initial.list);
+  const [sharing, setSharing] = useState(false);
   const [images, setImages] = useState<Image[]>([]);
   const [imageStatus, setImageStatus] = useState(LOADING);
   const [acquisitions, setAcquisitions] = useState<Acquisition[] | null>(null);
   const [checkError, setCheckError] = useState("");
+
+  const shared: ViewState = { day, satellites, list: view };
+  const search = viewSearch(shared);
+  useEffect(() => {
+    if (window.location.search !== search) {
+      window.history.replaceState(null, "", `${window.location.pathname}${search}`);
+    }
+  }, [search]);
 
   useEffect(() => {
     if (!container.current) return;
@@ -295,6 +303,10 @@ export default function App() {
         {satellites.length > 0 && view === "checks" && acquisitions && (
           <AcquisitionList acquisitions={acquisitions} />
         )}
+        <button type="button" aria-expanded={sharing} onClick={() => setSharing((open) => !open)}>
+          Share this view
+        </button>
+        {sharing && <SharePanel view={shared} />}
         <p className="warning">Not for navigation. Boundaries have no legal value.</p>
       </aside>
       <div ref={container} className="map" role="region" aria-label="Map" />
