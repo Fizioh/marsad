@@ -96,7 +96,9 @@ jobs:
           echo "BATHY_S=$(( $(date +%s) - start ))" >> "$GITHUB_ENV"
           ls -la data/raw
       - name: Check depths against the control points
-        run: marsad-check-depths --output depth-check.md
+        run: |
+          marsad-check-depths --output depth-check.md
+          cat depth-check.md
       - name: Query the loaded data and predict passes
         run: |
           python - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
