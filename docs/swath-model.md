@@ -62,5 +62,5 @@ passes; pass `all_orbit_directions=True` to get the ascending (night-time) ones 
   angle of the radar.
 - A pass already in progress at the start of the search, or still in progress at
   its end, is cut at that time.
-- Zones must not span more than 180° of longitude. A zone made of parts on both
-  sides of the antimeridian is not supported yet.
+- Zones must not span more than 180° of longitude. A zone crossing the antimeridian
+  is accepted, see [passes.md](passes.md#zones-crossing-the-antimeridian).

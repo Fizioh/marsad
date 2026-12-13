@@ -9,6 +9,7 @@ from marsad.orbits.geodesy import wrap_lon
 from marsad.orbits.propagation import subpoints, to_satellite
 from marsad.orbits.swath import SWATH_MODELS, swath_edges
 from marsad.passes.compute import find_passes, footprint_line
+from marsad.passes.zones import to_geometry
 
 from .conftest import DEMO_ZONE, T0
 
@@ -81,6 +82,28 @@ def test_empty_interval(s1c):
 def test_zone_next_to_the_antimeridian(s1c, zone):
     # Swath segments near the zone cross +/-180: they must not jump across the map.
     model = SWATH_MODELS["s1-iw"]
+    reference = brute_force(s1c, model, zone, 3 * 86400)
+    passes = find_passes(s1c, model, zone, T0, T0 + timedelta(days=3), orbit_directions=BOTH)
+    assert len(passes) == len(reference) > 0
+    for p, (start, end) in zip(passes, reference, strict=True):
+        assert abs((p.start - start).total_seconds()) <= 1.0
+        assert abs((p.end - end).total_seconds()) <= 1.0
+
+
+@pytest.mark.parametrize("model_key", ["s1-iw", "s2-msi"])
+def test_zone_straddling_the_antimeridian(s1c, model_key):
+    # A Pacific zone from 175 E to 175 W, as normalised by to_geometry (175 to 185).
+    zone = to_geometry(
+        {
+            "type": "MultiPolygon",
+            "coordinates": [
+                [[[175, -25], [180, -25], [180, -15], [175, -15], [175, -25]]],
+                [[[-180, -25], [-175, -25], [-175, -15], [-180, -15], [-180, -25]]],
+            ],
+        }
+    )
+    assert zone.equals(box(175.0, -25.0, 185.0, -15.0))
+    model = SWATH_MODELS[model_key]
     reference = brute_force(s1c, model, zone, 3 * 86400)
     passes = find_passes(s1c, model, zone, T0, T0 + timedelta(days=3), orbit_directions=BOTH)
     assert len(passes) == len(reference) > 0

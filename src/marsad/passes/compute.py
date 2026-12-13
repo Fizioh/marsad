@@ -154,8 +154,11 @@ def find_passes(
     """Passes of ``sat`` whose swath intersects ``zone`` between ``start`` and ``end``.
 
     ``zone`` is a shapely (Multi)Polygon in WGS84 lon/lat that does not span
-    more than 180 degrees of longitude. ``orbit_directions`` keeps only
-    ascending and/or descending passes (default: ``model.acquires_on``).
+    more than 180 degrees of longitude, in one continuous frame: a zone crossing
+    the antimeridian has longitudes past 180 (see
+    :func:`marsad.passes.zones.to_geometry`), never parts on both sides of it.
+    ``orbit_directions`` keeps only ascending and/or descending passes (default:
+    ``model.acquires_on``).
 
     Every pass whose real interval overlaps ``[start, end]`` is returned with its
     real start and end, even when these fall outside ``[start, end]``; such a

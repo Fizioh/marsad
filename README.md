@@ -64,7 +64,9 @@ The server cannot change the database, by construction:
   cancelled after `MARSAD_STATEMENT_TIMEOUT_MS` milliseconds (default 5000).
 
 Requests are bounded too: coordinates must be WGS84 (longitude -180 to 180, latitude -90 to
-90); `next_passes` accepts zones of up to 100 square degrees and 10,000 vertices, zone names
+90; zone longitudes may go from -360 to 360 so that a zone can cross the antimeridian, see
+[docs/passes.md](docs/passes.md)); `next_passes` accepts zones of up to 100 square degrees,
+180 degrees of longitude and 10,000 vertices, zone names
 of up to 200 characters, up to 10 satellites and horizons of up to 16 days. Invalid input,
 and queries that time out, return a tool error that explains what to change.
 

@@ -77,6 +77,23 @@ def test_next_passes_defaults_to_both_families(server):
     assert sensors == {"s1-iw", "s2-msi"}
 
 
+def test_next_passes_accepts_a_zone_split_at_the_antimeridian(server):
+    zone = {
+        "type": "MultiPolygon",
+        "coordinates": [
+            [[[175, -25], [180, -25], [180, -15], [175, -15], [175, -25]]],
+            [[[-180, -25], [-175, -25], [-175, -15], [-180, -15], [-180, -25]]],
+        ],
+    }
+    result = call(
+        server,
+        "next_passes",
+        {"zone": zone, "satellites": ["sentinel-1"], "horizon_days": 3, "start": T0.isoformat()},
+    )
+    assert not result.is_error, result.content[0].text
+    assert result.structured_content["result"]
+
+
 @pytest.mark.parametrize(
     ("arguments", "message"),
     [
