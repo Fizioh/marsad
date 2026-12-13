@@ -1,7 +1,9 @@
 # Which satellite sees which sea area, and when: technical note on Marsad block 1
 
-> **Draft.** The validation section waits for the first measurement (OP-38). This note is
-> published with v0.1.0 and linked from the README; until then it may change.
+> **Draft.** The comparison with the ESA acquisition plans waits for its first measurement.
+> The checks against published images and against depth soundings below are measured on
+> real data. This note is published with v0.1.0 and linked from the README; until then it
+> may change.
 
 ## The problem
 
@@ -60,8 +62,22 @@ error the method itself adds.
 *Results: to be filled in from `validation/passes-<start>.md` once the measurement has
 run, whatever they are.*
 
-Depths are checked separately against reference points with known depths
-(`marsad-check-depths`).
+**Against the images actually published.** While the timing measurement waits for a full
+planning period, the predictions were checked against the Copernicus Data Space catalogue
+over the 30 days before 13 December 2026 ([concordance.md](concordance.md)): 71 of the 85
+predicted passes (84 %) produced at least one image, and none of the 838 catalogue images
+of the demonstration area falls outside a predicted pass. Sentinel-1 images are matched to
+their pass within 2 minutes. This checks the orbit and swath models against real
+acquisitions; it does not replace the time-to-the-second comparison above.
+
+**Depths.** `marsad-check-depths` compares `depth_at` with 15 independent soundings from
+R.V. Meteor stations (1965) and a 2007 core, in the Gulf of Oman, the Strait of Hormuz and
+the Persian Gulf west of Musandam ([results](depth-check.md)). On GEBCO_2026, twelve of the
+fifteen are within about 12 % of the published depth and ten within 25 m. Two of the large
+differences are on the steep slope of the Gulf of Oman, where a 1965 position uncertainty
+of about a kilometre is worth hundreds of metres. One Persian Gulf point
+(GIK01195, -127 m, a position rounded to 0.1 degree next to Greater Tunb) is unexplained and
+listed as such.
 
 ## The limits
 
@@ -80,4 +96,5 @@ Depths are checked separately against reference points with known depths
 ## Where to go next
 
 The code, data loaders and tests are in this repository. Block 2 adds a read-only HTTP
-API, a 3D globe and the link between predicted passes and published images.
+API, a 2D map and the link between predicted passes and published images: see the
+[technical note on block 2](technical-note-block-2.md).
