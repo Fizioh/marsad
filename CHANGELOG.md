@@ -12,6 +12,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Ground tracks: `marsad.passes.ground_tracks`, `GET /v1/tracks` (GeoJSON, split at the
   antimeridian) and a tracks layer with a day picker on the map. `POST /v1/passes`
   accepts `include_footprint`.
+- CI job `web`: lint, type check, unit tests and build of the map.
 - Read-only HTTP API (`marsad-api`, FastAPI, `api` extra) with `/v1/depth`, `/v1/zone`,
   `/v1/passes` and `/v1/images`, OpenAPI at `/docs`, and an `api` Docker Compose service.
   The MCP server and the API share the checked queries of `marsad.queries`.
