@@ -20,6 +20,7 @@ import AcquisitionList from "./AcquisitionList";
 import ImageList from "./ImageList";
 import PassList from "./PassList";
 import SharePanel from "./SharePanel";
+import Timeline from "./Timeline";
 import {
   EMPTY,
   SENSOR_COLORS,
@@ -28,6 +29,7 @@ import {
   footprintFeatures,
   mapStyle,
 } from "./style";
+import { isNear } from "./timeline";
 import { type List, PASS_DAYS, type ViewState, parseView, viewSearch } from "./view";
 
 /** Satellite families the map can show, with their legend. */
@@ -89,6 +91,8 @@ export default function App() {
   const [status, setStatus] = useState(LOADING);
   const [passes, setPasses] = useState<Pass[]>([]);
   const [selected, setSelected] = useState<number | null>(null);
+  // Moment picked on the timeline; null shows every pass.
+  const [time, setTime] = useState<number | null>(null);
   const [view, setView] = useState<List>(initial.list);
   const [sharing, setSharing] = useState(false);
   const [images, setImages] = useState<Image[]>([]);
@@ -163,7 +167,6 @@ export default function App() {
       .then(([tracks, found]) => {
         if (cancelled) return;
         source("tracks")?.setData(tracks);
-        source("footprints")?.setData(footprintFeatures(found));
         setPasses(found);
         setStatus(`${found.length} passes in ${PASS_DAYS} days from ${day} 00:00 UTC`);
       })
@@ -191,6 +194,13 @@ export default function App() {
     };
   }, [view, satellites, acquisitions]);
 
+  // Swaths of the passes near the timeline's moment, or of every pass.
+  useEffect(() => {
+    if (!loaded) return;
+    const shown = time === null ? passes : passes.filter((pass) => isNear(pass, time));
+    map.current?.getSource<GeoJSONSource>("footprints")?.setData(footprintFeatures(shown));
+  }, [loaded, passes, time]);
+
   // Highlight the selected pass or image and zoom to its footprint.
   useEffect(() => {
     const index = selected ?? -1;
@@ -209,6 +219,7 @@ export default function App() {
     setPasses([]);
     setImages([]);
     setSelected(null);
+    setTime(null);
   };
 
   const toggle = (id: string) => {
@@ -310,6 +321,17 @@ export default function App() {
         <p className="warning">Not for navigation. Boundaries have no legal value.</p>
       </aside>
       <div ref={container} className="map" role="region" aria-label="Map" />
+      {satellites.length > 0 && view === "passes" && passes.length > 0 && (
+        <Timeline
+          passes={passes}
+          day={day}
+          days={PASS_DAYS}
+          time={time}
+          onTime={setTime}
+          selected={selected}
+          onSelect={setSelected}
+        />
+      )}
     </div>
   );
 }
