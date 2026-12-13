@@ -79,6 +79,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   box and period, from the Copernicus Data Space Ecosystem STAC catalogue (metadata only)
   (OP-51).
 
+- MCP tool `available_images`: Sentinel images acquired over a zone in a period, from the
+  Copernicus Data Space STAC catalogue (OP-52).
+
 ### Changed
 
 - The bathymetry loader streams tiles with `COPY` (raster WKB) and creates the indexes

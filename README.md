@@ -25,6 +25,7 @@ Data is stored in PostgreSQL + PostGIS.
 | Tool | Input | Output |
 | --- | --- | --- |
 | `next_passes` | a zone (polygon or loaded maritime zone name), satellites, horizon in days | passes sorted by time: satellite, real start and end (also for passes in progress at the window edges), maximum elevation |
+| `available_images` | a zone, a period (at most 31 days, default the last 7), collections, maximum cloud cover | Sentinel-1 and Sentinel-2 images actually acquired over the zone, newest first: id, satellite, time, orbit, cloud cover, catalogue link (Copernicus Data Space STAC, metadata only) |
 | `depth_at` | longitude, latitude (WGS84) | depth, data source and resolution; handles land and out-of-coverage points |
 | `maritime_zone_at` | longitude, latitude (WGS84) | the EEZ or territorial sea containing the point, "land" or "high seas" |
 

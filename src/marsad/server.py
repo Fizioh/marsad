@@ -9,12 +9,14 @@ from __future__ import annotations
 import argparse
 import logging
 from collections.abc import Callable
+from datetime import UTC, datetime, timedelta
 from typing import Annotated, Any
 
 import psycopg
 import psycopg.errors
 import pydantic
 import shapely
+import shapely.prepared
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
@@ -23,6 +25,7 @@ from shapely.geometry import shape
 
 from marsad import __version__, db
 from marsad.bathymetry import DepthResult, depth_at
+from marsad.images import CatalogueError, Image, search_images
 from marsad.models import DataNotLoadedError
 from marsad.orbits.catalog import UnknownSatelliteError
 from marsad.orbits.celestrak import CelesTrakError
@@ -42,10 +45,17 @@ MAX_ZONE_VERTICES = 10_000
 #: Longest zone name, and most satellites, accepted by ``next_passes``.
 MAX_ZONE_NAME_LENGTH = 200
 MAX_SATELLITES = 10
+#: Longest period searched by ``available_images``, and most images returned.
+MAX_IMAGE_PERIOD_DAYS = 31
+MAX_IMAGES = 200
+
+ImageSource = Callable[..., list[Image]]
 
 INSTRUCTIONS = """\
-Marsad answers three questions about the ocean from open data:
+Marsad answers four questions about the ocean from open data:
 - next_passes: when Sentinel-1 (radar) and Sentinel-2 (optical) swaths will cover a sea area.
+- available_images: which Sentinel images were actually acquired over a sea area
+  (Copernicus Data Space catalogue).
 - depth_at: water depth at a point (GEBCO bathymetry).
 - maritime_zone_at: the EEZ or territorial sea containing a point, land, or high seas.
 Coordinates are WGS84 longitude and latitude in degrees. Times are UTC.
@@ -70,6 +80,7 @@ EXPECTED_ERRORS: tuple[type[Exception], ...] = (
     UnknownZoneError,
     DataNotLoadedError,
     CelesTrakError,
+    CatalogueError,
     NotImplementedError,
 )
 
@@ -110,14 +121,30 @@ def _check_zone_size(geometry: dict[str, Any]) -> None:
         )
 
 
+def _zone_geometry(zone: dict[str, Any] | str) -> dict[str, Any]:
+    """GeoJSON geometry of a client zone (checked) or of a loaded maritime zone."""
+    if isinstance(zone, str):
+        geometry = zone_geometry(zone)
+    else:
+        polygon = to_geometry(zone)
+        _check_vertex_count(polygon)
+        geometry = polygon.__geo_interface__
+    _check_zone_size(geometry)
+    return geometry
+
+
 def create_server(
-    *, tle_source: TLESource | None = None, status_source: StatusSource | None = None
+    *,
+    tle_source: TLESource | None = None,
+    status_source: StatusSource | None = None,
+    image_source: ImageSource | None = None,
 ) -> MCPServer:
     """Build the MCP server.
 
-    ``tle_source`` and ``status_source`` replace the CelesTrak GP and SATCAT downloads
-    (used by tests).
+    ``tle_source`` and ``status_source`` replace the CelesTrak GP and SATCAT downloads,
+    ``image_source`` the catalogue search (used by tests).
     """
+    search = image_source or search_images
     server = MCPServer(
         name="marsad",
         title="Marsad",
@@ -174,13 +201,7 @@ def create_server(
         """
 
         def run() -> list[Pass]:
-            if isinstance(zone, str):
-                geometry = zone_geometry(zone)
-            else:
-                polygon = to_geometry(zone)
-                _check_vertex_count(polygon)
-                geometry = polygon.__geo_interface__
-            _check_zone_size(geometry)
+            geometry = _zone_geometry(zone)
             return next_passes(
                 geometry,
                 satellites,
@@ -191,6 +212,96 @@ def create_server(
             )
 
         return _call(run)
+
+    @server.tool(
+        name="available_images", title="Images acquired over an area", annotations=READ_ONLY
+    )
+    def available_images_tool(
+        zone: Annotated[
+            dict[str, Any] | Annotated[str, Field(max_length=MAX_ZONE_NAME_LENGTH)],
+            Field(
+                description=(
+                    "Sea area: a GeoJSON Polygon or MultiPolygon (geometry or Feature) in "
+                    "WGS84 lon/lat, or the name of a loaded maritime zone. "
+                    f"At most {MAX_ZONE_AREA_DEG2:.0f} square degrees."
+                )
+            ),
+        ],
+        start: Annotated[
+            AwareDatetime | None,
+            Field(
+                description="Start of the period, ISO 8601 with a time zone; default 7 days ago."
+            ),
+        ] = None,
+        end: Annotated[
+            AwareDatetime | None,
+            Field(description="End of the period, ISO 8601 with a time zone; default now."),
+        ] = None,
+        collections: Annotated[
+            list[str],
+            Field(
+                min_length=1,
+                max_length=3,
+                description="'sentinel-1' (radar, GRD) and/or 'sentinel-2' (optical, L2A).",
+            ),
+        ] = ["sentinel-1", "sentinel-2"],  # noqa: B006 - copied by pydantic per call
+        max_cloud_cover: Annotated[
+            float | None,
+            Field(
+                ge=0, le=100, description="Keep optical images with at most this cloud cover (%)."
+            ),
+        ] = None,
+        limit: Annotated[int, Field(ge=1, le=MAX_IMAGES, description="Most images returned.")] = 50,
+        include_footprint: Annotated[
+            bool, Field(description="Add each image's footprint as GeoJSON (longer answer).")
+        ] = False,
+    ) -> list[Image]:
+        """List the Sentinel images acquired over a sea area in a period, newest first.
+
+        Answers 'which images exist?', where next_passes answers 'when could the area be
+        seen?'. Each image gives its catalogue id, satellite, acquisition time (UTC),
+        orbit direction and relative orbit, cloud cover for optical images and a link to
+        the catalogue item. Sentinel-2 images are cut in 110 km tiles, so one acquisition
+        can appear as several images. Metadata only: no image is downloaded.
+        """
+
+        def run() -> list[Image]:
+            geometry = _zone_geometry(zone)
+            shape_ = shape(geometry)
+            west, south, east, north = shape_.bounds
+            if west < -180 or east > 180:
+                raise InvalidZoneError(
+                    "zones crossing the antimeridian are not supported by available_images yet"
+                )
+            stop = end or datetime.now(UTC)
+            begin = start or stop - timedelta(days=7)
+            if stop - begin > timedelta(days=MAX_IMAGE_PERIOD_DAYS):
+                raise InvalidZoneError(
+                    f"the period is longer than {MAX_IMAGE_PERIOD_DAYS} days; split it"
+                )
+            images = search(
+                (west, south, east, north),
+                begin,
+                stop,
+                collections,
+                limit=MAX_IMAGES,
+                max_cloud_cover=max_cloud_cover,
+            )
+            prepared = shapely.prepared.prep(shape_)
+            kept = [
+                image
+                for image in images
+                if image.footprint is None or prepared.intersects(shape(image.footprint))
+            ]
+            kept.sort(key=lambda i: i.acquired, reverse=True)
+            if not include_footprint:
+                kept = [i.model_copy(update={"footprint": None}) for i in kept]
+            return kept[:limit]
+
+        try:
+            return _call(run)
+        except ValueError as exc:
+            raise ToolError(str(exc)) from exc
 
     @server.tool(name="depth_at", title="Depth at a point", annotations=READ_ONLY)
     def depth_at_tool(longitude: Longitude, latitude: Latitude) -> DepthResult:

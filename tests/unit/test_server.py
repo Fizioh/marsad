@@ -33,9 +33,9 @@ def server(tle_source):
     return create_server(tle_source=tle_source)
 
 
-def test_server_lists_the_three_read_only_tools(server):
+def test_server_lists_the_four_read_only_tools(server):
     tools = {tool.name: tool for tool in list_tools(server)}
-    assert set(tools) == {"next_passes", "depth_at", "maritime_zone_at"}
+    assert set(tools) == {"next_passes", "available_images", "depth_at", "maritime_zone_at"}
     for tool in tools.values():
         assert tool.description
         assert tool.output_schema is not None
@@ -238,3 +238,102 @@ def test_main_refuses_an_invalid_statement_timeout(monkeypatch):
     with pytest.raises(SystemExit) as excinfo:
         main(["--transport", "stdio"])
     assert excinfo.value.code == 2
+
+
+def _image(n: int, lon: float, *, cloud: float | None = 5.0) -> dict:
+    return {
+        "id": f"IMG_{n}",
+        "collection": "sentinel-2-l2a",
+        "satellite": "SENTINEL-2B",
+        "acquired": f"2026-12-0{n}T06:52:00Z",
+        "orbit_direction": "descending",
+        "relative_orbit": 120,
+        "cloud_cover": cloud,
+        "footprint": {
+            "type": "Polygon",
+            "coordinates": [[[lon, 23], [lon + 1, 23], [lon + 1, 24], [lon, 24], [lon, 23]]],
+        },
+        "url": f"https://stac.test/items/IMG_{n}",
+    }
+
+
+def _image_server(tle_source, calls):
+    from marsad.images import Image
+
+    def fake_search(bbox, start, end, collections, *, limit, max_cloud_cover):
+        calls.append(
+            dict(
+                bbox=bbox,
+                start=start,
+                end=end,
+                collections=collections,
+                max_cloud_cover=max_cloud_cover,
+            )
+        )
+        return [Image(**_image(1, 55)), Image(**_image(3, 56)), Image(**_image(2, 80))]
+
+    return create_server(tle_source=tle_source, image_source=fake_search)
+
+
+def test_available_images_keeps_images_over_the_zone_newest_first(tle_source):
+    calls = []
+    server = _image_server(tle_source, calls)
+    result = call(
+        server,
+        "available_images",
+        {
+            "zone": DEMO_ZONE,
+            "start": "2026-12-01T00:00:00Z",
+            "end": "2026-12-08T00:00:00Z",
+            "max_cloud_cover": 20,
+        },
+    )
+    assert not result.is_error
+    images = result.structured_content["result"]
+    assert [i["id"] for i in images] == ["IMG_3", "IMG_1"]  # IMG_2 is far east of the zone
+    assert all(i["footprint"] is None for i in images)
+    (query,) = calls
+    assert query["bbox"] == (54.0, 22.0, 60.0, 27.0)
+    assert query["collections"] == ["sentinel-1", "sentinel-2"]
+    assert query["max_cloud_cover"] == 20
+
+
+def test_available_images_defaults_to_the_last_seven_days(tle_source):
+    calls = []
+    call(_image_server(tle_source, calls), "available_images", {"zone": DEMO_ZONE})
+    (query,) = calls
+    assert (query["end"] - query["start"]).days == 7
+
+
+def test_available_images_can_include_footprints(tle_source):
+    result = call(
+        _image_server(tle_source, []),
+        "available_images",
+        {"zone": DEMO_ZONE, "include_footprint": True, "limit": 1},
+    )
+    (image,) = result.structured_content["result"]
+    assert image["footprint"]["type"] == "Polygon"
+
+
+def test_available_images_rejects_a_long_period(tle_source):
+    result = call(
+        _image_server(tle_source, []),
+        "available_images",
+        {
+            "zone": DEMO_ZONE,
+            "start": "2026-10-01T00:00:00Z",
+            "end": "2026-12-01T00:00:00Z",
+        },
+    )
+    assert result.is_error and "31 days" in result.content[0].text
+
+
+def test_available_images_reports_catalogue_errors(tle_source):
+    from marsad.images import CatalogueError
+
+    def failing(*args, **kwargs):
+        raise CatalogueError("STAC search failed: 503")
+
+    server = create_server(tle_source=tle_source, image_source=failing)
+    result = call(server, "available_images", {"zone": DEMO_ZONE})
+    assert result.is_error and "STAC search failed" in result.content[0].text
