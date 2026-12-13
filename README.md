@@ -454,7 +454,10 @@ Releases follow [docs/releasing.md](docs/releasing.md).
 Contributions are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) first: it explains
 the branch workflow, the commit message convention
 ([Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/)) and how to run the
-checks locally.
+checks locally. [docs/development-process.md](docs/development-process.md) describes how
+work is split between the maintainer and coding agents, and which checks run on every pull
+request; decisions are recorded in [docs/adr/](docs/adr/) and validation reports in
+[docs/validation/](docs/validation/).
 
 ## Licence
 
