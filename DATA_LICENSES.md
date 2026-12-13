@@ -18,7 +18,7 @@ None of these datasets is fit for navigation or for any purpose involving safety
 | [GEBCO Grid](#gebco-grid) | GEBCO_2026 | Public domain, with conditions | Allowed | Allowed | None stated |
 | [EMODnet Bathymetry](#emodnet-bathymetry) | DTM 2024 | CC BY 4.0 | Allowed by CC BY 4.0 | Allowed by CC BY 4.0 | None stated; does not cover the demonstration area |
 | [Marine Regions](#marine-regions-maritime-boundaries) | Maritime Boundaries v12 | CC BY 4.0 | See section | Publisher asks not to offer the files for download elsewhere | None stated |
-| [CelesTrak](#celestrak-gp-orbital-elements) | GP elements, live | No licence stated | Not verified | Not verified | Strict download frequency rules |
+| [CelesTrak](#celestrak-gp-orbital-elements) | GP elements and SATCAT status, live | No licence stated | Not verified | Not verified | Strict download frequency rules |
 
 ## GEBCO Grid
 
@@ -134,6 +134,21 @@ None of these datasets is fit for navigation or for any purpose involving safety
   - Marsad's downloader must cache elements and respect these rules.
 - **Official terms:** <https://celestrak.org/usage-policy.php>
 - **Formats and query rules:** <https://celestrak.org/NORAD/documentation/gp-data-formats.php>
+
+### CelesTrak SATCAT (operational status)
+
+- **Product:** the CelesTrak satellite catalogue, queried per satellite from
+  `https://celestrak.org/satcat/records.php?CATNR=<id>&FORMAT=JSON`. Marsad reads the
+  operational status code and decay date only, to decide which satellites a family
+  includes. Nothing from SATCAT is republished.
+- **Licence, allowed uses, attribution:** as for the GP elements above (not verified, no
+  licence stated); credited with the same line.
+- **Usage limits** (usage policy, checked in December 2026): CelesTrak says the download
+  limits now enforced for GP data will soon apply to SATCAT too. The HTTP error rules
+  already apply to all its data: stop on any non-200 response and report to a human. Marsad
+  caches each record for 24 hours by default (never less than 2 hours), makes one request
+  per satellite and stops at the first error.
+- **Status codes:** <https://celestrak.org/satcat/status.php>
 
 ## Demonstration data in this repository
 

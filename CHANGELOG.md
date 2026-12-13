@@ -63,6 +63,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Families (`sentinel-1`, `sentinel-2`) also leave out satellites that the CelesTrak
+  satellite catalogue (SATCAT) reports nonoperational or decayed, in addition to the
+  hard-coded end dates. The status is cached per satellite for 24 hours
+  (`MARSAD_SATCAT_MAX_AGE_HOURS`), with one request per satellite and no retry; when
+  SATCAT cannot be reached and nothing is cached, the end dates are used alone, with a
+  warning. `next_passes` and `create_server` accept a `status_source` (#8).
 - The lookups, and so the MCP server, connect as the read-only account instead of
   `POSTGRES_USER`. Set `MARSAD_READER_PASSWORD` in `.env`; for a database created before
   this change, add the account with

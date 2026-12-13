@@ -8,6 +8,7 @@ from datetime import UTC, datetime, timedelta
 
 from shapely.geometry import mapping
 
+from marsad.orbits import satcat
 from marsad.orbits.catalog import Satellite, resolve_satellites
 from marsad.orbits.celestrak import TLE, fetch_tle
 from marsad.orbits.propagation import to_satellite
@@ -31,6 +32,7 @@ def next_passes(
     start: datetime | None = None,
     *,
     tle_source: TLESource | None = None,
+    status_source: satcat.StatusSource | None = None,
     zone_resolver: ZoneResolver | None = None,
     all_orbit_directions: bool = False,
     include_footprint: bool = False,
@@ -49,11 +51,16 @@ def next_passes(
             MultiPolygon, or with longitudes going past 180 (175 to 185).
         satellites: names (``"SENTINEL-2B"``, ``"S2B"``), families
             (``"sentinel-1"``, ``"sentinel-2"``: members in operation on the
-            start date) or NORAD ids.
+            start date, see ``status_source``) or NORAD ids.
         horizon_days: how far ahead to look, from 0 to 16 days.
         start: timezone-aware start of the search; defaults to now (UTC).
         tle_source: function returning the elements for a NORAD id; defaults to
             CelesTrak with the local cache (:func:`marsad.orbits.celestrak.fetch_tle`).
+        status_source: function returning the SATCAT status of NORAD ids, used to
+            leave nonoperational satellites out of families; defaults to CelesTrak
+            SATCAT with the local cache (:func:`marsad.orbits.satcat.load_status`),
+            which falls back to the hard-coded catalogue when SATCAT is unreachable.
+            Only called when a family is requested.
         zone_resolver: turns a zone name into a polygon.
         all_orbit_directions: also return passes on which the sensor normally
             does not acquire (Sentinel-2 ascending, night-time passes).
@@ -73,7 +80,11 @@ def next_passes(
     )
     begin = (query.start or datetime.now(UTC)).astimezone(UTC)
     # Families expand to the satellites in operation when the search starts.
-    sats: list[Satellite] = resolve_satellites(query.satellites, on=begin)
+    sats: list[Satellite] = resolve_satellites(
+        query.satellites,
+        on=begin,
+        status_source=status_source if status_source is not None else satcat.load_status,
+    )
     geometry = to_geometry(zone, zone_resolver)
     end = begin + timedelta(days=query.horizon_days)
     if end <= begin:

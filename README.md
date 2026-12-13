@@ -113,7 +113,11 @@ for p in next_passes(
 ```
 
 Orbital elements are downloaded from CelesTrak and cached in `data/cache/` (set
-`MARSAD_DATA_DIR` to move it); they are refreshed at most every few hours.
+`MARSAD_DATA_DIR` to move it); they are refreshed at most every few hours. A family such as
+`sentinel-2` leaves out satellites whose mission has ended, from their planned end date or
+as soon as the CelesTrak satellite catalogue (SATCAT) reports them nonoperational or
+decayed; the status is cached for 24 hours, and the built-in end dates are used alone when
+SATCAT cannot be reached. Satellites named explicitly (`S2A`, `40697`) are always included.
 
 A pass already in progress at the start of the search, or still in progress at its end, is
 returned with its real start and end and `overlaps_window_edge=True`; see
@@ -208,7 +212,7 @@ to end tests:
 
 | Level | Where | Needs | Run with |
 | --- | --- | --- | --- |
-| Unit | `tests/unit/`, `tests/test_*.py` | nothing: HTTP is mocked, orbital elements come from `tests/fixtures/` | `pytest -m "not integration"` |
+| Unit | `tests/unit/`, `tests/test_*.py` | nothing: HTTP is mocked, orbital elements come from `tests/fixtures/`, SATCAT status from a pre-filled cache | `pytest -m "not integration"` |
 | Integration | `tests/integration/` | PostGIS from Docker Compose | `pytest -m integration` |
 | End to end | `tests/e2e/` | PostGIS from Docker Compose for the loader tests; nothing for the MCP server over stdio; the `mcp` Compose service and `MARSAD_MCP_URL` for the MCP server over HTTP | `pytest -m e2e` |
 

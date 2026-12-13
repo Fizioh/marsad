@@ -216,6 +216,34 @@ def test_family_follows_the_start_date(tle_source):
     assert {p.satellite for p in named} == {"SENTINEL-2A"}
 
 
+def test_family_leaves_out_satellites_satcat_reports_nonoperational(tle_source):
+    from marsad.orbits.satcat import SatcatRecord
+
+    def status_source(norad_ids):
+        return {62261: SatcatRecord(62261, "SENTINEL-1C", "-", fetched_at=T0)}
+
+    family = next_passes(
+        DEMO_ZONE, ["sentinel-1"], 5, T0, tle_source=tle_source, status_source=status_source
+    )
+    assert {p.satellite for p in family} == {"SENTINEL-1D"}
+    named = next_passes(
+        DEMO_ZONE, ["S1C"], 5, T0, tle_source=tle_source, status_source=status_source
+    )
+    assert {p.satellite for p in named} == {"SENTINEL-1C"}
+
+
+def test_default_status_source_reads_the_satcat_cache(tle_source, tmp_path, monkeypatch):
+    # The default source is CelesTrak SATCAT through the local cache; a fresh cache
+    # entry is used without any request (downloads are blocked in tests).
+    from tle_samples import fill_satcat_cache
+
+    fill_satcat_cache(tmp_path, T0, codes={60989: "D"})
+    monkeypatch.setenv("MARSAD_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("MARSAD_SATCAT_MAX_AGE_HOURS", "1000000")  # keep the cache fresh
+    family = next_passes(DEMO_ZONE, ["sentinel-2"], 5, T0, tle_source=tle_source)
+    assert {p.satellite for p in family} == {"SENTINEL-2A", "SENTINEL-2B"}
+
+
 def ring(west: float, south: float, east: float, north: float) -> list[list[float]]:
     return [[west, south], [east, south], [east, north], [west, north], [west, south]]
 

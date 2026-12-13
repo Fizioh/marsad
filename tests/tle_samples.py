@@ -22,3 +22,22 @@ def load_fixture_tles() -> dict[int, TLE]:
         tle = parse_tle("\n".join(lines[i : i + 3]))
         tles[tle.norad_id] = tle
     return tles
+
+
+def fill_satcat_cache(
+    root: Path, fetched_at: datetime, codes: dict[int, str] | None = None
+) -> None:
+    """Write a fresh SATCAT cache entry for every catalogue satellite under ``root``.
+
+    The status is operational (``+``) unless ``codes`` gives another one. Lets the
+    default SATCAT source run offline: no request is made while the cache is fresh.
+    """
+    from marsad.orbits.catalog import SATELLITES
+    from marsad.orbits.satcat import SatcatRecord, cache_path, write_cache
+
+    codes = codes or {}
+    for sat in SATELLITES:
+        record = SatcatRecord(
+            sat.norad_id, sat.name, codes.get(sat.norad_id, "+"), fetched_at=fetched_at
+        )
+        write_cache(cache_path(sat.norad_id, root), record)
