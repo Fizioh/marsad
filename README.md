@@ -27,6 +27,31 @@ Data is stored in PostgreSQL + PostGIS.
 | `depth_at` | longitude, latitude (WGS84) | depth, data source and resolution; handles land and out-of-coverage points |
 | `maritime_zone_at` | longitude, latitude (WGS84) | the EEZ or territorial sea containing the point, or "high seas" |
 
+## Satellite passes (Python)
+
+The pass prediction already works as a Python function; the MCP tool will wrap it.
+
+```python
+from datetime import UTC, datetime
+
+from marsad.passes import next_passes
+
+zone = {  # GeoJSON polygon, WGS84 longitude/latitude
+    "type": "Polygon",
+    "coordinates": [[[54, 22], [60, 22], [60, 27], [54, 27], [54, 22]]],
+}
+for p in next_passes(
+    zone, ["sentinel-1", "sentinel-2"], horizon_days=3, start=datetime(2026, 12, 13, tzinfo=UTC)
+):
+    print(p.satellite, p.start, p.end, p.max_elevation_deg, p.orbit_direction)
+```
+
+Orbital elements are downloaded from CelesTrak and cached in `data/cache/` (set
+`MARSAD_DATA_DIR` to move it); they are refreshed at most every few hours. See
+[docs/satellites.md](docs/satellites.md) for the supported satellites,
+[docs/swath-model.md](docs/swath-model.md) for the swath assumptions and
+[docs/performance.md](docs/performance.md) for run times.
+
 ## What Marsad does not do (yet)
 
 - No pass prediction for satellites other than Sentinel-1 and Sentinel-2.
@@ -93,6 +118,9 @@ ruff check .
 ruff format --check .
 pytest                      # database tests are skipped if PostGIS is not running
 ```
+
+Unit tests (`tests/unit/`) run offline: orbital elements come from
+`tests/fixtures/` and HTTP calls to CelesTrak are mocked.
 
 Stop the database with `docker compose down` (add `-v` to delete its data).
 
