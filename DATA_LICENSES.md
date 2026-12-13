@@ -1,0 +1,142 @@
+# Data licences and attribution
+
+Marsad does not redistribute any of the datasets below: scripts download them from their
+publishers into `data/raw/` and `data/cache/`, which are never versioned. Each dataset keeps
+its own licence. This file records, for each source, the licence, the attribution to show,
+what is allowed and any usage limits, with a link to the official terms.
+
+Terms were checked against the publishers' official pages on 2026-12-13. Publishers can
+change their terms at any time: the official page always wins over this summary. Points we
+could not confirm on an official page are marked **Not verified**.
+
+None of these datasets is fit for navigation or for any purpose involving safety at sea.
+
+## Summary
+
+| Source | Version used | Licence | Commercial use | Redistribution | Usage limits |
+| --- | --- | --- | --- | --- | --- |
+| [GEBCO Grid](#gebco-grid) | GEBCO_2026 | Public domain, with conditions | Allowed | Allowed | None stated |
+| [EMODnet Bathymetry](#emodnet-bathymetry) | DTM 2024 | CC BY 4.0 | Allowed by CC BY 4.0 | Allowed by CC BY 4.0 | None stated; does not cover the demonstration area |
+| [Marine Regions](#marine-regions-maritime-boundaries) | Maritime Boundaries v12 | CC BY 4.0 | See section | Publisher asks not to offer the files for download elsewhere | None stated |
+| [CelesTrak](#celestrak-gp-orbital-elements) | GP elements, live | No licence stated | Not verified | Not verified | Strict download frequency rules |
+
+## GEBCO Grid
+
+- **Product:** GEBCO_2026 Grid, released on 27 April 2026, global, 15 arc-second intervals.
+  It supersedes GEBCO_2025.
+- **Licence:** the GEBCO Grid is placed in the public domain and may be used free of charge,
+  subject to the conditions of its terms of use.
+- **Allowed:** copy, publish, distribute and transmit the grid; adapt it; exploit it
+  commercially, including by combining it with other information or including it in your
+  own product.
+- **Conditions:**
+  - acknowledge the source;
+  - do not suggest official status, or that GEBCO, the IHO or the IOC endorse your use;
+  - do not mislead others about the grid or its source.
+- **Disclaimer:** provided "as is", without guarantee of accuracy or completeness. It must not
+  be used for navigation or for any purpose involving safety at sea.
+- **Attribution text** (recommended citation on the GEBCO_2026 page):
+
+  > GEBCO Bathymetric Compilation Group 2026 (2026). The GEBCO_2026 Grid - a continuous
+  > terrain model for oceans and land at 15 arc-second intervals. NERC EDS British
+  > Oceanographic Data Centre NOC. doi:10.5285/4f68d5c7-45eb-f999-e063-7086abc036fa
+
+- **Usage limits:** none stated.
+- **Official terms:** <https://www.gebco.net/data-products/gridded-bathymetry/terms-of-use>
+- **Product page:** <https://www.gebco.net/data-products-gridded-bathymetry-data/gebco2026-grid>
+- **Release note:** <https://www.gebco.net/news/release-gebco2026-grid>
+
+## EMODnet Bathymetry
+
+- **Product:** EMODnet Digital Bathymetry (DTM 2024), grid of 1/16 x 1/16 arc minute
+  (about 115 m).
+- **Coverage warning:** the DTM covers European seas (and the Caribbean). Its published
+  extent on the EMODnet ERDDAP server is longitude -36 to 43 E, latitude 15 to 90 N, so it
+  does **not** cover the Marsad demonstration area (54 to 60 E). Marsad uses GEBCO there;
+  EMODnet is listed for future areas.
+- **Licence:** data products created by EMODnet are owned by the European Union and licensed
+  under [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/),
+  unless indicated otherwise. Underlying survey data sets from other originators keep their
+  own terms, listed in each record's metadata.
+- **Allowed:** what CC BY 4.0 allows: share and adapt, including for commercial purposes,
+  with attribution. EMODnet states that it aims to provide data "free of restrictions of use
+  and free of costs". It does not state separate commercial or redistribution rules.
+- **Disclaimer:** "DO NOT USE FOR NAVIGATION" (product metadata).
+- **Attribution text** (from the EMODnet terms of use, for data products):
+
+  > This data product was created by EMODnet, owned by the European Union and licensed
+  > under CC BY 4.0.
+
+  and, for a derived work: "Information used in this [type of derived work] was made
+  available by EMODnet, founded by EC DG MARE and funded by EMFAF."
+
+  Cite the product with its DOI: <https://doi.org/10.12770/cf51df64-56f9-4a99-b1aa-36b8d7b743a1>
+  (labelled "DOI of the EMODnet DTM 2024" in the EMODnet catalogue). **Not verified:** the
+  exact author string EMODnet recommends for this DOI; the catalogue record does not print one.
+- **Usage limits:** none stated.
+- **Official terms:** <https://emodnet.ec.europa.eu/en/terms-use-emodnet-online-services-data-and-data-products>
+- **Product page:** <https://emodnet.ec.europa.eu/en/emodnet-bathymetry-dtm-2024-release>
+- **Extent:** <https://erddap.emodnet.eu/erddap/griddap/bathymetry_dtm_2024.fgdc>
+
+## Marine Regions (Maritime Boundaries)
+
+- **Product:** Maritime Boundaries Geodatabase: Maritime Boundaries and Exclusive Economic
+  Zones (200NM), version 12 (2023), the latest version listed on the Marine Regions sources
+  page. Published by the Flanders Marine Institute (VLIZ).
+- **Licence:** "Marine Regions' products have been licensed under CC-BY since Maritime
+  Boundaries version 11 (2019)"; the site links to
+  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- **Allowed:** what CC BY 4.0 allows, with attribution. Two points to respect:
+  - VLIZ "kindly request[s] our users not to make our products available for download
+    elsewhere" and to refer people to marineregions.org for the latest versions. Marsad is
+    designed never to serve the boundary files themselves, only answers to point queries.
+  - The disclaimer says Marine Regions "is developed solely for scientific, educational and
+    research purposes" and "is not meant to be used for legal, economical (in the sense of
+    exploration of natural resources) or navigational purposes". It asks users to contact
+    VLIZ for uses beyond the licence terms. **Not verified:** how VLIZ reconciles this
+    wording with the commercial use that CC BY 4.0 permits; contact VLIZ before any
+    commercial use.
+- **Disclaimer:** "The data has no legal value whatsoever." VLIZ expresses no opinion about
+  the legal status of any country, territory or area, or about its boundaries.
+- **Attribution text** (preferred citation on the sources page):
+
+  > Flanders Marine Institute (2023). Maritime Boundaries Geodatabase: Maritime Boundaries
+  > and Exclusive Economic Zones (200NM), version 12. Available online at
+  > https://www.marineregions.org/. https://doi.org/10.14284/632
+
+- **Usage limits:** none stated.
+- **Official terms:** <https://www.marineregions.org/disclaimer.php>
+- **Product page:** <https://www.marineregions.org/sources.php>
+
+## CelesTrak (GP orbital elements)
+
+- **Product:** general perturbations (GP) orbital elements, queried from
+  `https://celestrak.org/NORAD/elements/gp.php` (for example by `CATNR` or `GROUP`, with a
+  `FORMAT` such as `JSON` or `TLE`). The elements come from US government Space
+  Surveillance Network data, received through Space-Track.
+- **Licence:** **Not verified.** Neither the usage policy nor the GP documentation states a
+  licence. CelesTrak describes its resources as freely available to all users.
+- **Allowed (commercial use, redistribution):** **Not verified.** CelesTrak publishes no
+  terms on these points. The upstream US government data is also distributed by
+  Space-Track under its own user agreement, which we have not reviewed. Marsad is designed
+  to store the elements locally for its own computations, not to republish them.
+- **Attribution text:** none required on the official pages. Marsad credits the source as
+  "Orbital elements: CelesTrak (https://celestrak.org)".
+- **Usage limits** (usage policy and GP documentation):
+  - CelesTrak checks for new GP data once every 2 hours: do not query more often.
+  - Download only the data you need, when you are going to use it, and only once per update.
+    Since 26 March 2026 this is enforced: repeated requests get HTTP 403 until the data
+    updates.
+  - Do not query the directory listings more than once per hour.
+  - On HTTP 301, 403, 404 or 500, stop and report to a human instead of retrying. More than
+    50 such errors in 2 hours gets the IP address firewalled.
+  - Downloading more than 100 MB a day may get the client blocked.
+  - Marsad's downloader must cache elements and respect these rules.
+- **Official terms:** <https://celestrak.org/usage-policy.php>
+- **Formats and query rules:** <https://celestrak.org/NORAD/documentation/gp-data-formats.php>
+
+## Demonstration data in this repository
+
+`data/demo/` is the only data versioned here. It contains a polygon drawn for Marsad and a
+list of depth control points taken from published PANGAEA datasets, each licensed under
+CC BY 3.0 or CC BY 4.0 and cited point by point. See [data/demo/README.md](data/demo/README.md).
