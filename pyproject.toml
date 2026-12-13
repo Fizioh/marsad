@@ -21,6 +21,7 @@ dependencies = []
 
 [project.optional-dependencies]
 dev = [
+    "psycopg[binary]>=3.2",
     "pytest>=8",
     "ruff>=0.8",
 ]
@@ -34,6 +35,9 @@ packages = ["src/marsad"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra"
+markers = [
+    "integration: needs the PostGIS database from docker compose",
+]
 
 [tool.ruff]
 line-length = 100
