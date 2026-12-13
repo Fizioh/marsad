@@ -97,3 +97,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   ±180° or as a polygon whose longitudes go past 180° (zone longitudes from -360° to 360°);
   both forms give the same passes, and footprints are returned split at the antimeridian.
   Zones spanning more than 180° of real longitude are still refused (#7).
+- The Sentinel-1 IW swath uses the incidence angles at its near and far edges at the minimum
+  orbit altitude (30.86° to 46.00°, SentiWiki) instead of the 29.1° to 46.0° envelope over
+  the orbit: it is 250 km wide at 693 km, the nominal IW swath, instead of 274 km, and pass
+  start and end times are no longer up to about 3 seconds too generous (#9).
