@@ -21,3 +21,5 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   loads it into `marsad.bathymetry` as PostGIS raster tiles.
 - `marsad-load-zones`: downloads Marine Regions EEZ and territorial seas over the
   demonstration area from the Marine Regions WFS and loads them into `marsad.maritime_zones`.
+- `depth_at(lon, lat)`: depth in metres (positive down), source and resolution from the
+  finest loaded grid, with explicit `land` and `out_of_coverage` results.

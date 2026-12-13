@@ -120,6 +120,20 @@ marsad-load-zones
 Rasters are read and clipped with rasterio and written with `ST_SetValues`, so neither
 `raster2pgsql` nor a system GDAL is needed. Run any loader with `--help` for its options.
 
+Once loaded, the lookups can be called from Python (they return Pydantic models):
+
+```python
+from marsad.bathymetry import depth_at
+
+depth_at(56.5, 25.0)
+# DepthResult(status='sea', depth_m=..., elevation_m=..., source='GEBCO_2024',
+#             resolution_arcsec=15.0, ...)
+```
+
+`depth_m` is a depth: metres below mean sea level, **positive down**. `elevation_m` is the
+raw grid value, positive up as in GEBCO. Points where the grid is at or above 0 m have
+`status='land'` and no depth; points with no loaded data have `status='out_of_coverage'`.
+
 ## Contributing
 
 Contributions are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) first: it explains
