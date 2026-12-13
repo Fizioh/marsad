@@ -61,6 +61,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   grid source and resolution, summary statistics, date and Marsad version) to stdout or a
   file (OP-26).
 
+- `marsad-validate-passes`: measures predicted passes against ESA acquisition plans
+  (KML) following the validation protocol, and writes the results table and report.
+
 ### Changed
 
 - Families (`sentinel-1`, `sentinel-2`) also leave out satellites that the CelesTrak
