@@ -161,7 +161,12 @@ attribution and usage limits are listed in [DATA_LICENSES.md](DATA_LICENSES.md).
 
 ## Development setup
 
-Requirements: Python 3.11 or later, Docker with Docker Compose, Git.
+Requirements: Python 3.11 or later (with `venv`), Docker with Docker Compose v2, Git.
+On Debian or Ubuntu, that is `sudo apt install git python3-venv libexpat1` (use `python3`
+where the commands below say `python`); `libexpat1` is needed by the rasterio wheel and is
+missing from minimal images such as `python:3.13-slim`. Measured on a clean container, the
+whole setup takes about a minute, plus the image downloads: see
+[docs/install-check.md](docs/install-check.md).
 
 ```bash
 git clone https://github.com/Fizioh/marsad.git
@@ -173,9 +178,9 @@ source .venv/bin/activate
 pip install -e ".[dev]"
 pre-commit install
 
-# Local database (PostgreSQL 17 + PostGIS 3.5, raster included)
+# Local database (PostgreSQL 17 + PostGIS 3.5, raster included) and the MCP server
 cp .env.example .env        # then set POSTGRES_PASSWORD and MARSAD_READER_PASSWORD
-docker compose up -d --wait
+docker compose up -d --wait # the first run downloads PostGIS and builds the server image
 
 # Checks
 ruff check .
@@ -183,7 +188,11 @@ ruff format --check .
 pytest                      # database tests are skipped if PostGIS is not running
 ```
 
-Stop the database with `docker compose down` (add `-v` to delete its data).
+Pick any two different values for the passwords, for example with `openssl rand -hex 16`.
+If port 5432 or 8000 is already used on your machine (by a local PostgreSQL, for example),
+set `POSTGRES_PORT` or `MARSAD_MCP_PORT` in `.env`. Stop the stack with
+`docker compose down` (add `-v` to delete its data). The data itself is loaded separately,
+see [loading the data](#loading-the-data).
 
 ### Tests
 

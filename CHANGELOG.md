@@ -61,5 +61,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `POSTGRES_USER`. Set `MARSAD_READER_PASSWORD` in `.env`; for a database created before
   this change, add the account with
   `docker compose exec db bash /docker-entrypoint-initdb.d/30_marsad_reader.sh`.
+- Development setup in the README: system packages for Debian/Ubuntu (including
+  `libexpat1` for rasterio), port clashes and password generation, after a timed run on a
+  clean container recorded in `docs/install-check.md`.
 - The database health check connects over TCP, so it no longer reports the database as
   ready while the initialisation scripts are still running.
