@@ -61,6 +61,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   grid source and resolution, summary statistics, date and Marsad version) to stdout or a
   file (OP-26).
 
+- `marsad-validate-passes`: measures predicted passes against ESA acquisition plans
+  (KML) following the validation protocol, and writes the results table and report.
 - Technical note on block 1 (draft until the validation results are in) and release
   procedure (`docs/technical-note.md`, `docs/releasing.md`).
 

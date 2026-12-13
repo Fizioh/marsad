@@ -126,6 +126,23 @@ supported satellites,
 [docs/swath-model.md](docs/swath-model.md) for the swath assumptions and
 [docs/performance.md](docs/performance.md) for run times.
 
+### Measuring pass accuracy
+
+`marsad-validate-passes` runs the [validation protocol](docs/validation-protocol.md): it
+compares the predicted passes with the acquisition plans published by ESA (KML files) over
+the demonstration area and writes `validation/passes-<start>.csv` (one row per pass or data
+take) and `validation/passes-<start>.md` (metrics, thresholds, PASS or FAIL, plan files,
+element epochs, commit). It downloads nothing: save the plans and the element sets first and
+keep them with the results, so anyone can replay the measurement.
+
+```bash
+marsad-validate-passes --start 2026-12-14 --days 14 \
+    --tle validation/elements-2026-12-14.txt \
+    --plans plans/S1C_*.kml plans/S1D_*.kml plans/S2B_*.kml plans/S2C_*.kml
+```
+
+The command exits with 1 when a threshold is not met; the results are published either way.
+
 ## What Marsad does not do (yet)
 
 - No pass prediction for satellites other than Sentinel-1 and Sentinel-2.
