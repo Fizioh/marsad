@@ -90,8 +90,15 @@ It applies the same limits as the MCP tools. Errors are `{"detail": "..."}` with
 that says where the problem is: 404 for an unknown zone name, 422 for invalid input, 502
 when CelesTrak or the catalogue fails, 503 when the database is unreachable or the data is
 not loaded, 504 when a query times out. Browsers may call it only from the origins listed
-in `MARSAD_CORS_ORIGINS` (comma separated; none by default, `http://localhost:5173` in
-Docker Compose).
+in `MARSAD_CORS_ORIGINS` (comma separated; none by default; the map's development
+server, `http://127.0.0.1:5173` and `http://localhost:5173`, in Docker Compose).
+
+## Map
+
+[`web/`](web/README.md) holds a 2D map of the demonstration area (React, TypeScript,
+MapLibre GL JS): GEBCO bathymetry and Marine Regions boundaries from their publishers' web
+map services, and the depth and maritime zone of any clicked point from the HTTP API.
+`cd web && npm ci && npm run dev`, then open `http://127.0.0.1:5173`.
 
 ## Run with Docker
 

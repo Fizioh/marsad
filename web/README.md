@@ -1,0 +1,38 @@
+# Marsad map
+
+A 2D map of the demonstration area (Strait of Hormuz and Gulf of Oman), built with React,
+TypeScript, Vite and [MapLibre GL JS](https://maplibre.org/). It shows:
+
+- the GEBCO bathymetry, from the [GEBCO web map service](https://www.gebco.net/data-products/gebco-web-services);
+- the maritime boundaries (EEZ and 12 nautical mile limits), from the
+  [Marine Regions web map service](https://www.marineregions.org/webservices.php);
+- the demonstration area, dashed;
+- on click, the depth and maritime zone at the point, asked to the Marsad
+  [HTTP API](../README.md#http-api).
+
+Both layers are drawn from the publishers' own services, so Marsad serves no copy of
+their data (see [DATA_LICENSES.md](../DATA_LICENSES.md)).
+
+## Run it
+
+Needs Node.js 20 or later, and the HTTP API for the click lookups (`docker compose up -d
+--wait` at the repository root starts it on port 8080, with this map's origin allowed).
+
+```bash
+cd web
+npm ci
+cp .env.example .env.local   # optional: VITE_MARSAD_API_URL, default http://127.0.0.1:8080
+npm run dev                  # http://127.0.0.1:5173
+```
+
+## Checks
+
+```bash
+npm run lint        # ESLint (typescript-eslint, React hooks rules)
+npm run typecheck   # TypeScript, strict
+npm test            # Vitest: map style and API client, no network
+npm run build       # production build in dist/
+```
+
+The map style lives in `src/style.ts` and the API client in `src/api.ts`, so both are
+tested without a browser.

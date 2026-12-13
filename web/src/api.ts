@@ -1,0 +1,80 @@
+import { API_URL } from "./config";
+
+/** Answer of GET /v1/depth (DepthResult). */
+export interface Depth {
+  status: "sea" | "land" | "out_of_coverage";
+  depth_m: number | null;
+  elevation_m: number | null;
+  source: string | null;
+}
+
+/** Answer of GET /v1/zone (ZoneResult). */
+export interface Zone {
+  zone_type: "territorial_sea" | "eez" | "land" | "high_seas" | "out_of_coverage";
+  name: string | null;
+  sovereign: string | null;
+}
+
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    message: string,
+  ) {
+    super(message);
+    this.name = "ApiError";
+  }
+}
+
+async function get<T>(path: string, params: Record<string, number>, fetcher = fetch): Promise<T> {
+  const query = new URLSearchParams(
+    Object.entries(params).map(([key, value]) => [key, String(value)]),
+  );
+  const response = await fetcher(`${API_URL}${path}?${query.toString()}`);
+  if (!response.ok) {
+    let message = `${response.status} ${response.statusText}`;
+    try {
+      const body = (await response.json()) as { detail?: unknown };
+      if (typeof body.detail === "string") message = body.detail;
+    } catch {
+      // keep the status line
+    }
+    throw new ApiError(response.status, message);
+  }
+  return (await response.json()) as T;
+}
+
+/** Depth and maritime zone at a point, asked in parallel. */
+export async function lookupPoint(lon: number, lat: number, fetcher = fetch) {
+  const [depth, zone] = await Promise.allSettled([
+    get<Depth>("/v1/depth", { lon, lat }, fetcher),
+    get<Zone>("/v1/zone", { lon, lat }, fetcher),
+  ]);
+  return { depth, zone };
+}
+
+/** One line describing a depth answer. */
+export function describeDepth(depth: Depth): string {
+  switch (depth.status) {
+    case "sea":
+      return `Depth ${Math.round(depth.depth_m ?? 0)} m`;
+    case "land":
+      return depth.elevation_m === null ? "Land" : `Land, ${Math.round(depth.elevation_m)} m high`;
+    default:
+      return "No bathymetry loaded here";
+  }
+}
+
+/** One line describing a zone answer. */
+export function describeZone(zone: Zone): string {
+  switch (zone.zone_type) {
+    case "territorial_sea":
+    case "eez":
+      return zone.name ?? zone.zone_type;
+    case "land":
+      return "Land";
+    case "high_seas":
+      return "High seas";
+    default:
+      return "No zone data loaded here";
+  }
+}

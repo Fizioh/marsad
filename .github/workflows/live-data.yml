@@ -15,6 +15,8 @@ on:
       - src/marsad/orbits/satcat.py
       - db/**
       - src/marsad/images/**
+      - web/src/config.ts
+      - web/src/style.ts
   schedule:
     - cron: "0 5 * * 1"  # Mondays 05:00 UTC
 
@@ -26,6 +28,34 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  map-services:
+    # The map draws GEBCO and Marine Regions from the publishers' web map services.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Layers advertised and a tile over the demonstration area
+        run: |
+          set -euo pipefail
+          check() {
+            local name=$1 base=$2 layers=$3
+            curl -fsS --max-time 60 "$base?service=WMS&request=GetCapabilities&version=1.1.1" -o caps.xml
+            for layer in ${layers//,/ }; do
+              # A workspace endpoint may list its layers without the workspace prefix.
+              grep -Eq "<Name>([A-Za-z]+:)?${layer#*:}</Name>" caps.xml || {
+                echo "::error::$name: layer $layer not advertised"
+                grep -o "<Name>[^<]*</Name>" caps.xml | head -50
+                exit 1
+              }
+            done
+            # Demonstration area (54-60 E, 22-27 N) in Web Mercator.
+            curl -fsS --max-time 60 -o tile.png -w "$name tile: %{http_code} %{content_type} %{size_download} bytes in %{time_total} s\n" \
+              "$base?service=WMS&request=GetMap&version=1.1.1&layers=$layers&styles=&format=image/png&transparent=true&srs=EPSG:3857&width=256&height=256&bbox=6011253,2511525,6679169,3123472"
+            file tile.png | grep -q "PNG image" || { echo "::error::$name: GetMap did not return a PNG"; head -c 500 tile.png; exit 1; }
+            echo "- $name: layers $layers advertised, tile OK" >> "$GITHUB_STEP_SUMMARY"
+          }
+          check GEBCO https://wms.gebco.net/mapserv GEBCO_LATEST
+          check "Marine Regions" https://geo.vliz.be/geoserver/MarineRegions/wms MarineRegions:eez_boundaries,MarineRegions:eez_12nm
+
   celestrak:
     runs-on: ubuntu-latest
     timeout-minutes: 10
