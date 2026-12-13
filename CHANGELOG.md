@@ -66,6 +66,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Technical note on block 1 (draft until the validation results are in) and release
   procedure (`docs/technical-note.md`, `docs/releasing.md`).
 
+- Live data check workflow: loaders, CelesTrak elements and SATCAT against the real
+  services, by hand, weekly and on pull requests that change the download code.
+
 ### Changed
 
 - Families (`sentinel-1`, `sentinel-2`) also leave out satellites that the CelesTrak
