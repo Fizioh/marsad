@@ -2,6 +2,10 @@
 
 ``marsad.maritime_zone_coverage`` records the area each loaded layer was clipped to, so a
 lookup can tell "no zone here" (high seas) from "no data loaded here" (out of coverage).
+
+EEZ and territorial sea polygons exclude land, so a point on land is in no zone. To tell it
+from the high seas, the lookup reads the bathymetry grid (``marsad.bathymetry``) at points
+that fall in no zone: a grid value of 0 m or above means land.
 """
 
 from __future__ import annotations
@@ -11,7 +15,7 @@ from typing import Literal
 import psycopg
 from pydantic import BaseModel, Field
 
-from marsad import db
+from marsad import bathymetry, db
 from marsad.models import DataNotLoadedError, Point
 
 ZONE_TYPES = ("territorial_sea", "eez")
@@ -74,8 +78,17 @@ class ZoneResult(BaseModel):
 
     - ``territorial_sea`` or ``eez``: the point is in that zone (described by ``name``,
       ``sovereign``, ...). A territorial sea wins over the EEZ that also contains it;
-    - ``high_seas``: the point is inside the area where EEZs were loaded but in no zone;
+    - ``land``: the point is inside the area where EEZs were loaded, in no zone, and the
+      loaded bathymetry grid is at or above 0 m there. ``source`` names that grid;
+    - ``high_seas``: the point is inside the area where EEZs were loaded, in no zone, and
+      not known to be on land. Without a loaded bathymetry grid covering the point (no
+      ``marsad.bathymetry`` table, no grid there, or a nodata pixel), land cannot be told
+      from the high seas and a point on land is also reported as ``high_seas``;
     - ``out_of_coverage``: no EEZ data was loaded for this point, so nothing can be said.
+
+    Land is only checked for points in no zone: a coastal pixel at or above 0 m inside a
+    territorial sea or EEZ still reports that zone. The land test is as coarse as the grid
+    (about 460 m for GEBCO's 15 arc-seconds), so points near the coast can go either way.
 
     A point on a boundary counts as inside the zone. ``also_in`` lists the other zones
     containing the point: the EEZ around a territorial sea, a neighbour on a shared
@@ -84,7 +97,7 @@ class ZoneResult(BaseModel):
 
     longitude: float
     latitude: float
-    zone_type: Literal["territorial_sea", "eez", "high_seas", "out_of_coverage"]
+    zone_type: Literal["territorial_sea", "eez", "land", "high_seas", "out_of_coverage"]
     name: str | None = None
     sovereign: str | None = None
     territory: str | None = None
@@ -114,7 +127,9 @@ TABLES = ("marsad.maritime_zones", "marsad.maritime_zone_coverage")
 def maritime_zone_at(
     lon: float, lat: float, *, conn: psycopg.Connection | None = None
 ) -> ZoneResult:
-    """Return the maritime zone containing a WGS84 point, or "high seas".
+    """Return the maritime zone containing a WGS84 point, "land" or "high seas".
+
+    See :class:`ZoneResult` for the cases, including how land is detected.
 
     Raises ``pydantic.ValidationError`` (a ``ValueError``) for invalid coordinates and
     :class:`~marsad.models.DataNotLoadedError` if the zone tables do not exist.
@@ -137,9 +152,20 @@ def maritime_zone_at(
         first, *others = found
         return ZoneResult(**base, **first.model_dump(), also_in=others)
 
-    if conn.execute(EEZ_COVERAGE_QUERY, params).fetchone()[0]:
-        return ZoneResult(**base, zone_type="high_seas", name="High seas")
-    return ZoneResult(**base, zone_type="out_of_coverage")
+    if not conn.execute(EEZ_COVERAGE_QUERY, params).fetchone()[0]:
+        return ZoneResult(**base, zone_type="out_of_coverage")
+    land_source = _land_source(conn, point)
+    if land_source is not None:
+        return ZoneResult(**base, zone_type="land", name="Land", source=land_source)
+    return ZoneResult(**base, zone_type="high_seas", name="High seas")
+
+
+def _land_source(conn: psycopg.Connection, point: Point) -> str | None:
+    """Name of the bathymetry grid that puts ``point`` on land, or None if not known."""
+    if not bathymetry.table_exists(conn):
+        return None
+    depth = bathymetry.depth_at(point.longitude, point.latitude, conn=conn)
+    return depth.source if depth.status == "land" else None
 
 
 class UnknownZoneError(LookupError):

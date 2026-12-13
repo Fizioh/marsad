@@ -84,8 +84,9 @@ LIMIT 1
 """
 
 
-def _table_exists(conn: psycopg.Connection, table: str) -> bool:
-    return conn.execute("SELECT to_regclass(%s) IS NOT NULL", (table,)).fetchone()[0]
+def table_exists(conn: psycopg.Connection) -> bool:
+    """Whether ``marsad.bathymetry`` exists (it may still be empty)."""
+    return conn.execute("SELECT to_regclass(%s) IS NOT NULL", (TABLE,)).fetchone()[0]
 
 
 def depth_at(lon: float, lat: float, *, conn: psycopg.Connection | None = None) -> DepthResult:
@@ -99,7 +100,7 @@ def depth_at(lon: float, lat: float, *, conn: psycopg.Connection | None = None) 
         with db.connect(autocommit=True) as own:
             return depth_at(lon, lat, conn=own)
 
-    if not _table_exists(conn, TABLE):
+    if not table_exists(conn):
         raise DataNotLoadedError(f"{TABLE} does not exist: run marsad-load-bathymetry")
     row = conn.execute(DEPTH_QUERY, {"lon": point.longitude, "lat": point.latitude}).fetchone()
     base = {"longitude": point.longitude, "latitude": point.latitude}

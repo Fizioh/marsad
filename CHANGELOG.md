@@ -43,3 +43,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `zone_geometry(name)`: polygon of a loaded maritime zone by name, so `next_passes`
   accepts zone names.
 - End-to-end test that runs the MCP server over stdio.
+
+### Fixed
+
+- `maritime_zone_at` returns `zone_type="land"` instead of "high seas" for a point in no
+  zone where the loaded bathymetry grid is at or above 0 m. Without bathymetry covering the
+  point, land is still reported as "high seas" (#5).

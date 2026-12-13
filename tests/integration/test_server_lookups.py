@@ -6,8 +6,10 @@ import contextlib
 import pytest
 from mcp import Client
 
-from marsad import db
+from marsad import bathymetry, db
 from marsad.server import create_server
+
+from .conftest import insert_raster
 
 pytestmark = pytest.mark.integration
 
@@ -50,6 +52,17 @@ def test_maritime_zone_at_tool_reports_high_seas(synthetic_zones, use_test_conne
     use_test_connection(synthetic_zones)
     result = call("maritime_zone_at", {"longitude": 13.5, "latitude": 11})
     assert result.structured_content["zone_type"] == "high_seas"
+
+
+def test_maritime_zone_at_tool_reports_land(synthetic_zones, use_test_connection):
+    bathymetry.ensure_schema(synthetic_zones)
+    synthetic_zones.execute("DELETE FROM marsad.bathymetry")
+    insert_raster(synthetic_zones, "SYNTH_LAND", [[12]], west=13, north=12, res=1.0)
+    use_test_connection(synthetic_zones)
+    result = call("maritime_zone_at", {"longitude": 13.5, "latitude": 11.5})
+    assert not result.is_error
+    assert result.structured_content["zone_type"] == "land"
+    assert result.structured_content["source"] == "SYNTH_LAND"
 
 
 def test_next_passes_tool_accepts_a_zone_name(synthetic_zones, use_test_connection, tle_source):

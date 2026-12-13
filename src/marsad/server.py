@@ -39,7 +39,7 @@ INSTRUCTIONS = """\
 Marsad answers three questions about the ocean from open data:
 - next_passes: when Sentinel-1 (radar) and Sentinel-2 (optical) swaths will cover a sea area.
 - depth_at: water depth at a point (GEBCO bathymetry).
-- maritime_zone_at: the EEZ or territorial sea containing a point, or high seas.
+- maritime_zone_at: the EEZ or territorial sea containing a point, land, or high seas.
 Coordinates are WGS84 longitude and latitude in degrees. Times are UTC.
 Predictions are geometric: a pass means the sensor could image the area, not that an
 image was acquired. Depths and boundaries are not fit for navigation or legal use.
@@ -160,10 +160,12 @@ def create_server(*, tle_source: TLESource | None = None) -> MCPServer:
 
     @server.tool(name="maritime_zone_at", title="Maritime zone at a point", annotations=READ_ONLY)
     def maritime_zone_at_tool(longitude: Longitude, latitude: Latitude) -> ZoneResult:
-        """The maritime zone containing a point: territorial sea, EEZ, or high seas.
+        """The maritime zone containing a point: territorial sea, EEZ, land, or high seas.
 
         A territorial sea wins over the EEZ around it; ``also_in`` lists other zones
-        that contain the point. 'out_of_coverage' means no zone data is loaded there.
+        that contain the point. 'land' means the point is in no zone and the loaded
+        bathymetry grid is at or above 0 m there; where no grid is loaded, land is
+        reported as 'high_seas'. 'out_of_coverage' means no zone data is loaded there.
         Boundaries come from Marine Regions and have no legal value.
         """
         return _call(maritime_zone_at, longitude, latitude)
