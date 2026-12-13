@@ -50,6 +50,12 @@ def test_other_images_do_not_count(image):
     assert result.image_ids == []
 
 
+def test_sentinel_2_tiles_carry_the_datatake_start():
+    t = datetime(2026, 12, 10, 6, 52, tzinfo=UTC)
+    (result,) = match([_pass(t)], [_image(t - timedelta(minutes=25))], NOW)
+    assert result.status == "image_found"
+
+
 def test_recent_passes_may_not_be_published_yet():
     (result,) = match([_pass(NOW - timedelta(hours=5))], [], NOW)
     assert result.status == "not_yet_published"

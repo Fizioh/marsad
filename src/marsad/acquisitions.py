@@ -26,6 +26,10 @@ MAX_CHECK_DAYS = 30
 #: Slack around a pass when matching acquisition times: catalogue times are those of a
 #: scene or tile, which can start a little before the swath reaches the zone.
 MATCH_TOLERANCE = timedelta(minutes=2)
+#: Sentinel-2 tiles carry the start time of the whole datatake, which can begin long
+#: before the satellite reaches the zone. The same satellite passes again only one orbit
+#: (about 100 minutes) later, so looking this far back cannot pick another pass.
+S2_DATATAKE_LOOKBACK = timedelta(minutes=60)
 #: Images can take this long to appear in the catalogue after acquisition.
 PUBLICATION_DELAY = timedelta(hours=48)
 
@@ -58,7 +62,8 @@ def match(
     now = now or datetime.now(UTC)
     results = []
     for p in passes:
-        begin, end = p.start - MATCH_TOLERANCE, p.end + MATCH_TOLERANCE
+        lookback = S2_DATATAKE_LOOKBACK if p.sensor.startswith("s2") else MATCH_TOLERANCE
+        begin, end = p.start - lookback, p.end + MATCH_TOLERANCE
         found = [
             image.id
             for image in images
@@ -123,7 +128,7 @@ def check_passes(
     images = (
         images_over(
             zone,
-            start - MATCH_TOLERANCE,
+            start - S2_DATATAKE_LOOKBACK,
             end + MATCH_TOLERANCE,
             families,
             limit=PAGE_SIZE * MAX_PAGES,

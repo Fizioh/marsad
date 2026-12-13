@@ -148,6 +148,17 @@ jobs:
           for r in results:
               p = r.passage
               print(f"| {p.start:%Y-%m-%d %H:%M:%S} | {p.satellite} | {p.orbit_direction} | {r.status} | {len(r.image_ids)} |")
+          # Nearest image of the same satellite for unmatched passes, to tune the matching.
+          from marsad.images import search_images
+          images = search_images(tuple(DEMO_BBOX), end - timedelta(days=15), end, limit=1000)
+          print("\n| Unmatched pass (UTC) | Satellite | Nearest image of that satellite (min) |")
+          print("| --- | --- | ---: |")
+          for r in results:
+              if r.status == "no_image":
+                  p = r.passage
+                  deltas = [(i.acquired - p.start).total_seconds() / 60 for i in images if i.satellite == p.satellite]
+                  nearest = min(deltas, key=abs, default=None)
+                  print(f"| {p.start:%Y-%m-%d %H:%M} | {p.satellite} | {nearest if nearest is None else round(nearest, 1)} |")
           assert results, "no pass predicted over the demonstration area in 14 days"
           assert any(r.status == "image_found" for r in results), "no pass matched an image"
           PY
