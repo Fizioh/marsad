@@ -22,3 +22,6 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Simplified swath models for Sentinel-1 IW and Sentinel-2 MSI, and swath polygons.
 - Passes of a swath over a zone polygon: start, end, maximum elevation, direction.
 - `next_passes(zone, satellites, horizon_days, start)` with Pydantic types.
+- Data licences and required attribution for GEBCO, EMODnet Bathymetry, Marine Regions and
+  CelesTrak (`DATA_LICENSES.md`).
+- Demonstration area polygon and depth control points with cited sources (`data/demo/`).

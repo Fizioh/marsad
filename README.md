@@ -92,8 +92,8 @@ Work is split into blocks. Each block ends with a review before the next one sta
 | [EMODnet Bathymetry](https://emodnet.ec.europa.eu/en/bathymetry) | higher resolution bathymetry where available |
 | [Marine Regions](https://www.marineregions.org) | EEZs and territorial seas |
 
-Downloaded data is never committed to this repository. Each source's licence and required
-attribution will be listed in `DATA_LICENSES.md`.
+Downloaded data is never committed to this repository. Each source's licence, required
+attribution and usage limits are listed in [DATA_LICENSES.md](DATA_LICENSES.md).
 
 ## Development setup
 
