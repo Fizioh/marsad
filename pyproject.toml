@@ -55,7 +55,7 @@ testpaths = ["tests"]
 addopts = "-ra"
 markers = [
     "integration: needs the PostGIS database from docker compose",
-    "e2e: runs a loader command end to end, then the lookups (also marked integration)",
+    "e2e: runs a command end to end: the loaders (with integration), or the MCP server over stdio",
     "slow: takes more than a few seconds; deselect with -m 'not slow'",
 ]
 
