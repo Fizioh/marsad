@@ -40,16 +40,56 @@ virtual environment:
   "mcpServers": {
     "marsad": {
       "command": "/path/to/marsad/.venv/bin/marsad-mcp",
-      "env": { "POSTGRES_PASSWORD": "your local password" }
+      "env": { "MARSAD_READER_PASSWORD": "the value from your .env" }
     }
   }
 }
 ```
 
 For remote clients, `marsad-mcp --transport streamable-http --host 127.0.0.1 --port 8000`
-serves MCP over HTTP at `/mcp`. All tools are read-only. `next_passes` accepts zones of up to
-100 square degrees and horizons of up to 16 days; invalid input returns a tool error that
-explains what to change.
+serves MCP over HTTP at `/mcp` (or use the [Docker image](#run-with-docker)).
+
+### Read-only access and request limits
+
+The server cannot change the database, by construction:
+
+- It connects as a dedicated account, `marsad_reader` (`MARSAD_READER_USER` and
+  `MARSAD_READER_PASSWORD` in `.env`), that may only connect and `SELECT` from the `marsad`
+  schema, including tables the loaders create later. The loaders keep using the owner
+  account (`POSTGRES_USER`). The account is created by
+  [`db/create-reader.sh`](db/create-reader.sh) when the database starts on an empty volume;
+  to add it to a database created before, run
+  `docker compose exec db bash /docker-entrypoint-initdb.d/30_marsad_reader.sh`.
+- Its sessions are read-only (`default_transaction_read_only`), and every query is
+  cancelled after `MARSAD_STATEMENT_TIMEOUT_MS` milliseconds (default 5000).
+
+Requests are bounded too: coordinates must be WGS84 (longitude -180 to 180, latitude -90 to
+90); `next_passes` accepts zones of up to 100 square degrees and 10,000 vertices, zone names
+of up to 200 characters, up to 10 satellites and horizons of up to 16 days. Invalid input,
+and queries that time out, return a tool error that explains what to change.
+
+## Run with Docker
+
+`docker compose up -d --wait` starts two services: `db` (PostGIS) and `mcp`, the MCP server
+built from the [Dockerfile](Dockerfile), once the database is healthy. MCP is then served over
+streamable HTTP at `http://127.0.0.1:8000/mcp` (set `MARSAD_MCP_PORT` in `.env` to change
+the port; it is published on the loopback interface only).
+
+```bash
+cp .env.example .env               # set POSTGRES_PASSWORD and MARSAD_READER_PASSWORD
+docker compose up -d --wait        # builds the image on the first run
+docker compose logs mcp            # "Uvicorn running on http://0.0.0.0:8000"
+docker compose down                # add -v to delete the database and the cache
+```
+
+The image is based on `python:3.13-slim`, runs as an unprivileged user (uid 10001) on a
+read-only root file system, and contains no secret: the container receives only the
+read-only database account, never `POSTGRES_PASSWORD`. Orbital elements are cached in the
+`mcp-cache` volume. Load the data from the host as described in
+[loading the data](#loading-the-data); the server sees it at once. Rebuild the image after
+changing the code with `docker compose up -d --wait --build`. Behind a proxy that
+intercepts TLS, give pip its CA bundle as a build secret:
+`docker build --secret id=pip_cert,src=/path/to/ca.pem -t marsad-mcp:local .`
 
 ## Satellite passes (Python)
 
@@ -88,7 +128,7 @@ supported satellites,
 - No global coverage at first: the demonstration area is the coast of Sharjah, the Gulf of
   Oman and the approach to the Strait of Hormuz.
 - No legal advice: maritime boundaries come from public datasets and can be disputed.
-- No write access: the server is read-only.
+- No write access: the server connects through a read-only database account.
 
 ## Roadmap
 
@@ -125,7 +165,12 @@ attribution and usage limits are listed in [DATA_LICENSES.md](DATA_LICENSES.md).
 
 ## Development setup
 
-Requirements: Python 3.11 or later, Docker with Docker Compose, Git.
+Requirements: Python 3.11 or later (with `venv`), Docker with Docker Compose v2, Git.
+On Debian or Ubuntu, that is `sudo apt install git python3-venv libexpat1` (use `python3`
+where the commands below say `python`); `libexpat1` is needed by the rasterio wheel and is
+missing from minimal images such as `python:3.13-slim`. Measured on a clean container, the
+whole setup takes about a minute, plus the image downloads: see
+[docs/install-check.md](docs/install-check.md).
 
 ```bash
 git clone https://github.com/Fizioh/marsad.git
@@ -137,9 +182,9 @@ source .venv/bin/activate
 pip install -e ".[dev]"
 pre-commit install
 
-# Local database (PostgreSQL 17 + PostGIS 3.5, raster included)
-cp .env.example .env        # then set POSTGRES_PASSWORD
-docker compose up -d --wait
+# Local database (PostgreSQL 17 + PostGIS 3.5, raster included) and the MCP server
+cp .env.example .env        # then set POSTGRES_PASSWORD and MARSAD_READER_PASSWORD
+docker compose up -d --wait # the first run downloads PostGIS and builds the server image
 
 # Checks
 ruff check .
@@ -147,22 +192,30 @@ ruff format --check .
 pytest                      # database tests are skipped if PostGIS is not running
 ```
 
-Stop the database with `docker compose down` (add `-v` to delete its data).
+Pick any two different values for the passwords, for example with `openssl rand -hex 16`.
+If port 5432 or 8000 is already used on your machine (by a local PostgreSQL, for example),
+set `POSTGRES_PORT` or `MARSAD_MCP_PORT` in `.env`. Stop the stack with
+`docker compose down` (add `-v` to delete its data). The data itself is loaded separately,
+see [loading the data](#loading-the-data).
 
 ### Tests
 
-Three levels of tests run on every push and pull request (see `.github/workflows/ci.yml`):
+Three levels of tests run on every push and pull request (see `.github/workflows/ci.yml`),
+and CI builds the Docker image and starts the Compose stack before the integration and end
+to end tests:
 
 | Level | Where | Needs | Run with |
 | --- | --- | --- | --- |
 | Unit | `tests/unit/`, `tests/test_*.py` | nothing: HTTP is mocked, orbital elements come from `tests/fixtures/` | `pytest -m "not integration"` |
 | Integration | `tests/integration/` | PostGIS from Docker Compose | `pytest -m integration` |
-| End to end | `tests/e2e/` | PostGIS from Docker Compose for the loader tests; nothing for the MCP server test | `pytest -m e2e` |
+| End to end | `tests/e2e/` | PostGIS from Docker Compose for the loader tests; nothing for the MCP server over stdio; the `mcp` Compose service and `MARSAD_MCP_URL` for the MCP server over HTTP | `pytest -m e2e` |
 
 Integration tests load small synthetic rasters and polygons and call the lookups, directly
-and through the MCP tools. End-to-end tests run the loader commands with mocked downloads,
+and through the MCP tools; they also check that the server's read-only account cannot
+write (they create a probe table in `marsad`, as the owner, and drop it afterwards). End-to-end tests run the loader commands with mocked downloads,
 then call the lookups, and start `marsad-mcp` as a subprocess and talk to it over stdio
-like a desktop client would. Both work inside a transaction that
+like a desktop client would; with `MARSAD_MCP_URL=http://127.0.0.1:8000/mcp`, they also
+call the `mcp` container over HTTP like a remote client. Both work inside a transaction that
 is rolled back, so they never change the data you have loaded. Without a database they are
 skipped; set `MARSAD_REQUIRE_DB=1` to make them fail instead, as CI does. No test needs
 network access to the data providers.
