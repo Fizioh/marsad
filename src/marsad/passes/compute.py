@@ -11,6 +11,13 @@ Algorithm (per satellite):
    footprint (a cross-track segment from the swath model) intersects the zone.
 4. Refine the first and last intersecting instants by bisection.
 
+The interval is first widened on both sides by more than the longest possible
+pass over the zone (:func:`_edge_margin_s`), so that a pass already in progress
+at the start of the search, or still in progress at its end, is found with its
+real start and end. Passes that do not overlap the requested interval are then
+dropped, and the others are flagged with ``overlaps_window_edge`` when they
+start before it or end after it.
+
 A pass is the interval between the first and last instant at which the
 footprint touches the zone during one candidate window. Its maximum elevation
 is the highest elevation of the satellite above the horizon, seen from the
@@ -34,6 +41,8 @@ from marsad.orbits.swath import SwathModel, swath_edges, swath_polygon_from_trac
 
 # Ground speed of a low Earth orbit sub-satellite point is about 7 km/s.
 _GROUND_SPEED_KM_S = 7.5
+# Lower bound of the same speed, to bound the duration of a pass from above.
+_MIN_GROUND_SPEED_KM_S = 6.0
 
 
 @dataclass(frozen=True)
@@ -48,6 +57,7 @@ class RawPass:
     max_elevation_deg: float
     orbit_direction: str
     footprint: BaseGeometry | None = None
+    overlaps_window_edge: bool = False
 
 
 def _zone_frame(zone: BaseGeometry) -> tuple[float, float, float]:
@@ -56,6 +66,18 @@ def _zone_frame(zone: BaseGeometry) -> tuple[float, float, float]:
     coords = np.asarray(shapely.get_coordinates(zone))
     radius = float(np.max(haversine_km(centroid.x, centroid.y, coords[:, 0], coords[:, 1])))
     return float(centroid.x), float(centroid.y), radius
+
+
+def _edge_margin_s(zone_radius_km: float, model: SwathModel, coarse_step_s: float) -> float:
+    """Seconds to search beyond each end of the interval to see whole passes.
+
+    The swath can only touch the zone while the nadir is within ``zone radius +
+    swath reach`` of the centroid, a disc the satellite crosses in at most its
+    diameter divided by the slowest ground speed. Two coarse steps are added for
+    the candidate windows to close around it.
+    """
+    diameter_km = 2.0 * (zone_radius_km + model.max_reach_km)
+    return diameter_km / _MIN_GROUND_SPEED_KM_S + 2.0 * coarse_step_s
 
 
 def _windows(mask: np.ndarray) -> list[tuple[int, int]]:
@@ -134,14 +156,23 @@ def find_passes(
     ``zone`` is a shapely (Multi)Polygon in WGS84 lon/lat that does not span
     more than 180 degrees of longitude. ``orbit_directions`` keeps only
     ascending and/or descending passes (default: ``model.acquires_on``).
+
+    Every pass whose real interval overlaps ``[start, end]`` is returned with its
+    real start and end, even when these fall outside ``[start, end]``; such a
+    pass has ``overlaps_window_edge=True``. Its maximum elevation, direction and
+    footprint are those of the whole pass.
     """
-    total_s = (end - start).total_seconds()
-    if total_s <= 0:
+    if (end - start).total_seconds() <= 0:
         return []
     directions = model.acquires_on if orbit_directions is None else orbit_directions
 
     center_lon, center_lat, zone_radius = _zone_frame(zone)
     reach = zone_radius + model.max_reach_km + _GROUND_SPEED_KM_S * coarse_step_s
+    margin_s = _edge_margin_s(zone_radius, model, coarse_step_s)
+    window_start_s = margin_s
+    window_end_s = margin_s + (end - start).total_seconds()
+    start = start - timedelta(seconds=margin_s)
+    total_s = window_end_s + margin_s
 
     coarse = np.arange(0.0, total_s + coarse_step_s, coarse_step_s)
     track = subpoints(sat, start, coarse)
@@ -169,6 +200,8 @@ def find_passes(
         if last < len(fine) - 1:
             t_end = tester.bisect(fine[last + 1], fine[last], tolerance_s)
 
+        if t_end < window_start_s or t_start > window_end_s:
+            continue
         inside = np.unique(np.concatenate([[t_start], fine[first : last + 1], [t_end]]))
         lat_rate = np.diff(tester.track(np.array([t_start, t_end + 1.0])).lat)[0]
         direction = "ascending" if lat_rate > 0 else "descending"
@@ -192,6 +225,7 @@ def find_passes(
                 max_elevation_deg=float(np.max(np.atleast_1d(alt.degrees))),
                 orbit_direction=direction,
                 footprint=footprint,
+                overlaps_window_edge=bool(t_start < window_start_s or t_end > window_end_s),
             )
         )
     return passes
