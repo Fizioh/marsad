@@ -75,6 +75,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Database image `ghcr.io/fizioh/marsad-db:demo` with the demonstration data, and
   `docker-compose.demo.yml` to use it.
 
+- `marsad.images.search_images`: Sentinel-1 and Sentinel-2 images acquired over a bounding
+  box and period, from the Copernicus Data Space Ecosystem STAC catalogue (metadata only)
+  (OP-51).
+
 ### Changed
 
 - The bathymetry loader streams tiles with `COPY` (raster WKB) and creates the indexes

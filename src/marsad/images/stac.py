@@ -1,0 +1,199 @@
+"""Search the Copernicus Data Space Ecosystem STAC catalogue for Sentinel images.
+
+Marsad predicts when a sensor *can* see a zone; the catalogue says which images were
+actually acquired and published. The search uses the public STAC API of the Copernicus
+Data Space Ecosystem (no account needed to search):
+
+- ``POST {root}/search`` with ``collections``, ``bbox``, ``datetime`` and ``limit``;
+- the ``next`` link of each page is followed until the requested number of images is
+  reached, with a hard cap on the number of pages so a broad query cannot loop for long.
+
+Only metadata is read: identifier, acquisition time, platform, orbit direction and
+relative orbit, cloud cover, footprint and a link to the item. No image is downloaded.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterable, Sequence
+from datetime import UTC, datetime
+from typing import Any, Literal
+
+import httpx
+from pydantic import AwareDatetime, BaseModel, Field
+
+from marsad.orbits.celestrak import USER_AGENT
+
+CDSE_STAC_URL = "https://stac.dataspace.copernicus.eu/v1"
+
+#: Marsad names of the collections searched, and their identifiers in the catalogue.
+COLLECTIONS: dict[str, str] = {
+    "sentinel-1": "sentinel-1-grd",
+    "sentinel-2": "sentinel-2-l2a",
+    "sentinel-2-l1c": "sentinel-2-l1c",
+}
+
+#: Images per page requested from the catalogue, and pages followed at most.
+PAGE_SIZE = 100
+MAX_PAGES = 10
+TIMEOUT = httpx.Timeout(30.0)
+
+
+class CatalogueError(RuntimeError):
+    """The catalogue could not be queried or answered something unexpected."""
+
+
+class Image(BaseModel):
+    """One image (STAC item) of the catalogue."""
+
+    id: str
+    collection: str = Field(description="catalogue collection, e.g. sentinel-2-l2a")
+    satellite: str | None = Field(description="e.g. SENTINEL-2B, from the item's platform")
+    acquired: AwareDatetime = Field(description="acquisition time (UTC)")
+    start: AwareDatetime | None = None
+    end: AwareDatetime | None = None
+    orbit_direction: Literal["ascending", "descending"] | None = None
+    relative_orbit: int | None = None
+    cloud_cover: float | None = Field(default=None, description="percent, optical only")
+    footprint: dict[str, Any] | None = Field(default=None, description="GeoJSON geometry")
+    url: str | None = Field(default=None, description="link to the item in the catalogue")
+
+
+def _time(value: Any) -> datetime | None:
+    if not value:
+        return None
+    parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    return parsed if parsed.tzinfo else parsed.replace(tzinfo=UTC)
+
+
+def _satellite(platform: Any) -> str | None:
+    """``SENTINEL-2B`` for ``sentinel-2b``; None when the platform is missing."""
+    return str(platform).upper() if platform else None
+
+
+def parse_item(item: dict[str, Any]) -> Image:
+    """An :class:`Image` from a STAC item (GeoJSON Feature)."""
+    props = item.get("properties") or {}
+    acquired = _time(props.get("datetime")) or _time(props.get("start_datetime"))
+    if acquired is None:
+        raise CatalogueError(f"item {item.get('id')!r} has no acquisition time")
+    direction = props.get("sat:orbit_state")
+    self_link = next(
+        (link.get("href") for link in item.get("links", []) if link.get("rel") == "self"),
+        None,
+    )
+    relative_orbit = props.get("sat:relative_orbit")
+    cloud = props.get("eo:cloud_cover")
+    return Image(
+        id=str(item.get("id")),
+        collection=str(item.get("collection", "")),
+        satellite=_satellite(props.get("platform")),
+        acquired=acquired,
+        start=_time(props.get("start_datetime")),
+        end=_time(props.get("end_datetime")),
+        orbit_direction=direction if direction in ("ascending", "descending") else None,
+        relative_orbit=int(relative_orbit) if relative_orbit is not None else None,
+        cloud_cover=float(cloud) if cloud is not None else None,
+        footprint=item.get("geometry"),
+        url=self_link,
+    )
+
+
+def _iso(value: datetime) -> str:
+    if value.tzinfo is None:
+        raise ValueError("start and end must be timezone-aware")
+    return value.astimezone(UTC).isoformat().replace("+00:00", "Z")
+
+
+def _collections(names: Iterable[str]) -> list[str]:
+    ids = []
+    for name in names:
+        key = name.strip().lower()
+        if key in COLLECTIONS:
+            ids.append(COLLECTIONS[key])
+        elif key in COLLECTIONS.values():
+            ids.append(key)
+        else:
+            known = ", ".join(sorted(COLLECTIONS))
+            raise ValueError(f"unknown collection {name!r}; known: {known}")
+    return list(dict.fromkeys(ids))
+
+
+def search_images(
+    bbox: Sequence[float],
+    start: datetime,
+    end: datetime,
+    collections: Iterable[str] = ("sentinel-1", "sentinel-2"),
+    *,
+    limit: int = 200,
+    max_cloud_cover: float | None = None,
+    root: str = CDSE_STAC_URL,
+    client: httpx.Client | None = None,
+) -> list[Image]:
+    """Images of ``collections`` intersecting ``bbox`` acquired between ``start`` and ``end``.
+
+    Args:
+        bbox: ``(west, south, east, north)`` in degrees, WGS84.
+        start, end: timezone-aware bounds of the acquisition time.
+        collections: Marsad names (``sentinel-1``, ``sentinel-2``) or catalogue ids.
+        limit: most images returned, at most ``PAGE_SIZE * MAX_PAGES``.
+        max_cloud_cover: keep optical images with at most this cloud cover (percent);
+            images without cloud cover (radar) are kept.
+        root: STAC API root.
+        client: HTTP client (tests pass one with a mock transport).
+
+    Returns the images sorted by acquisition time.
+
+    Raises:
+        ValueError: invalid bbox, dates, limit or collection.
+        CatalogueError: the catalogue cannot be reached or answers an error.
+    """
+    west, south, east, north = (float(v) for v in bbox)
+    if not (-180 <= west < east <= 180 and -90 <= south < north <= 90):
+        raise ValueError(f"invalid bbox {tuple(bbox)}")
+    if end <= start:
+        raise ValueError("end must be after start")
+    if not 1 <= limit <= PAGE_SIZE * MAX_PAGES:
+        raise ValueError(f"limit must be between 1 and {PAGE_SIZE * MAX_PAGES}")
+    body: dict[str, Any] = {
+        "collections": _collections(collections),
+        "bbox": [west, south, east, north],
+        "datetime": f"{_iso(start)}/{_iso(end)}",
+        "limit": min(PAGE_SIZE, limit),
+    }
+
+    own_client = client is None
+    http = client or httpx.Client(headers={"User-Agent": USER_AGENT}, timeout=TIMEOUT)
+    images: list[Image] = []
+    try:
+        url: str | None = f"{root.rstrip('/')}/search"
+        method, payload = "POST", body
+        for _ in range(MAX_PAGES):
+            if url is None or len(images) >= limit:
+                break
+            try:
+                response = http.request(method, url, json=payload)
+                response.raise_for_status()
+                page = response.json()
+            except (httpx.HTTPError, ValueError) as exc:
+                raise CatalogueError(f"STAC search failed: {exc}") from exc
+            images += [parse_item(item) for item in page.get("features", [])]
+            url, method, payload = None, "GET", None
+            for link in page.get("links", []):
+                if link.get("rel") == "next":
+                    url = link.get("href")
+                    method = str(link.get("method", "GET")).upper()
+                    if method == "POST":
+                        payload = (
+                            {**body, **link.get("body", {})}
+                            if link.get("merge")
+                            else (link.get("body") or body)
+                        )
+                    break
+    finally:
+        if own_client:
+            http.close()
+
+    if max_cloud_cover is not None:
+        images = [i for i in images if i.cloud_cover is None or i.cloud_cover <= max_cloud_cover]
+    images.sort(key=lambda i: (i.acquired, i.id))
+    return images[:limit]
