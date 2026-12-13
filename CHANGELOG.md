@@ -9,6 +9,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Read-only HTTP API (`marsad-api`, FastAPI, `api` extra) with `/v1/depth`, `/v1/zone`,
+  `/v1/passes` and `/v1/images`, OpenAPI at `/docs`, and an `api` Docker Compose service.
+  The MCP server and the API share the checked queries of `marsad.queries`.
 - 2D map in `web/` (React, TypeScript, MapLibre GL JS): GEBCO and Marine Regions web map
   services, the demonstration area, and depth and zone lookups on click through the API.
   The Live data check verifies both map services.
