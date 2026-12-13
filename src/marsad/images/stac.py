@@ -10,10 +10,16 @@ Data Space Ecosystem (no account needed to search):
 
 Only metadata is read: identifier, acquisition time, platform, orbit direction and
 relative orbit, cloud cover, footprint and a link to the item. No image is downloaded.
+
+The Copernicus Data Space quotas allow a few concurrent connections per user. Marsad sends
+catalogue requests one at a time per process, at least ``MIN_INTERVAL`` seconds apart, and
+reports HTTP 429 (too many requests) as an error instead of retrying. See DATA_LICENSES.md.
 """
 
 from __future__ import annotations
 
+import threading
+import time
 from collections.abc import Iterable, Sequence
 from datetime import UTC, datetime
 from typing import Any, Literal
@@ -35,6 +41,26 @@ COLLECTIONS: dict[str, str] = {
 #: Images per page requested from the catalogue, and pages followed at most.
 PAGE_SIZE = 100
 MAX_PAGES = 10
+MIN_INTERVAL = 0.2
+"""Seconds between two catalogue requests from this process."""
+
+_request_lock = threading.Lock()
+_last_request = float("-inf")
+
+
+def _paced_request(http: httpx.Client, method: str, url: str, payload: Any) -> httpx.Response:
+    """Send one catalogue request, one at a time and at most one per ``MIN_INTERVAL``."""
+    global _last_request
+    with _request_lock:
+        wait = _last_request + MIN_INTERVAL - time.monotonic()
+        if wait > 0:
+            time.sleep(wait)
+        try:
+            return http.request(method, url, json=payload)
+        finally:
+            _last_request = time.monotonic()
+
+
 TIMEOUT = httpx.Timeout(30.0)
 
 
@@ -171,7 +197,12 @@ def search_images(
             if url is None or len(images) >= limit:
                 break
             try:
-                response = http.request(method, url, json=payload)
+                response = _paced_request(http, method, url, payload)
+                if response.status_code == 429:
+                    raise CatalogueError(
+                        "the Copernicus Data Space catalogue refused the request: too many "
+                        "requests (HTTP 429). Wait a minute before searching again."
+                    )
                 response.raise_for_status()
                 page = response.json()
             except (httpx.HTTPError, ValueError) as exc:

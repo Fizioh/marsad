@@ -9,6 +9,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Copernicus Data Space catalogue terms and quotas in `DATA_LICENSES.md`; catalogue
+  requests are sent one at a time, at least 0.2 s apart, and HTTP 429 is reported
+  without retrying.
 - README describing the goal, planned MCP tools, roadmap and data sources.
 - Contributing guide, code of conduct and security policy.
 - Python package structure with ruff and pytest.
