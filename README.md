@@ -16,16 +16,40 @@ It is built for AI agents and the people who use them: analysts, researchers, jo
 anyone who needs to reason about maritime areas without a commercial data subscription.
 Data is stored in PostgreSQL + PostGIS.
 
-> **Status: pre-alpha.** Nothing works end to end yet. The repository is being set up in the
-> open; follow the roadmap below to see what is coming.
+> **Status: pre-alpha.** The three MCP tools work on the demonstration area, but pass
+> predictions are not yet validated against an independent reference and the data loaders
+> have not yet run against the live services. Do not rely on the results yet.
 
-## Planned MCP tools
+## MCP tools
 
 | Tool | Input | Output |
 | --- | --- | --- |
 | `next_passes` | a zone (polygon or loaded maritime zone name), satellites, horizon in days | passes sorted by time: satellite, start, end, maximum elevation |
 | `depth_at` | longitude, latitude (WGS84) | depth, data source and resolution; handles land and out-of-coverage points |
 | `maritime_zone_at` | longitude, latitude (WGS84) | the EEZ or territorial sea containing the point, or "high seas" |
+
+## Use with an MCP client
+
+After the [development setup](#development-setup) and [loading the data](#loading-the-data),
+start the server over stdio with `marsad-mcp`. For a desktop client that reads a JSON
+configuration (for example `claude_desktop_config.json`), point it at the command in your
+virtual environment:
+
+```json
+{
+  "mcpServers": {
+    "marsad": {
+      "command": "/path/to/marsad/.venv/bin/marsad-mcp",
+      "env": { "POSTGRES_PASSWORD": "your local password" }
+    }
+  }
+}
+```
+
+For remote clients, `marsad-mcp --transport streamable-http --host 127.0.0.1 --port 8000`
+serves MCP over HTTP at `/mcp`. All tools are read-only. `next_passes` accepts zones of up to
+100 square degrees and horizons of up to 16 days; invalid input returns a tool error that
+explains what to change.
 
 ## Satellite passes (Python)
 
@@ -129,10 +153,12 @@ Three levels of tests run on every push and pull request (see `.github/workflows
 | --- | --- | --- | --- |
 | Unit | `tests/unit/`, `tests/test_*.py` | nothing: HTTP is mocked, orbital elements come from `tests/fixtures/` | `pytest -m "not integration"` |
 | Integration | `tests/integration/` | PostGIS from Docker Compose | `pytest -m integration` |
-| End to end | `tests/e2e/` | PostGIS from Docker Compose | `pytest -m e2e` |
+| End to end | `tests/e2e/` | PostGIS from Docker Compose for the loader tests; nothing for the MCP server test | `pytest -m e2e` |
 
-Integration tests load small synthetic rasters and polygons; end-to-end tests run the loader
-commands with mocked downloads, then call the lookups. Both work inside a transaction that
+Integration tests load small synthetic rasters and polygons and call the lookups, directly
+and through the MCP tools. End-to-end tests run the loader commands with mocked downloads,
+then call the lookups, and start `marsad-mcp` as a subprocess and talk to it over stdio
+like a desktop client would. Both work inside a transaction that
 is rolled back, so they never change the data you have loaded. Without a database they are
 skipped; set `MARSAD_REQUIRE_DB=1` to make them fail instead, as CI does. No test needs
 network access to the data providers.

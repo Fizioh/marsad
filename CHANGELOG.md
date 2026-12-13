@@ -37,3 +37,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Data licences and required attribution for GEBCO, EMODnet Bathymetry, Marine Regions and
   CelesTrak (`DATA_LICENSES.md`).
 - Demonstration area polygon and depth control points with cited sources (`data/demo/`).
+- MCP server `marsad-mcp` (stdio or streamable HTTP) exposing the read-only tools
+  `next_passes`, `depth_at` and `maritime_zone_at`, with input validation and readable
+  tool errors.
+- `zone_geometry(name)`: polygon of a loaded maritime zone by name, so `next_passes`
+  accepts zone names.
+- End-to-end test that runs the MCP server over stdio.
