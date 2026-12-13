@@ -1,0 +1,177 @@
+from datetime import datetime, timedelta
+
+import pydantic
+import pytest
+from shapely.geometry import box, shape
+
+from marsad.orbits.catalog import UnknownSatelliteError
+from marsad.passes import InvalidZoneError, Pass, next_passes
+
+from .conftest import DEMO_ZONE, T0
+
+
+@pytest.fixture(scope="module")
+def demo_passes(tle_source):
+    return next_passes(DEMO_ZONE, ["sentinel-1", "sentinel-2"], 10, T0, tle_source=tle_source)
+
+
+def local_mean_solar_hour(when: datetime, lon: float) -> float:
+    hours = when.hour + when.minute / 60 + when.second / 3600 + lon / 15
+    return hours % 24
+
+
+def test_demo_area_has_passes_of_every_active_satellite(demo_passes):
+    assert all(isinstance(p, Pass) for p in demo_passes)
+    seen = {p.satellite for p in demo_passes}
+    assert seen == {"SENTINEL-1C", "SENTINEL-1D", "SENTINEL-2A", "SENTINEL-2B", "SENTINEL-2C"}
+    # Sentinel-1 constellation: about one pass a day over a 6 x 5 degree area at 24N.
+    s1 = [p for p in demo_passes if p.sensor == "s1-iw"]
+    assert 12 <= len(s1) <= 25
+    for p in demo_passes:
+        assert T0 <= p.start <= p.end <= T0 + timedelta(days=10)
+        assert 10 < p.duration_s < 180
+        assert 0 < p.max_elevation_deg <= 90
+
+
+def test_passes_are_sorted_by_start(demo_passes):
+    starts = [p.start for p in demo_passes]
+    assert starts == sorted(starts)
+
+
+def test_sentinel2_passes_are_descending_late_morning(demo_passes):
+    s2 = [p for p in demo_passes if p.sensor == "s2-msi"]
+    assert s2
+    for p in s2:
+        assert p.orbit_direction == "descending"
+        # Sun-synchronous orbit with descending node at 10:30 local time.
+        assert 9.5 < local_mean_solar_hour(p.start, 57.0) < 11.5
+
+
+def test_sentinel1_passes_are_dawn_dusk(demo_passes):
+    for p in (p for p in demo_passes if p.sensor == "s1-iw"):
+        hour = local_mean_solar_hour(p.start, 57.0)
+        if p.orbit_direction == "ascending":
+            assert 17.0 < hour < 19.5
+        else:
+            assert 4.5 < hour < 7.0
+
+
+def test_sentinel1_repeat_cycle(demo_passes):
+    # Sentinel-1C and 1D share a 12-day repeat cycle, 180 degrees apart: the same
+    # geometry comes back 6 days later with the other satellite.
+    first = next(p for p in demo_passes if p.satellite == "SENTINEL-1C")
+    twin = [
+        p
+        for p in demo_passes
+        if p.satellite == "SENTINEL-1D"
+        and abs(p.start - first.start - timedelta(days=6)) < timedelta(minutes=2)
+    ]
+    assert len(twin) == 1
+    assert twin[0].max_elevation_deg == pytest.approx(first.max_elevation_deg, abs=1.0)
+
+
+def test_zone_with_no_pass(tle_source):
+    # Beyond the reach of both swaths (orbit inclination about 98 degrees).
+    polar = box(-10.0, 89.0, 10.0, 89.9)
+    assert next_passes(polar, ["sentinel-1", "sentinel-2"], 3, T0, tle_source=tle_source) == []
+
+
+def test_small_zone_short_horizon_has_no_pass(tle_source):
+    tiny = box(57.0, 24.0, 57.01, 24.01)
+    assert next_passes(tiny, ["S2B"], 0.5 / 24, T0, tle_source=tle_source) == []
+
+
+def test_horizon_zero_returns_nothing_and_needs_no_elements():
+    def no_source(norad_id):
+        raise AssertionError("must not be called")
+
+    assert next_passes(DEMO_ZONE, ["sentinel-2"], 0, T0, tle_source=no_source) == []
+
+
+def test_unknown_satellite(tle_source):
+    with pytest.raises(UnknownSatelliteError, match="Landsat-9"):
+        next_passes(DEMO_ZONE, ["Landsat-9"], 1, T0, tle_source=tle_source)
+
+
+@pytest.mark.parametrize("horizon", [-1, 17, float("nan")])
+def test_invalid_horizon(horizon, tle_source):
+    with pytest.raises(pydantic.ValidationError):
+        next_passes(DEMO_ZONE, ["S2B"], horizon, T0, tle_source=tle_source)
+
+
+def test_naive_start_is_refused(tle_source):
+    with pytest.raises(pydantic.ValidationError):
+        next_passes(DEMO_ZONE, ["S2B"], 1, datetime(2026, 12, 13), tle_source=tle_source)
+
+
+def test_single_satellite_as_string(tle_source):
+    passes = next_passes(DEMO_ZONE, "S2B", 3, T0, tle_source=tle_source)
+    assert {p.satellite for p in passes} == {"SENTINEL-2B"}
+
+
+def test_zone_forms_are_equivalent(tle_source):
+    feature = {"type": "Feature", "geometry": DEMO_ZONE, "properties": {}}
+    as_dict = next_passes(DEMO_ZONE, ["S1D"], 2, T0, tle_source=tle_source)
+    as_feature = next_passes(feature, ["S1D"], 2, T0, tle_source=tle_source)
+    as_shapely = next_passes(shape(DEMO_ZONE), ["S1D"], 2, T0, tle_source=tle_source)
+    assert as_dict == as_feature == as_shapely
+
+
+def test_zone_name_needs_a_resolver(tle_source):
+    with pytest.raises(NotImplementedError, match="resolver"):
+        next_passes("Sharjah territorial sea", ["S2B"], 1, T0, tle_source=tle_source)
+
+
+def test_zone_name_with_resolver(tle_source):
+    passes = next_passes(
+        "demo",
+        ["S2B"],
+        3,
+        T0,
+        tle_source=tle_source,
+        zone_resolver=lambda name: DEMO_ZONE,
+    )
+    assert passes == next_passes(DEMO_ZONE, ["S2B"], 3, T0, tle_source=tle_source)
+
+
+@pytest.mark.parametrize(
+    "zone",
+    [
+        {"type": "Point", "coordinates": [57, 24]},
+        {"type": "Polygon", "coordinates": [[[0, 0], [1, 1], [1, 0], [0, 1], [0, 0]]]},
+        {"type": "Polygon", "coordinates": [[[200, 0], [201, 0], [201, 1], [200, 0]]]},
+        {"type": "Polygon"},
+        {"type": "Feature", "geometry": None},
+        box(-170, 0, 170, 1),
+        42,
+    ],
+)
+def test_invalid_zones(zone, tle_source):
+    with pytest.raises(InvalidZoneError):
+        next_passes(zone, ["S2B"], 1, T0, tle_source=tle_source)
+
+
+def test_footprint_is_inside_the_zone(tle_source):
+    passes = next_passes(DEMO_ZONE, ["S2B"], 3, T0, tle_source=tle_source, include_footprint=True)
+    assert passes
+    zone = shape(DEMO_ZONE)
+    for p in passes:
+        footprint = shape(p.footprint)
+        assert not footprint.is_empty
+        assert footprint.difference(zone.buffer(1e-9)).is_empty
+
+
+def test_all_orbit_directions_adds_sentinel2_ascending(tle_source):
+    default = next_passes(DEMO_ZONE, ["S2B"], 10, T0, tle_source=tle_source)
+    every = next_passes(
+        DEMO_ZONE, ["S2B"], 10, T0, tle_source=tle_source, all_orbit_directions=True
+    )
+    assert {p.orbit_direction for p in default} == {"descending"}
+    assert "ascending" in {p.orbit_direction for p in every}
+    assert len(every) > len(default)
+
+
+def test_pass_serialises_to_json(demo_passes):
+    data = demo_passes[0].model_dump(mode="json")
+    assert data["start"].endswith("Z") or data["start"].endswith("+00:00")
+    assert set(data) >= {"satellite", "start", "end", "max_elevation_deg"}
