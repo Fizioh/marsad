@@ -1,7 +1,7 @@
 /** Settings of the map, shared by the components and the tests. */
 
 /** Demonstration area of Marsad: Strait of Hormuz and Gulf of Oman (west, south, east, north). */
-export const DEMO_BBOX: [number, number, number, number] = [54, 22, 60, 27];
+export const DEMO_BBOX: [number, number, number, number] = [54, 22, 60, "27"];
 
 /** Base URL of the Marsad HTTP API, from VITE_MARSAD_API_URL. */
 export const API_URL: string = (
