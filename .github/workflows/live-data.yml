@@ -201,7 +201,10 @@ jobs:
           docker rm -f marsad-demo
       - name: Publish the database image
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        # The data check above stays green if publishing is refused; the summary says so.
+        continue-on-error: true
         run: |
+          trap 'echo "- Publishing ghcr.io/fizioh/marsad-db failed: check Settings > Actions > General > Workflow permissions (read and write) and the package access settings." >> "$GITHUB_STEP_SUMMARY"' ERR
           echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
           image=ghcr.io/fizioh/marsad-db
           docker tag marsad-db:demo "$image:demo"
