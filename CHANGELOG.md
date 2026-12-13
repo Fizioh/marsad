@@ -12,6 +12,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Map: shareable view. The day, satellites and list are kept in the address, and "Share
   this view" gives the link and the equivalent MCP call (`next_passes` or
   `available_images`).
+- Five depth control points in the Persian Gulf, west of Musandam (R.V. Meteor 1965,
+  PANGAEA.509839), for 15 in all.
 - `db/backup.sh` and `db/restore.sh`: dated dumps of the `marsad` schema with a
   checksum and retention, restore in one transaction with the read-only grants, a daily
   systemd timer, and the whole procedure replayed on real data by the live data check.
