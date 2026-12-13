@@ -128,7 +128,10 @@ def create_server(*, tle_source: TLESource | None = None) -> MCPServer:
                 description=(
                     "Sea area: a GeoJSON Polygon or MultiPolygon (geometry or Feature) in "
                     "WGS84 lon/lat, or the name of a loaded maritime zone, e.g. "
-                    f"'Omani Exclusive Economic Zone'. At most {MAX_ZONE_AREA_DEG2:.0f} "
+                    "'Omani Exclusive Economic Zone'. A zone crossing the antimeridian is "
+                    "split at +/-180 into a MultiPolygon, or drawn with longitudes past 180 "
+                    "(e.g. 175 to 185). "
+                    f"At most {MAX_ZONE_AREA_DEG2:.0f} "
                     "square degrees."
                 )
             ),

@@ -14,7 +14,7 @@ from marsad.orbits.propagation import to_satellite
 from marsad.orbits.swath import get_swath_model
 from marsad.passes.compute import find_passes
 from marsad.passes.schemas import Pass, PassQuery
-from marsad.passes.zones import Zone, ZoneResolver, to_geometry
+from marsad.passes.zones import Zone, ZoneResolver, to_geometry, wrap_to_rfc7946
 
 logger = logging.getLogger(__name__)
 
@@ -45,6 +45,8 @@ def next_passes(
     Args:
         zone: GeoJSON Polygon/MultiPolygon (geometry or Feature dict), a shapely
             (Multi)Polygon, or a maritime zone name (needs ``zone_resolver``).
+            A zone crossing the antimeridian is given split at +/-180 into a
+            MultiPolygon, or with longitudes going past 180 (175 to 185).
         satellites: names (``"SENTINEL-2B"``, ``"S2B"``), families
             (``"sentinel-1"``, ``"sentinel-2"``: members in operation on the
             start date) or NORAD ids.
@@ -55,7 +57,8 @@ def next_passes(
         zone_resolver: turns a zone name into a polygon.
         all_orbit_directions: also return passes on which the sensor normally
             does not acquire (Sentinel-2 ascending, night-time passes).
-        include_footprint: add the covered part of the zone as GeoJSON.
+        include_footprint: add the covered part of the zone as GeoJSON, with
+            longitudes in [-180, 180] (split at the antimeridian if needed).
 
     Raises:
         UnknownSatelliteError: a satellite is not supported.
@@ -110,7 +113,11 @@ def next_passes(
                     end=raw.end,
                     max_elevation_deg=round(raw.max_elevation_deg, 2),
                     orbit_direction=raw.orbit_direction,
-                    footprint=mapping(raw.footprint) if raw.footprint is not None else None,
+                    footprint=(
+                        mapping(wrap_to_rfc7946(raw.footprint))
+                        if raw.footprint is not None
+                        else None
+                    ),
                     overlaps_window_edge=raw.overlaps_window_edge,
                 )
             )
