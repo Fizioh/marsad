@@ -71,6 +71,13 @@ Requests are bounded too: coordinates must be WGS84 (longitude -180 to 180, lati
 of up to 200 characters, up to 10 satellites and horizons of up to 16 days. Invalid input,
 and queries that time out, return a tool error that explains what to change.
 
+## Map
+
+[`web/`](web/README.md) holds a 2D map of the demonstration area (React, TypeScript,
+MapLibre GL JS): GEBCO bathymetry and Marine Regions boundaries from their publishers' web
+map services, and the depth and maritime zone of any clicked point from the HTTP API.
+`cd web && npm ci && npm run dev`, then open `http://127.0.0.1:5173`.
+
 ## Run with Docker
 
 `docker compose up -d --wait` starts two services: `db` (PostGIS) and `mcp`, the MCP server

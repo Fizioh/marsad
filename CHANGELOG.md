@@ -9,6 +9,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- 2D map in `web/` (React, TypeScript, MapLibre GL JS): GEBCO and Marine Regions web map
+  services, the demonstration area, and depth and zone lookups on click through the API.
+  The Live data check verifies both map services.
 - Copernicus Data Space catalogue terms and quotas in `DATA_LICENSES.md`; catalogue
   requests are sent one at a time, at least 0.2 s apart, and HTTP 429 is reported
   without retrying.
