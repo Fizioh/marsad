@@ -21,10 +21,10 @@ and to scope the demonstration.
 
 ## `control_points.geojson`
 
-A GeoJSON FeatureCollection of 10 sea points inside the demonstration area whose water depth
+A GeoJSON FeatureCollection of 15 sea points inside the demonstration area whose water depth
 was measured independently of the bathymetry grids Marsad loads. It is the reference for
 validating `depth_at` (OP-26): for each point, the depth returned by Marsad is compared with
-`depth_m`. Run the comparison with `marsad-check-depths` once the bathymetry is loaded
+`depth_m`. The latest results are in [docs/depth-check.md](../../docs/depth-check.md). Run the comparison with `marsad-check-depths` once the bathymetry is loaded
 (see the [README](../../README.md#checking-depths-against-the-control-points)).
 
 Properties of each Point:
@@ -49,6 +49,10 @@ stored as a positive depth):
   Ocean Expedition) in the Gulf of Oman and the Strait of Hormuz, labels `GIK01054` to
   `GIK01075`. Datasets: PANGAEA.548408, PANGAEA.548499, PANGAEA.544880 and PANGAEA.875415,
   licensed CC BY 3.0.
+- 5 seabed sampling stations of the same cruise (March and April 1965) in the Persian Gulf,
+  west of the Musandam peninsula, between Abu Musa and Qatar's longitude: `GIK01079`,
+  `GIK01081`, `GIK01082`, `GIK01194` and `GIK01195`. Dataset PANGAEA.509839 (Lutze, 1974),
+  licensed CC BY 3.0.
 - 1 gravity core (`GeoTü SL167`) of R.V. Meteor cruise M74/1b (October 2007) off the coast
   near Ras al Hadd, Oman. Dataset PANGAEA.964226, licensed CC BY 4.0. A multicorer at the same station
   area (M74/1b_943-4, PANGAEA.884084, about 500 m away) reports 789 m against 774 m, which
@@ -68,11 +72,10 @@ Every value was read on the PANGAEA dataset page on the `retrieved` date.
 - **Independence.** These soundings are independent measurements, but old cruise data can
   be among the inputs compiled into GEBCO. A close match therefore shows that Marsad reads
   the grid correctly, not that GEBCO is accurate.
-- **Coverage gaps.** All points are offshore of Fujairah, in the Strait of Hormuz approach
-  or off Oman. We could not verify any point with a citable published depth on the Sharjah
-  coast of the Persian Gulf (west of the Musandam peninsula), nor any port authority or
-  chart depth with an exact position. Points there should be added when a citable source is
-  found.
+- **Coverage gaps.** The Persian Gulf points are 40 to 80 km offshore, in the open Gulf
+  west of Musandam. We could not verify any point with a citable published depth close to
+  the Sharjah coast itself, nor any port authority or chart depth with an exact position.
+  Near-shore points should be added when a citable source is found.
 
 ## Licence
 
