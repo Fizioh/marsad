@@ -15,3 +15,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Continuous integration for lint, unit tests and database tests.
 - Local PostgreSQL + PostGIS (with raster support) through Docker Compose.
 - Pre-commit hooks, including a Conventional Commits message check.
+- Download of Sentinel-1 and Sentinel-2 orbital elements from CelesTrak, with a
+  local cache that respects CelesTrak's update interval.
+- Orbit propagation with Skyfield and 24-hour ground tracks as GeoJSON, split at
+  the antimeridian.
+- Simplified swath models for Sentinel-1 IW and Sentinel-2 MSI, and swath polygons.
+- Passes of a swath over a zone polygon: start, end, maximum elevation, direction.
+- `next_passes(zone, satellites, horizon_days, start)` with Pydantic types.
