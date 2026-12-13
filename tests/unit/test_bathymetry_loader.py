@@ -136,3 +136,9 @@ def test_main_downloads_reads_and_loads(monkeypatch, make_geotiff, tmp_path) -> 
     assert requested == [loader.GEBCO_URL]
     assert (tmp_path / "cache" / loader.GEBCO_FILENAME).is_file()
     assert loaded == {"shape": (4, 6), "source": "GEBCO_2024", "tile_size": 256}
+
+
+def test_main_explains_how_to_install_rasterio(monkeypatch, capsys) -> None:
+    monkeypatch.setitem(__import__("sys").modules, "rasterio", None)  # import fails
+    assert loader.main(["--file", "unused.tif"]) == 2
+    assert 'pip install "marsad[load]"' in capsys.readouterr().err

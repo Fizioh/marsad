@@ -23,14 +23,17 @@ import zipfile
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from pathlib import Path
+from typing import TYPE_CHECKING
 from urllib.parse import urlparse
 
 import httpx
-import numpy as np
 
 from marsad import bathymetry, db
 from marsad.config import DEMO_BBOX, SRID, BBox, data_dir
 from marsad.loaders._http import download, make_client
+
+if TYPE_CHECKING:  # numpy comes with rasterio, from the [load] extra
+    import numpy as np
 
 GEBCO_SOURCE = "GEBCO_2024"
 #: Global GEBCO_2024 grid, GeoTIFF tiles of 90 x 90 degrees in one zip archive.
@@ -39,12 +42,12 @@ GEBCO_FILENAME = "gebco_2024_geotiff.zip"
 DEFAULT_NODATA = -32768.0
 DEFAULT_TILE_SIZE = 256
 
-# numpy dtype -> PostGIS raster pixel type
+# numpy dtype name -> PostGIS raster pixel type
 PIXEL_TYPES = {
-    np.dtype("int16"): "16BSI",
-    np.dtype("int32"): "32BSI",
-    np.dtype("float32"): "32BF",
-    np.dtype("float64"): "64BF",
+    "int16": "16BSI",
+    "int32": "32BSI",
+    "float32": "32BF",
+    "float64": "64BF",
 }
 
 
@@ -62,7 +65,7 @@ class Grid:
     @property
     def pixel_type(self) -> str:
         try:
-            return PIXEL_TYPES[self.values.dtype]
+            return PIXEL_TYPES[str(self.values.dtype)]
         except KeyError:
             raise ValueError(f"unsupported pixel type {self.values.dtype}") from None
 
@@ -163,7 +166,7 @@ def load_grid(
         bathymetry.ensure_schema(conn)
         conn.execute("DELETE FROM marsad.bathymetry WHERE source = %s", (source,))
         for row, col, block in iter_tiles(grid, tile_size):
-            if np.all(block == grid.nodata):
+            if (block == grid.nodata).all():
                 continue
             conn.execute(
                 INSERT_TILE,
@@ -218,6 +221,11 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: Sequence[str] | None = None, *, transport: httpx.BaseTransport | None = None) -> int:
     args = build_parser().parse_args(argv)
     bbox = BBox(*args.bbox)
+    try:
+        import rasterio  # noqa: F401
+    except ImportError:
+        print('rasterio is missing: pip install "marsad[load]"', file=sys.stderr)
+        return 2
 
     path = args.file
     if path is None:
