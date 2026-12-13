@@ -9,6 +9,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- `marsad-check-concordance` and `docs/concordance.md`: predicted passes checked against
+  the images actually published, both ways; first results in the README status.
 - Map: "Last 30 days" list of past passes marked "image found", "no image" or "not
   published yet".
 - `marsad.acquisitions` and `POST /v1/acquisitions`: past passes paired with the catalogue

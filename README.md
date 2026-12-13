@@ -16,9 +16,13 @@ It is built for AI agents and the people who use them: analysts, researchers, jo
 anyone who needs to reason about maritime areas without a commercial data subscription.
 Data is stored in PostgreSQL + PostGIS.
 
-> **Status: pre-alpha.** The three MCP tools work on the demonstration area, but pass
-> predictions are not yet validated against an independent reference and the data loaders
-> have not yet run against the live services. Do not rely on the results yet.
+> **Status: pre-alpha, checked against real acquisitions.** Over the 30 days to
+> 13 December 2026, every one of the 838 Sentinel-1 and Sentinel-2 images published over the
+> demonstration area falls within a predicted pass of its satellite, and 71 of 85 predicted
+> passes (84 %) produced at least one image ([report and method](docs/concordance.md)). The
+> timing accuracy against ESA acquisition plans is still to be measured
+> ([protocol](docs/validation-protocol.md)). The data loaders run weekly against the live
+> services in CI. Not for navigation or legal use.
 
 ## MCP tools
 
@@ -178,6 +182,11 @@ marsad-validate-passes --start 2026-12-14 --days 14 \
 ```
 
 The command exits with 1 when a threshold is not met; the results are published either way.
+
+`marsad-check-concordance --days 30` makes a quicker check that needs no plan file: it pairs
+the predicted passes of the last 30 days with the images actually published in the
+Copernicus catalogue, both ways, and writes a Markdown report. See
+[docs/concordance.md](docs/concordance.md) for the method and the latest results.
 
 ## What Marsad does not do (yet)
 

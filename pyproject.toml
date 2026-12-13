@@ -53,6 +53,7 @@ marsad-load-bathymetry = "marsad.loaders.bathymetry:main"
 marsad-load-zones = "marsad.loaders.zones:main"
 marsad-check-depths = "marsad.check_depths:main"
 marsad-validate-passes = "marsad.validation.run:main"
+marsad-check-concordance = "marsad.validation.concordance:main"
 
 [project.urls]
 Repository = "https://github.com/Fizioh/marsad"
