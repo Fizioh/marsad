@@ -13,6 +13,7 @@ on:
       - src/marsad/loaders/**
       - src/marsad/orbits/celestrak.py
       - src/marsad/orbits/satcat.py
+      - db/**
   schedule:
     - cron: "0 5 * * 1"  # Mondays 05:00 UTC
 
@@ -61,6 +62,9 @@ jobs:
 
   load-and-query:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write  # publishes ghcr.io/fizioh/marsad-db:demo
     timeout-minutes: 90
     env:
       MARSAD_DATA_DIR: ${{ github.workspace }}/data/raw
@@ -78,21 +82,29 @@ jobs:
         run: docker compose up -d --wait db
       - name: Install
         run: python -m pip install -e ".[load]"
-      - name: Cache the GEBCO download
-        uses: actions/cache@v4
-        with:
-          path: data/raw/gebco*
-          key: gebco-2026-v1
       - name: Load the maritime zones (Marine Regions WFS)
         run: |
           start=$(date +%s)
           marsad-load-zones
           echo "ZONES_S=$(( $(date +%s) - start ))" >> "$GITHUB_ENV"
+      - name: Restore the clipped GEBCO grid
+        uses: actions/cache@v4
+        with:
+          # A few MB for the demonstration area, instead of the 4 GB global archive.
+          path: data/raw/gebco_2026_demo.tif
+          key: gebco-2026-demo-v1
       - name: Load the bathymetry (GEBCO)
         run: |
-          df -h .
           start=$(date +%s)
-          marsad-load-bathymetry
+          clip=data/raw/gebco_2026_demo.tif
+          if [ -s "$clip" ]; then
+            echo "BATHY_FROM=cached clip" >> "$GITHUB_ENV"
+            marsad-load-bathymetry --file "$clip"
+          else
+            echo "BATHY_FROM=remote archive" >> "$GITHUB_ENV"
+            marsad-load-bathymetry --remote --save-clip "$clip"
+            rm -f data/raw/gebco_2026_geotiff.zip  # only if the remote read fell back
+          fi
           echo "BATHY_S=$(( $(date +%s) - start ))" >> "$GITHUB_ENV"
           ls -la data/raw
       - name: Check depths against the control points
@@ -111,7 +123,7 @@ jobs:
           from marsad.zones import maritime_zone_at
 
           print("### Loaded data\n")
-          print(f"- Zones loaded in {os.environ['ZONES_S']} s, bathymetry in {os.environ['BATHY_S']} s")
+          print(f"- Zones loaded in {os.environ['ZONES_S']} s, bathymetry in {os.environ['BATHY_S']} s (from the {os.environ['BATHY_FROM']})")
           with db.connect() as conn:
               for table in ("maritime_zones", "bathymetry"):
                   count = conn.execute(f"select count(*) from marsad.{table}").fetchone()[0]
@@ -128,6 +140,40 @@ jobs:
               print(f"- {p.satellite} {p.start:%Y-%m-%d %H:%M:%S} to {p.end:%H:%M:%S} UTC, {p.orbit_direction}")
           PY
           cat depth-check.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Build the database image with the demonstration data
+        run: |
+          mkdir -p build
+          docker compose exec -T db sh -c \
+            'pg_dump --format=custom --no-owner --no-privileges --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" \
+               --table marsad.bathymetry --table marsad.maritime_zones' > build/demo-data.dump
+          ls -la build/demo-data.dump
+          docker build --file db/demo.Dockerfile --tag marsad-db:demo .
+      - name: Start the image on an empty volume and count the rows
+        run: |
+          docker run -d --name marsad-demo -p 127.0.0.1:5433:5432 \
+            -e POSTGRES_USER=marsad -e POSTGRES_DB=marsad \
+            -e POSTGRES_PASSWORD="$(openssl rand -hex 16)" \
+            -e MARSAD_READER_PASSWORD="$(openssl rand -hex 16)" marsad-db:demo
+          start=$(date +%s)
+          until docker exec marsad-demo psql -U marsad -d marsad -tAc \
+              "select 1 from pg_roles where rolname = 'marsad_reader'" 2>/dev/null | grep -q 1; do
+            if [ $(( $(date +%s) - start )) -gt 120 ]; then docker logs marsad-demo; exit 1; fi
+            sleep 1
+          done
+          echo "Ready after $(( $(date +%s) - start )) s"
+          docker exec marsad-demo psql -U marsad -d marsad -c \
+            "select (select count(*) from marsad.bathymetry) as bathymetry_tiles,
+                    (select count(*) from marsad.maritime_zones) as zones"
+          docker rm -f marsad-demo
+      - name: Publish the database image
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          image=ghcr.io/fizioh/marsad-db
+          docker tag marsad-db:demo "$image:demo"
+          docker tag marsad-db:demo "$image:demo-$(date -u +%Y-%m-%d)"
+          docker push "$image:demo"
+          docker push "$image:demo-$(date -u +%Y-%m-%d)"
       - name: Keep the reports
         if: always()
         uses: actions/upload-artifact@v4

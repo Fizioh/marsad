@@ -184,3 +184,132 @@ def test_main_names_a_missing_python_dependency_of_rasterio(monkeypatch, capsys)
     assert "No module named 'affine'" in err
     assert 'pip install "marsad[load]"' in err
     assert "libexpat1" not in err
+
+
+def _range_handler(payload: bytes, requests: list):
+    """Serve ``payload`` with HTTP range support, recording each requested range."""
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        spec = request.headers.get("range")
+        requests.append(spec)
+        if spec is None:
+            return httpx.Response(200, content=payload)
+        start, end = (int(v) for v in spec.removeprefix("bytes=").split("-"))
+        end = min(end, len(payload) - 1)
+        return httpx.Response(
+            206,
+            content=payload[start : end + 1],
+            headers={"Content-Range": f"bytes {start}-{end}/{len(payload)}"},
+        )
+
+    return handler
+
+
+def _archive(make_geotiff, tmp_path) -> bytes:
+    tif = make_geotiff(_grid_values(), west=10, north=4, res=1.0)
+    archive = tmp_path / "remote.zip"
+    with zipfile.ZipFile(archive, "w") as zf:
+        zf.write(tif, "gebco_n4_s0_w10_e16.tif")
+        zf.writestr("README.txt", "x" * 10_000)
+    return archive.read_bytes()
+
+
+def test_http_range_file_reads_like_a_local_file() -> None:
+    payload = bytes(range(256)) * 10
+    requests: list = []
+    with make_client(httpx.MockTransport(_range_handler(payload, requests))) as client:
+        remote = loader.HTTPRangeFile(client, "https://example.test/a.zip")
+        assert remote.size == len(payload)
+        remote.seek(-5, 2)
+        assert remote.read() == payload[-5:]
+        remote.seek(100)
+        assert remote.read(10) == payload[100:110]
+        assert remote.tell() == 110
+
+
+def test_http_range_file_rejects_servers_without_ranges() -> None:
+    transport = httpx.MockTransport(lambda request: httpx.Response(200, content=b"abc"))
+    with make_client(transport) as client, pytest.raises(ValueError, match="range"):
+        loader.HTTPRangeFile(client, "https://example.test/a.zip")
+
+
+def test_remote_raster_paths_lists_tiles_without_downloading(make_geotiff, tmp_path) -> None:
+    payload = _archive(make_geotiff, tmp_path)
+    requests: list = []
+    url = "https://example.test/gebco.zip?download=1"
+    with make_client(httpx.MockTransport(_range_handler(payload, requests))) as client:
+        paths = loader.remote_raster_paths(client, url)
+    assert paths == [f"/vsizip/{{/vsicurl/{url}}}/gebco_n4_s0_w10_e16.tif"]
+    assert None not in requests  # only range requests, never the whole file
+
+
+def test_save_grid_round_trips(make_geotiff, tmp_path) -> None:
+    tif = make_geotiff(_grid_values(), west=10, north=4, res=1.0)
+    grid = loader.read_grid([str(tif)], BBox(11, 1, 14, 3))
+    saved = loader.save_grid(grid, tmp_path / "out" / "clip.tif")
+    again = loader.read_grid([str(saved)], BBox(11, 1, 14, 3))
+    assert np.array_equal(again.values, grid.values)
+    assert (again.west, again.north, again.res_x) == (grid.west, grid.north, grid.res_x)
+
+
+def test_main_falls_back_to_download_when_ranges_are_refused(
+    monkeypatch, make_geotiff, tmp_path
+) -> None:
+    payload = _archive(make_geotiff, tmp_path)
+    monkeypatch.setattr(loader.db, "connect", lambda: _NullConn())
+    monkeypatch.setattr(loader, "load_grid", lambda conn, grid, source, *, tile_size: 1)
+    clip = tmp_path / "clip.tif"
+    code = loader.main(
+        [
+            "--remote",
+            "--save-clip",
+            str(clip),
+            "--data-dir",
+            str(tmp_path / "cache"),
+            "--bbox",
+            "10",
+            "0",
+            "16",
+            "4",
+        ],
+        transport=httpx.MockTransport(lambda request: httpx.Response(200, content=payload)),
+    )
+    assert code == 0
+    assert (tmp_path / "cache" / loader.GEBCO_FILENAME).is_file()
+    assert loader.read_grid([str(clip)], BBox(10, 0, 16, 4)).values.shape == (4, 6)
+
+
+class _NullConn:
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+
+@pytest.mark.parametrize(
+    ("dtype", "pixel_type", "fmt"),
+    [("int16", "16BSI", "h"), ("float32", "32BF", "f"), ("float64", "64BF", "d")],
+)
+def test_raster_wkb_layout(dtype, pixel_type, fmt) -> None:
+    import struct
+
+    block = np.arange(6, dtype=dtype).reshape(2, 3)
+    wkb = loader.raster_wkb(
+        block,
+        ulx=54.0,
+        uly=27.0,
+        res_x=0.5,
+        res_y=0.25,
+        srid=4326,
+        pixel_type=pixel_type,
+        nodata=-32768.0,  # read_grid always gives a float
+    )
+    header = struct.unpack_from("<BHHddddddiHH", wkb)
+    assert header == (1, 0, 1, 0.5, -0.25, 54.0, 27.0, 0.0, 0.0, 4326, 3, 2)
+    offset = struct.calcsize("<BHHddddddiHH")
+    flags, nodata = struct.unpack_from(f"<B{fmt}", wkb, offset)
+    assert flags & 0x40 and flags & 0x0F == loader.WKB_PIXEL_TYPES[pixel_type][0]
+    assert nodata == -32768
+    pixels = np.frombuffer(wkb[offset + struct.calcsize(f"<B{fmt}") :], dtype=f"<{fmt}")
+    assert pixels.tolist() == block.ravel().tolist()

@@ -48,3 +48,23 @@ def test_load_grid_replaces_previous_tiles_and_skips_empty_ones(conn) -> None:
     assert load_grid(conn, grid, "TEST", tile_size=2) == 1  # right tile is all nodata
     count = conn.execute("SELECT count(*) FROM marsad.bathymetry WHERE source = 'TEST'")
     assert count.fetchone()[0] == 1
+
+
+def test_load_grid_recreates_the_indexes(conn) -> None:
+    grid = Grid(
+        values=np.full((2, 2), -5.0, dtype="float32"),
+        west=54.0,
+        north=27.0,
+        res_x=0.5,
+        res_y=0.5,
+        nodata=-32768.0,
+    )
+    load_grid(conn, grid, "TEST", tile_size=2)
+    names = {
+        row[0]
+        for row in conn.execute(
+            "SELECT indexname FROM pg_indexes WHERE schemaname = 'marsad' "
+            "AND tablename = 'bathymetry'"
+        )
+    }
+    assert {"bathymetry_rast_gist", "bathymetry_source_idx"} <= names

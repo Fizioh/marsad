@@ -69,8 +69,16 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Live data check workflow: loaders, CelesTrak elements and SATCAT against the real
   services, by hand, weekly and on pull requests that change the download code.
 
+- `marsad-load-bathymetry --remote` reads only the requested area from the remote GEBCO
+  archive with HTTP range requests (falls back to the full download), and `--save-clip`
+  keeps the clipped grid to reload it with `--file`.
+- Database image `ghcr.io/fizioh/marsad-db:demo` with the demonstration data, and
+  `docker-compose.demo.yml` to use it.
+
 ### Changed
 
+- The bathymetry loader streams tiles with `COPY` (raster WKB) and creates the indexes
+  after the import, instead of one `INSERT` per tile.
 - Families (`sentinel-1`, `sentinel-2`) also leave out satellites that the CelesTrak
   satellite catalogue (SATCAT) reports nonoperational or decayed, in addition to the
   hard-coded end dates. The status is cached per satellite for 24 hours
