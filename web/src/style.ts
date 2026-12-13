@@ -67,6 +67,11 @@ export function footprintFeatures(
   };
 }
 
+/** Sensor key of a catalogue collection, for the colours shared with the passes. */
+export function collectionSensor(collection: string): string {
+  return collection.startsWith("sentinel-1") ? "s1-iw" : "s2-msi";
+}
+
 /** Map style: GEBCO relief, Marine Regions boundaries, and the demonstration area. */
 export function mapStyle(): StyleSpecification {
   return {
@@ -87,6 +92,7 @@ export function mapStyle(): StyleSpecification {
       demo: { type: "geojson", data: bboxPolygon(DEMO_BBOX) },
       tracks: { type: "geojson", data: EMPTY },
       footprints: { type: "geojson", data: EMPTY },
+      images: { type: "geojson", data: EMPTY },
       selected: { type: "geojson", data: EMPTY },
     },
     layers: [
@@ -108,6 +114,16 @@ export function mapStyle(): StyleSpecification {
         type: "fill",
         source: "footprints",
         paint: { "fill-color": "#ffffff", "fill-opacity": 0.08 },
+      },
+      {
+        id: "image-footprints",
+        type: "line",
+        source: "images",
+        paint: {
+          "line-color": ["match", ["get", "sensor"], "s1-iw", SENSOR_COLORS.s1, SENSOR_COLORS.s2],
+          "line-width": 1,
+          "line-opacity": 0.6,
+        },
       },
       {
         id: "selected-swath",

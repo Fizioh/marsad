@@ -9,6 +9,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Map: footprints of the catalogue images of the 7 days up to the chosen day, filtered by
+  satellite, with a list that shows the chosen image's id and catalogue link.
 - Map tests: React component tests with a fake map (Testing Library, jsdom) and a
   Playwright end-to-end test of the built map in Chromium, both run by the `web` CI job.
 - Map: list of passes over the demonstration area for 3 days from the chosen day, swaths

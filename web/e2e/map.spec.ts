@@ -61,6 +61,23 @@ test.beforeEach(async ({ page }) => {
   );
   await page.route(/\/v1\/tracks/, (route) => route.fulfill({ json: tracks }));
   await page.route(/\/v1\/passes/, (route) => route.fulfill({ json: passes }));
+  await page.route(/\/v1\/images/, (route) =>
+    route.fulfill({
+      json: [
+        {
+          id: "S1C_IW_GRDH_20261212",
+          collection: "sentinel-1-grd",
+          satellite: "SENTINEL-1C",
+          acquired: "2026-12-12T01:58:00Z",
+          orbit_direction: "ascending",
+          relative_orbit: 57,
+          cloud_cover: null,
+          footprint,
+          url: "https://stac.test/items/S1C_IW_GRDH_20261212",
+        },
+      ],
+    }),
+  );
   await page.route(/\/v1\/depth/, (route) =>
     route.fulfill({ json: { status: "sea", depth_m: 88, elevation_m: null, source: "GEBCO" } }),
   );
@@ -82,6 +99,10 @@ test("the map loads with its passes, and a pass can be chosen", async ({ page })
   const pass = page.getByRole("button", { name: /SENTINEL-2B/ });
   await pass.click();
   await expect(pass).toHaveAttribute("aria-pressed", "true");
+
+  await page.getByLabel("Catalogue images").check();
+  await page.getByRole("button", { name: /SENTINEL-1C/ }).click();
+  await expect(page.getByRole("link", { name: "catalogue item" })).toBeVisible();
 
   await page.locator(".maplibregl-canvas").click({ position: { x: 600, y: 400 } });
   await expect(page.getByText("Depth 88 m")).toBeVisible();

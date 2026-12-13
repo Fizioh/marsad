@@ -149,3 +149,46 @@ export async function fetchPasses(
   if (!response.ok) throw await apiError(response);
   return (await response.json()) as Pass[];
 }
+
+/** One image of POST /v1/images (catalogue metadata). */
+export interface Image {
+  id: string;
+  collection: string;
+  satellite: string | null;
+  acquired: string;
+  orbit_direction: "ascending" | "descending" | null;
+  relative_orbit: number | null;
+  cloud_cover: number | null;
+  footprint: GeoJSON.Polygon | GeoJSON.MultiPolygon | null;
+  url: string | null;
+}
+
+/** Days of catalogue images listed, ending with the chosen day. */
+export const IMAGE_DAYS = 7;
+
+/** Images acquired over ``zone`` in the ``IMAGE_DAYS`` UTC days ending with ``day``. */
+export async function fetchImages(
+  zone: GeoJSON.Polygon,
+  day: string,
+  satellites: string[],
+  fetcher = fetch,
+): Promise<Image[]> {
+  const end = new Date(`${day}T00:00:00Z`);
+  end.setUTCDate(end.getUTCDate() + 1);
+  const start = new Date(end);
+  start.setUTCDate(start.getUTCDate() - IMAGE_DAYS);
+  const response = await fetcher(`${API_URL}/v1/images`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      zone,
+      start: start.toISOString(),
+      end: end.toISOString(),
+      collections: satellites,
+      include_footprint: true,
+      limit: 100,
+    }),
+  });
+  if (!response.ok) throw await apiError(response);
+  return (await response.json()) as Image[];
+}

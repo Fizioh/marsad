@@ -136,3 +136,16 @@ body {
   display: block;
   color: #4a5868;
 }
+
+.views {
+  display: flex;
+  gap: 12px;
+  margin: 6px 0;
+  font-size: 0.85rem;
+}
+
+.image-meta {
+  margin: 2px 0 6px 8px;
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
+}

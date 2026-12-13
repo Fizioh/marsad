@@ -24,6 +24,7 @@ describe("mapStyle", () => {
       "maritime-zones",
       "ground-tracks",
       "swaths",
+      "image-footprints",
       "selected-swath",
       "selected-swath-outline",
       "demo-area",
