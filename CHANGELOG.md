@@ -9,6 +9,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Agent evaluation suite: 100 questions with reference answers in `evals/`, a frozen
+  environment, `marsad-eval` (oracle and Anthropic API agents, scores per category) and
+  a manual **Agent evaluation** workflow. See `docs/evals.md`.
 - One command to try the server: `uvx --from git+https://github.com/Fizioh/marsad
   marsad-mcp` (and `uvx marsad-mcp` after the first PyPI release). Orbital elements are
   cached in `~/.cache/marsad` when no `data/` directory exists.

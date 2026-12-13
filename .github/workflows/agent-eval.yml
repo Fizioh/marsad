@@ -1,0 +1,49 @@
+name: Agent evaluation
+
+# Runs a model on the 100 questions of the agent evaluation suite (docs/evals.md) and
+# writes the report to the run summary. Started by hand; needs the ANTHROPIC_API_KEY
+# repository secret.
+
+on:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: Model of the Anthropic API
+        default: claude-opus-5-5
+      effort:
+        description: Effort (low, medium, high, xhigh, max), empty for the default
+        default: ""
+      limit:
+        description: Only the first N questions, empty for all
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install
+        run: python -m pip install -e ".[eval]"
+      - name: Run the suite
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          MODEL: ${{ inputs.model }}
+          EFFORT: ${{ inputs.effort }}
+          LIMIT: ${{ inputs.limit }}
+        run: |
+          args=(--agent anthropic --model "$MODEL" --output results.jsonl --report report.md)
+          if [ -n "$EFFORT" ]; then args+=(--effort "$EFFORT"); fi
+          if [ -n "$LIMIT" ]; then args+=(--limit "$LIMIT"); fi
+          marsad-eval run "${args[@]}"
+      - name: Report
+        if: always()
+        run: |
+          if [ -f report.md ]; then cat report.md >> "$GITHUB_STEP_SUMMARY"; fi
+          if [ -f results.jsonl ]; then cat results.jsonl; fi
