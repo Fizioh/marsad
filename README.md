@@ -98,7 +98,8 @@ server, `http://127.0.0.1:5173` and `http://localhost:5173`, in Docker Compose).
 
 [`web/`](web/README.md) holds a 2D map of the demonstration area (React, TypeScript,
 MapLibre GL JS): GEBCO bathymetry and Marine Regions boundaries from their publishers' web
-map services, the Sentinel-1 and Sentinel-2 ground tracks of a chosen day, and the depth
+map services, the Sentinel-1 and Sentinel-2 ground tracks of a chosen day, the list of passes over the
+demonstration area with their swaths, and the depth
 and maritime zone of any clicked point from the HTTP API.
 `cd web && npm ci && npm run dev`, then open `http://127.0.0.1:5173`.
 

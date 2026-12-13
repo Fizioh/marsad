@@ -8,6 +8,9 @@ TypeScript, Vite and [MapLibre GL JS](https://maplibre.org/). It shows:
   [Marine Regions web map service](https://www.marineregions.org/webservices.php);
 - the demonstration area, dashed;
 - the Sentinel-1 and Sentinel-2 ground tracks over 24 h of a chosen UTC day, from the API;
+- the passes over the demonstration area in the 3 days from that day, listed beside the
+  map with their swaths; choosing a pass highlights its swath and zooms to it. Satellite
+  check boxes filter both tracks and passes;
 - on click, the depth and maritime zone at the point, asked to the Marsad
   [HTTP API](../README.md#http-api).
 

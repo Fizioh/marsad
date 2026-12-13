@@ -12,6 +12,9 @@ import {
 /** Line colours of the ground tracks: Sentinel-1 (radar) and Sentinel-2 (optical). */
 export const SENSOR_COLORS = { s1: "#ff6b6b", s2: "#4ecdc4" };
 
+/** An empty GeoJSON source, filled once the API answers. */
+export const EMPTY: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [] };
+
 /** Tile URL template of a WMS GetMap request in Web Mercator, for a MapLibre raster source. */
 export function wmsTileUrl(base: string, layers: string[], transparent: boolean): string {
   const params = new URLSearchParams({
@@ -50,6 +53,20 @@ export function bboxPolygon([west, south, east, north]: [number, number, number,
   };
 }
 
+/** Footprints of passes as a FeatureCollection, with the sensor as a property. */
+export function footprintFeatures(
+  passes: { sensor: string; footprint: GeoJSON.Polygon | GeoJSON.MultiPolygon | null }[],
+): GeoJSON.FeatureCollection {
+  return {
+    type: "FeatureCollection",
+    features: passes.flatMap((pass) =>
+      pass.footprint
+        ? [{ type: "Feature" as const, geometry: pass.footprint, properties: { sensor: pass.sensor } }]
+        : [],
+    ),
+  };
+}
+
 /** Map style: GEBCO relief, Marine Regions boundaries, and the demonstration area. */
 export function mapStyle(): StyleSpecification {
   return {
@@ -68,7 +85,9 @@ export function mapStyle(): StyleSpecification {
         attribution: ATTRIBUTION.marineRegions,
       },
       demo: { type: "geojson", data: bboxPolygon(DEMO_BBOX) },
-      tracks: { type: "geojson", data: { type: "FeatureCollection", features: [] } },
+      tracks: { type: "geojson", data: EMPTY },
+      footprints: { type: "geojson", data: EMPTY },
+      selected: { type: "geojson", data: EMPTY },
     },
     layers: [
       { id: "background", type: "background", paint: { "background-color": "#0b2a4a" } },
@@ -83,6 +102,27 @@ export function mapStyle(): StyleSpecification {
           "line-width": 1.5,
           "line-opacity": 0.85,
         },
+      },
+      {
+        id: "swaths",
+        type: "fill",
+        source: "footprints",
+        paint: { "fill-color": "#ffffff", "fill-opacity": 0.08 },
+      },
+      {
+        id: "selected-swath",
+        type: "fill",
+        source: "selected",
+        paint: {
+          "fill-color": ["match", ["get", "sensor"], "s1-iw", SENSOR_COLORS.s1, SENSOR_COLORS.s2],
+          "fill-opacity": 0.45,
+        },
+      },
+      {
+        id: "selected-swath-outline",
+        type: "line",
+        source: "selected",
+        paint: { "line-color": "#ffffff", "line-width": 1.5 },
       },
       {
         id: "demo-area",

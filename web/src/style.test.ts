@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { DEMO_BBOX } from "./config";
-import { bboxPolygon, mapStyle, wmsTileUrl } from "./style";
+import { bboxPolygon, footprintFeatures, mapStyle, wmsTileUrl } from "./style";
 
 describe("wmsTileUrl", () => {
   it("asks for 256 px Web Mercator tiles and keeps the bbox placeholder", () => {
@@ -23,6 +23,9 @@ describe("mapStyle", () => {
       "bathymetry",
       "maritime-zones",
       "ground-tracks",
+      "swaths",
+      "selected-swath",
+      "selected-swath-outline",
       "demo-area",
     ]);
   });
@@ -39,5 +42,27 @@ describe("mapStyle", () => {
     expect(ring?.[0]).toEqual([54, 22]);
     expect(ring?.[2]).toEqual([60, 27]);
     expect(ring?.[4]).toEqual(ring?.[0]);
+  });
+});
+
+describe("footprintFeatures", () => {
+  it("keeps passes with a footprint and tags them with the sensor", () => {
+    const square: GeoJSON.Polygon = {
+      type: "Polygon",
+      coordinates: [
+        [
+          [55, 23],
+          [56, 23],
+          [56, 24],
+          [55, 23],
+        ],
+      ],
+    };
+    const collection = footprintFeatures([
+      { sensor: "s1-iw", footprint: square },
+      { sensor: "s2-msi", footprint: null },
+    ]);
+    expect(collection.features).toHaveLength(1);
+    expect(collection.features[0]?.properties).toEqual({ sensor: "s1-iw" });
   });
 });
