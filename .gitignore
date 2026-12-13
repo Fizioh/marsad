@@ -26,3 +26,6 @@ data/cache/
 .idea/
 .vscode/
 .DS_Store
+
+# Database dumps from db/backup.sh
+backups/

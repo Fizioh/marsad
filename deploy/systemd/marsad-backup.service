@@ -1,0 +1,12 @@
+[Unit]
+Description=Back up the Marsad database (db/backup.sh)
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+# The directory that holds docker-compose.yml and .env; adjust to the deployment.
+WorkingDirectory=/opt/marsad
+Environment=MARSAD_BACKUP_DIR=/var/backups/marsad
+Environment=MARSAD_BACKUP_KEEP_DAYS=14
+ExecStart=/opt/marsad/db/backup.sh
