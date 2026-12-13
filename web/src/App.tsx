@@ -2,11 +2,14 @@ import maplibregl, { type GeoJSONSource, type LngLatBoundsLike } from "maplibre-
 import { useEffect, useRef, useState } from "react";
 
 import {
+  type Acquisition,
+  CHECK_DAYS,
   IMAGE_DAYS,
   type Image,
   type Pass,
   describeDepth,
   describeZone,
+  fetchAcquisitions,
   fetchImages,
   fetchPasses,
   fetchTracks,
@@ -14,6 +17,7 @@ import {
   utcToday,
 } from "./api";
 import { DEMO_BBOX } from "./config";
+import AcquisitionList from "./AcquisitionList";
 import ImageList from "./ImageList";
 import PassList from "./PassList";
 import {
@@ -34,7 +38,13 @@ const FAMILIES = [
 const PASS_DAYS = 3;
 const LOADING = "Loading…";
 
-type View = "passes" | "images";
+type View = "passes" | "images" | "checks";
+
+const VIEW_LABELS: Record<View, string> = {
+  passes: "Predicted passes",
+  images: "Catalogue images",
+  checks: `Last ${CHECK_DAYS} days`,
+};
 
 /** Images as footprints, coloured like the passes of the same sensor. */
 function imageFeatures(images: Image[]) {
@@ -83,6 +93,8 @@ export default function App() {
   const [view, setView] = useState<View>("passes");
   const [images, setImages] = useState<Image[]>([]);
   const [imageStatus, setImageStatus] = useState(LOADING);
+  const [acquisitions, setAcquisitions] = useState<Acquisition[] | null>(null);
+  const [checkError, setCheckError] = useState("");
 
   useEffect(() => {
     if (!container.current) return;
@@ -155,6 +167,22 @@ export default function App() {
     };
   }, [day, satellites, loaded]);
 
+  // Past passes and their images: a slow query, made only when that list is shown.
+  useEffect(() => {
+    if (view !== "checks" || acquisitions !== null || satellites.length === 0) return;
+    let cancelled = false;
+    fetchAcquisitions(bboxPolygon(DEMO_BBOX).geometry, satellites)
+      .then((found) => {
+        if (!cancelled) setAcquisitions(found);
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) setCheckError(message(error));
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [view, satellites, acquisitions]);
+
   // Highlight the selected pass or image and zoom to its footprint.
   useEffect(() => {
     const index = selected ?? -1;
@@ -177,6 +205,8 @@ export default function App() {
 
   const toggle = (id: string) => {
     reset();
+    setAcquisitions(null);
+    setCheckError("");
     setSatellites((current) =>
       current.includes(id) ? current.filter((s) => s !== id) : [...current, id],
     );
@@ -229,7 +259,7 @@ export default function App() {
           ))}
         </fieldset>
         <div className="views" role="radiogroup" aria-label="List">
-          {(["passes", "images"] as const).map((name) => (
+          {(["passes", "images", "checks"] as const).map((name) => (
             <label key={name}>
               <input
                 type="radio"
@@ -240,7 +270,7 @@ export default function App() {
                   setView(name);
                 }}
               />{" "}
-              {name === "passes" ? "Predicted passes" : "Catalogue images"}
+              {VIEW_LABELS[name]}
             </label>
           ))}
         </div>
@@ -249,13 +279,21 @@ export default function App() {
             ? "Choose at least one satellite."
             : view === "passes"
               ? status
-              : imageStatus}
+              : view === "images"
+                ? imageStatus
+                : checkError ||
+                  (acquisitions === null
+                    ? "Checking past passes against the catalogue…"
+                    : `Passes of the last ${CHECK_DAYS} days`)}
         </p>
         {satellites.length > 0 && view === "passes" && status !== LOADING && (
           <PassList passes={passes} selected={selected} onSelect={setSelected} />
         )}
         {satellites.length > 0 && view === "images" && imageStatus !== LOADING && (
           <ImageList images={images} selected={selected} onSelect={setSelected} />
+        )}
+        {satellites.length > 0 && view === "checks" && acquisitions && (
+          <AcquisitionList acquisitions={acquisitions} />
         )}
         <p className="warning">Not for navigation. Boundaries have no legal value.</p>
       </aside>

@@ -89,6 +89,9 @@ beforeEach(() => {
       if (path === "/v1/tracks") return respond(TRACKS);
       if (path === "/v1/passes") return respond(PASSES);
       if (path === "/v1/images") return respond(IMAGES);
+      if (path === "/v1/acquisitions") {
+        return respond([{ pass: PASSES[0], status: "image_found", image_ids: ["S2B_X"] }]);
+      }
       throw new Error(`unexpected ${path}`);
     }),
   );
@@ -123,6 +126,17 @@ describe("App", () => {
     await userEvent.click(screen.getByRole("button", { name: /SENTINEL-2B/ }));
     expect(screen.getByText("S2B_MSIL2A_20261212")).toBeInTheDocument();
     await waitFor(() => expect(fake.fitBounds).toEqual([[55, 23, 57, 25]]));
+  });
+
+  it("checks past passes against the catalogue only when asked", async () => {
+    render(<App />);
+    await screen.findByRole("button", { name: /SENTINEL-2B/ });
+    const calls = () =>
+      vi.mocked(fetch).mock.calls.filter(([input]) => String(input).includes("/v1/acquisitions"));
+    expect(calls()).toHaveLength(0);
+    await userEvent.click(screen.getByLabelText("Last 30 days"));
+    expect(await screen.findByText("1 of 1 past passes produced an image.")).toBeInTheDocument();
+    expect(calls()).toHaveLength(1);
   });
 
   it("asks for a satellite when none is chosen", async () => {
