@@ -253,7 +253,8 @@ def raster_wkb(
     header = struct.pack(
         "<BHHddddddiHH", 1, 0, 1, res_x, -res_y, ulx, uly, 0.0, 0.0, srid, width, height
     )
-    band = struct.pack(f"<B{fmt}", code | _HAS_NODATA, nodata)
+    value = int(nodata) if fmt in "hi" else float(nodata)
+    band = struct.pack(f"<B{fmt}", code | _HAS_NODATA, value)
     pixels = block.astype(block.dtype.newbyteorder("<"), copy=False).tobytes(order="C")
     return header + band + pixels
 

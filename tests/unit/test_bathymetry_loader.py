@@ -303,7 +303,7 @@ def test_raster_wkb_layout(dtype, pixel_type, fmt) -> None:
         res_y=0.25,
         srid=4326,
         pixel_type=pixel_type,
-        nodata=-32768,
+        nodata=-32768.0,  # read_grid always gives a float
     )
     header = struct.unpack_from("<BHHddddddiHH", wkb)
     assert header == (1, 0, 1, 0.5, -0.25, 54.0, 27.0, 0.0, 0.0, 4326, 3, 2)
