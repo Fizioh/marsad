@@ -82,6 +82,11 @@ jobs:
         run: docker compose up -d --wait db
       - name: Install
         run: python -m pip install -e ".[load]"
+      - name: Load the maritime zones (Marine Regions WFS)
+        run: |
+          start=$(date +%s)
+          marsad-load-zones
+          echo "ZONES_S=$(( $(date +%s) - start ))" >> "$GITHUB_ENV"
       - name: Restore the clipped GEBCO grid
         uses: actions/cache@v4
         with:
@@ -139,7 +144,7 @@ jobs:
         run: |
           mkdir -p build
           docker compose exec -T db sh -c \
-            'pg_dump --format=custom --no-owner --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" \
+            'pg_dump --format=custom --no-owner --no-privileges --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" \
                --table marsad.bathymetry --table marsad.maritime_zones' > build/demo-data.dump
           ls -la build/demo-data.dump
           docker build --file db/demo.Dockerfile --tag marsad-db:demo .
