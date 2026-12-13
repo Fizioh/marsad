@@ -1,10 +1,9 @@
 services:
   db:
     image: postgis/postgis:17-3.5
-    environment:
-      POSTGRES_USER: ${POSTGRES_USER:-marsad}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env (see .env.example)}
-      POSTGRES_DB: ${POSTGRES_DB:-marsad}
+    # POSTGRES_USER, POSTGRES_PASSWORD and POSTGRES_DB come from .env
+    # (copy .env.example). The image refuses to start without a password.
+    env_file: .env
     ports:
       - "${POSTGRES_PORT:-5432}:5432"
     volumes:
