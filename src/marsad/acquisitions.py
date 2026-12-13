@@ -81,34 +81,21 @@ def match(
     return results
 
 
-def check_passes(
-    zone: dict[str, Any] | str,
-    start: datetime,
-    end: datetime,
-    satellites: Sequence[str] = ("sentinel-1", "sentinel-2"),
-    *,
-    now: datetime | None = None,
-    tle_source: TLESource | None = None,
-    status_source: StatusSource | None = None,
-    image_source: ImageSource | None = None,
-) -> list[PassAcquisition]:
-    """Past passes over ``zone`` between ``start`` and ``end``, each with its images.
+class Concordance(BaseModel):
+    """Passes of a past period checked against the catalogue, both ways."""
 
-    Only the passes the sensors normally acquire are checked (Sentinel-2 daytime passes),
-    as returned by :func:`marsad.passes.next_passes`.
+    zone: str = Field(description="zone name, or 'custom polygon'")
+    start: datetime
+    end: datetime
+    checked_at: datetime
+    passes: list[PassAcquisition]
+    images: list[Image] = Field(description="catalogue images over the zone in the period")
+    unexplained_image_ids: list[str] = Field(
+        description="images taken in the period that no predicted pass accounts for"
+    )
 
-    Raises:
-        InvalidZoneError: invalid zone, or a period that is empty, in the future or longer
-            than ``MAX_CHECK_DAYS``.
-    """
-    now = now or datetime.now(UTC)
-    if end <= start:
-        raise InvalidZoneError("end must be after start")
-    if end > now:
-        raise InvalidZoneError("the period must be in the past")
-    if end - start > timedelta(days=MAX_CHECK_DAYS):
-        raise InvalidZoneError(f"the period is longer than {MAX_CHECK_DAYS} days; split it")
 
+def _predicted_passes(zone, start, end, satellites, tle_source, status_source) -> list[Pass]:
     passes: list[Pass] = []
     chunk = timedelta(days=MAX_HORIZON_DAYS)
     cursor = start
@@ -123,7 +110,43 @@ def check_passes(
         cursor += chunk
     passes = [p for p in passes if p.end > start and p.start < end]
     passes.sort(key=lambda p: (p.start, p.satellite))
+    return passes
 
+
+def _check_period(start: datetime, end: datetime, now: datetime) -> None:
+    if end <= start:
+        raise InvalidZoneError("end must be after start")
+    if end > now:
+        raise InvalidZoneError("the period must be in the past")
+    if end - start > timedelta(days=MAX_CHECK_DAYS):
+        raise InvalidZoneError(f"the period is longer than {MAX_CHECK_DAYS} days; split it")
+
+
+def concordance(
+    zone: dict[str, Any] | str,
+    start: datetime,
+    end: datetime,
+    satellites: Sequence[str] = ("sentinel-1", "sentinel-2"),
+    *,
+    now: datetime | None = None,
+    tle_source: TLESource | None = None,
+    status_source: StatusSource | None = None,
+    image_source: ImageSource | None = None,
+) -> Concordance:
+    """Check the passes of a past period against the catalogue, both ways.
+
+    Each predicted pass is paired with the images of its satellite taken during it (see
+    :func:`match`), and each catalogue image of the period that no pass accounts for is
+    listed: a pass with no image may only mean the satellite did not acquire, but an image
+    with no pass means a prediction was missed.
+
+    Raises:
+        InvalidZoneError: invalid zone, or a period that is empty, in the future or longer
+            than ``MAX_CHECK_DAYS``.
+    """
+    now = now or datetime.now(UTC)
+    _check_period(start, end, now)
+    passes = _predicted_passes(zone, start, end, satellites, tle_source, status_source)
     families = sorted({"sentinel-1" if p.sensor.startswith("s1") else "sentinel-2" for p in passes})
     images = (
         images_over(
@@ -138,4 +161,57 @@ def check_passes(
         if families
         else []
     )
-    return match(passes, images, now)
+    results = match(passes, images, now)
+    satellites_seen = {p.satellite for p in passes}
+    matched = {i for r in results for i in r.image_ids}
+    # Only images of the checked satellites, acquired inside the period, can be missed
+    # predictions; the extra hour searched before the period is for Sentinel-2 datatakes.
+    unexplained = [
+        image.id
+        for image in images
+        if image.id not in matched
+        and image.satellite in satellites_seen
+        and start <= image.acquired <= end
+    ]
+    return Concordance(
+        zone=zone if isinstance(zone, str) else "custom polygon",
+        start=start,
+        end=end,
+        checked_at=now,
+        passes=results,
+        images=images,
+        unexplained_image_ids=unexplained,
+    )
+
+
+def check_passes(
+    zone: dict[str, Any] | str,
+    start: datetime,
+    end: datetime,
+    satellites: Sequence[str] = ("sentinel-1", "sentinel-2"),
+    *,
+    now: datetime | None = None,
+    tle_source: TLESource | None = None,
+    status_source: StatusSource | None = None,
+    image_source: ImageSource | None = None,
+) -> list[PassAcquisition]:
+    """Past passes over ``zone`` between ``start`` and ``end``, each with its images.
+
+    Only the passes the sensors normally acquire are checked (Sentinel-2 daytime passes),
+    as returned by :func:`marsad.passes.next_passes`. See :func:`concordance` for the check
+    the other way round.
+
+    Raises:
+        InvalidZoneError: invalid zone, or a period that is empty, in the future or longer
+            than ``MAX_CHECK_DAYS``.
+    """
+    return concordance(
+        zone,
+        start,
+        end,
+        satellites,
+        now=now,
+        tle_source=tle_source,
+        status_source=status_source,
+        image_source=image_source,
+    ).passes
