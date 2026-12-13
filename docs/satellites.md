@@ -16,7 +16,9 @@ public orbital elements published by [CelesTrak](https://celestrak.org).
 
 A family (`sentinel-1`, `sentinel-2`, `S1`, `S2`) expands to the satellites in operation
 on the start date of the search (in UTC): a satellite is included up to and including its
-last day of operations, and left out afterwards. With the dates above, `sentinel-2` means
+last day of operations, and left out afterwards. It is also left out when the CelesTrak
+satellite catalogue reports it nonoperational or decayed (see
+[operational status](#operational-status-from-satcat) below). With the dates above, `sentinel-2` means
 2A, 2B and 2C for a search starting on 31 December 2026, and 2B and 2C from 1 January 2027.
 The start date alone decides: a search that starts on 30 December with a 16-day horizon
 still includes Sentinel-2A for the whole period.
@@ -24,10 +26,9 @@ still includes Sentinel-2A for the whole period.
 Any satellite of the table can still be requested by name (`SENTINEL-2A`, `S2A`) or NORAD
 id, before or after its last day of operations, for example to study past acquisitions.
 
-The dates are written in `marsad.orbits.catalog` (`Satellite.operations_end`). A mission
-extension or an early end needs a code change for now; reading the operational status from
-the CelesTrak satellite catalogue (SATCAT) is tracked in
-[#8](https://github.com/Fizioh/marsad/issues/8).
+The dates are written in `marsad.orbits.catalog` (`Satellite.operations_end`). They are
+the planned ends known when the catalogue was checked; an early end is picked up from
+SATCAT without a code change, a mission extension still needs one.
 
 Sources:
 
@@ -39,6 +40,57 @@ Sources:
   [ESA](https://www.esa.int/Applications/Observing_the_Earth/Copernicus/Time_to_say_goodbye_to_Sentinel-1A).
 - Sentinel-2A extension until the end of 2026:
   [Copernicus Data Space Ecosystem](https://dataspace.copernicus.eu/node/3911).
+
+## Operational status from SATCAT
+
+When a family is requested, `next_passes` (and so the MCP tool) reads the operational
+status of the catalogue satellites from the CelesTrak satellite catalogue (SATCAT), with
+`marsad.orbits.satcat.load_status`:
+
+- **Query.** `https://celestrak.org/satcat/records.php?CATNR=<id>&FORMAT=JSON`, one request
+  per satellite. The fields used are `OPS_STATUS_CODE` and `DECAY_DATE`.
+- **Status codes** ([CelesTrak status codes](https://celestrak.org/satcat/status.php)):
+
+  | Code | Meaning | Effect on the family |
+  | --- | --- | --- |
+  | `+` | Operational | kept |
+  | `P` | Partially operational | kept |
+  | `B` | Backup/standby | kept |
+  | `S` | Spare | kept |
+  | `X` | Extended mission | kept |
+  | `?` | Unknown | kept (the end date decides) |
+  | `-` | Nonoperational | left out |
+  | `D` | Decayed/deorbited | left out |
+
+  A satellite with a `DECAY_DATE` is left out from that date. A `-` or `D` code describes
+  the status on the day of the download, so it applies to searches starting on or after
+  that day; earlier searches rely on the end dates of the table above.
+- **Combination.** A satellite is left out of its family when SATCAT says it is
+  nonoperational or decayed, **or** when its last day of operations has passed. A
+  satellite requested by name or NORAD id is always included, and no SATCAT request is
+  made when no family is requested.
+- **Cache.** Each satellite is cached in `<data dir>/cache/celestrak-satcat/<id>.json`
+  with the time of the download. SATCAT changes rarely: a new download happens only when
+  the cached copy is older than `$MARSAD_SATCAT_MAX_AGE_HOURS`, 24 hours by default
+  (values below 2 hours are refused).
+- **Errors and fallback.** One request per satellite, never a retry loop. After the first
+  HTTP error (403, 404, 5xx...) or network error, no other SATCAT request is made in the
+  same call. A stale cached copy is used when there is one; otherwise the satellite is
+  judged on its hard-coded end date alone, and a warning is logged. SATCAT problems never
+  make `next_passes` fail.
+- **Tests.** No test reaches CelesTrak: SATCAT responses are mocked with
+  `httpx.MockTransport`, and `next_passes(status_source=...)` and
+  `create_server(status_source=...)` accept a replacement source.
+
+Sources: [SATCAT overview](https://celestrak.org/satcat/),
+[SATCAT format and fields](https://celestrak.org/satcat/satcat-format.php),
+[operational status codes](https://celestrak.org/satcat/status.php),
+[usage policy](https://celestrak.org/usage-policy.php). The CelesTrak SATCAT pages do
+not describe the `records.php` query itself; its form
+(`records.php?{CATNR|INTDES|GROUP|NAME|SPECIAL}=<value>&FORMAT=JSON|JSON-PRETTY|CSV`) is
+taken from a [third-party guide](https://casrai.org/guides/celestrak) and mirrors the
+[GP query interface](https://celestrak.org/NORAD/documentation/gp-data-formats.php). The
+JSON field names are those of the CSV format documented by CelesTrak.
 
 ## Downloading elements
 

@@ -4,8 +4,30 @@ from __future__ import annotations
 
 import os
 from collections.abc import Iterator
+from datetime import UTC, datetime
 
 import pytest
+
+
+@pytest.fixture(autouse=True)
+def offline_celestrak(tmp_path_factory, monkeypatch) -> None:
+    """Keep every test away from CelesTrak SATCAT.
+
+    Points ``MARSAD_DATA_DIR`` at a temporary directory with a fresh, all-operational
+    SATCAT cache, so the default status source answers from the cache, and makes any
+    SATCAT download that does not use a test client fail loudly.
+    """
+    from marsad.orbits import satcat
+    from tle_samples import fill_satcat_cache
+
+    root = tmp_path_factory.mktemp("data")
+    fill_satcat_cache(root, datetime.now(UTC))
+    monkeypatch.setenv("MARSAD_DATA_DIR", str(root))
+
+    def no_network():
+        raise AssertionError("tests must not download from CelesTrak SATCAT")
+
+    monkeypatch.setattr(satcat, "_new_client", no_network)
 
 
 @pytest.fixture(scope="session")

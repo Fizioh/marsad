@@ -1,7 +1,7 @@
 """Start ``marsad-mcp`` as a subprocess and talk to it over stdio, like a desktop client.
 
-The orbital element cache is pre-filled from tests/fixtures, so no request reaches
-CelesTrak, and the database settings point at a closed port.
+The orbital element and SATCAT caches are pre-filled (from tests/fixtures), so no
+request reaches CelesTrak, and the database settings point at a closed port.
 """
 
 import asyncio
@@ -14,6 +14,7 @@ import pytest
 from mcp import Client, StdioServerParameters
 
 from marsad.orbits.celestrak import _write_cache, cache_path
+from tle_samples import fill_satcat_cache
 
 pytestmark = pytest.mark.e2e
 
@@ -28,6 +29,7 @@ def server_params(tmp_path, fixture_tles):
     now = datetime.now(UTC)
     for norad_id, tle in fixture_tles.items():
         _write_cache(cache_path(norad_id, tmp_path), dataclasses.replace(tle, fetched_at=now))
+    fill_satcat_cache(tmp_path, now)
     env = {
         **os.environ,
         "MARSAD_DATA_DIR": str(tmp_path),

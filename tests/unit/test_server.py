@@ -77,6 +77,21 @@ def test_next_passes_defaults_to_both_families(server):
     assert sensors == {"s1-iw", "s2-msi"}
 
 
+def test_next_passes_uses_the_injected_satcat_status(tle_source):
+    from marsad.orbits.satcat import SatcatRecord
+
+    def status_source(norad_ids):
+        return {42063: SatcatRecord(42063, "SENTINEL-2B", "-", fetched_at=T0)}
+
+    custom = create_server(tle_source=tle_source, status_source=status_source)
+    arguments = {"zone": DEMO_ZONE, "satellites": ["sentinel-2"], "start": T0.isoformat()}
+    result = call(custom, "next_passes", arguments)
+    assert not result.is_error
+    satellites = {p["satellite"] for p in result.structured_content["result"]}
+    assert "SENTINEL-2B" not in satellites
+    assert satellites
+
+
 def test_next_passes_accepts_a_zone_split_at_the_antimeridian(server):
     zone = {
         "type": "MultiPolygon",

@@ -26,6 +26,7 @@ from marsad.bathymetry import DepthResult, depth_at
 from marsad.models import DataNotLoadedError
 from marsad.orbits.catalog import UnknownSatelliteError
 from marsad.orbits.celestrak import CelesTrakError
+from marsad.orbits.satcat import StatusSource
 from marsad.passes import MAX_HORIZON_DAYS, InvalidZoneError, Pass, next_passes
 from marsad.passes.api import TLESource
 from marsad.passes.zones import to_geometry
@@ -109,8 +110,14 @@ def _check_zone_size(geometry: dict[str, Any]) -> None:
         )
 
 
-def create_server(*, tle_source: TLESource | None = None) -> MCPServer:
-    """Build the MCP server. ``tle_source`` replaces CelesTrak (used by tests)."""
+def create_server(
+    *, tle_source: TLESource | None = None, status_source: StatusSource | None = None
+) -> MCPServer:
+    """Build the MCP server.
+
+    ``tle_source`` and ``status_source`` replace the CelesTrak GP and SATCAT downloads
+    (used by tests).
+    """
     server = MCPServer(
         name="marsad",
         title="Marsad",
@@ -174,7 +181,14 @@ def create_server(*, tle_source: TLESource | None = None) -> MCPServer:
                 _check_vertex_count(polygon)
                 geometry = polygon.__geo_interface__
             _check_zone_size(geometry)
-            return next_passes(geometry, satellites, horizon_days, start, tle_source=tle_source)
+            return next_passes(
+                geometry,
+                satellites,
+                horizon_days,
+                start,
+                tle_source=tle_source,
+                status_source=status_source,
+            )
 
         return _call(run)
 
