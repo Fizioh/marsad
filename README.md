@@ -27,6 +27,31 @@ Data is stored in PostgreSQL + PostGIS.
 | `depth_at` | longitude, latitude (WGS84) | depth, data source and resolution; handles land and out-of-coverage points |
 | `maritime_zone_at` | longitude, latitude (WGS84) | the EEZ or territorial sea containing the point, or "high seas" |
 
+## Satellite passes (Python)
+
+The pass prediction already works as a Python function; the MCP tool will wrap it.
+
+```python
+from datetime import UTC, datetime
+
+from marsad.passes import next_passes
+
+zone = {  # GeoJSON polygon, WGS84 longitude/latitude
+    "type": "Polygon",
+    "coordinates": [[[54, 22], [60, 22], [60, 27], [54, 27], [54, 22]]],
+}
+for p in next_passes(
+    zone, ["sentinel-1", "sentinel-2"], horizon_days=3, start=datetime(2026, 12, 13, tzinfo=UTC)
+):
+    print(p.satellite, p.start, p.end, p.max_elevation_deg, p.orbit_direction)
+```
+
+Orbital elements are downloaded from CelesTrak and cached in `data/cache/` (set
+`MARSAD_DATA_DIR` to move it); they are refreshed at most every few hours. See
+[docs/satellites.md](docs/satellites.md) for the supported satellites,
+[docs/swath-model.md](docs/swath-model.md) for the swath assumptions and
+[docs/performance.md](docs/performance.md) for run times.
+
 ## What Marsad does not do (yet)
 
 - No pass prediction for satellites other than Sentinel-1 and Sentinel-2.
@@ -67,8 +92,8 @@ Work is split into blocks. Each block ends with a review before the next one sta
 | [EMODnet Bathymetry](https://emodnet.ec.europa.eu/en/bathymetry) | higher resolution bathymetry where available |
 | [Marine Regions](https://www.marineregions.org) | EEZs and territorial seas |
 
-Downloaded data is never committed to this repository. Each source's licence and required
-attribution will be listed in `DATA_LICENSES.md`.
+Downloaded data is never committed to this repository. Each source's licence, required
+attribution and usage limits are listed in [DATA_LICENSES.md](DATA_LICENSES.md).
 
 ## Development setup
 
@@ -102,7 +127,7 @@ Three levels of tests run on every push and pull request (see `.github/workflows
 
 | Level | Where | Needs | Run with |
 | --- | --- | --- | --- |
-| Unit | `tests/unit/`, `tests/test_*.py` | nothing (HTTP is mocked) | `pytest -m "not integration"` |
+| Unit | `tests/unit/`, `tests/test_*.py` | nothing: HTTP is mocked, orbital elements come from `tests/fixtures/` | `pytest -m "not integration"` |
 | Integration | `tests/integration/` | PostGIS from Docker Compose | `pytest -m integration` |
 | End to end | `tests/e2e/` | PostGIS from Docker Compose | `pytest -m e2e` |
 

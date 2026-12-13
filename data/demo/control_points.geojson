@@ -1,0 +1,185 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "GIK01054",
+        "depth_m": 1525,
+        "description": "Seabed sample station GIK01054 (M1_249), R.V. Meteor cruise M1 (International Indian Ocean Expedition), sampled 1965-03-24.",
+        "source": "Sarnthein, M. (1971): Quantitative component analysis of the coarse fraction of surface sediments from the Persian Gulf [dataset]. PANGAEA, https://doi.org/10.1594/PANGAEA.548408",
+        "source_url": "https://doi.pangaea.de/10.1594/PANGAEA.548408",
+        "retrieved": "2026-12-13"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          58.103,
+          24.75
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "GIK01055",
+        "depth_m": 1072,
+        "description": "Seabed sample station GIK01055 (M1_250), R.V. Meteor cruise M1 (International Indian Ocean Expedition), sampled 1965-03-24.",
+        "source": "Sarnthein, M. (1971): Quantitative component analysis of the coarse fraction of surface sediments from the Persian Gulf [dataset]. PANGAEA, https://doi.org/10.1594/PANGAEA.548408",
+        "source_url": "https://doi.pangaea.de/10.1594/PANGAEA.548408",
+        "retrieved": "2026-12-13"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          57.2,
+          25.216
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "GIK01056",
+        "depth_m": 65,
+        "description": "Seabed sample station GIK01056 (M1_251), R.V. Meteor cruise M1 (International Indian Ocean Expedition), sampled 1965-03-25.",
+        "source": "Sarnthein, M. (1971): Quantitative component analysis of the coarse fraction of surface sediments from the Persian Gulf [dataset]. PANGAEA, https://doi.org/10.1594/PANGAEA.548408",
+        "source_url": "https://doi.pangaea.de/10.1594/PANGAEA.548408",
+        "retrieved": "2026-12-13"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          56.9167,
+          26.3167
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "GIK01057",
+        "depth_m": 204,
+        "description": "Seabed sample station GIK01057 (M1_252), R.V. Meteor cruise M1 (International Indian Ocean Expedition), sampled 1965-03-26.",
+        "source": "Ho Paik, K. (1977): Ostracoda fauna of surface sediments from the Persian Gulf [dataset]. PANGAEA, https://doi.org/10.1594/PANGAEA.548499",
+        "source_url": "https://doi.pangaea.de/10.1594/PANGAEA.548499",
+        "retrieved": "2026-12-13"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          57.258,
+          25.658
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "GIK01058",
+        "depth_m": 196,
+        "description": "Seabed sample station GIK01058 (M1_253), R.V. Meteor cruise M1 (International Indian Ocean Expedition), sampled 1965-03-26.",
+        "source": "Ho Paik, K. (1977): Ostracoda fauna of surface sediments from the Persian Gulf [dataset]. PANGAEA, https://doi.org/10.1594/PANGAEA.548499",
+        "source_url": "https://doi.pangaea.de/10.1594/PANGAEA.548499",
+        "retrieved": "2026-12-13"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          56.966,
+          25.4
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "GIK01059",
+        "depth_m": 206,
+        "description": "Seabed sample station GIK01059 (M1_254), R.V. Meteor cruise M1 (International Indian Ocean Expedition), sampled 1965-03-26.",
+        "source": "Grobe, H. (2017): List of cores with links to documentation datasets [dataset]. PANGAEA, https://doi.org/10.1594/PANGAEA.875415",
+        "source_url": "https://doi.pangaea.de/10.1594/PANGAEA.875415",
+        "retrieved": "2026-12-13"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          56.75,
+          25.166
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "GIK01061",
+        "depth_m": 392,
+        "description": "Seabed sample station GIK01061 (M1_256), R.V. Meteor cruise M1 (International Indian Ocean Expedition), sampled 1965-03-27.",
+        "source": "Seralathan, P.; Hartmann, M. (1986): Geochemical analysis of bulk sediment surface samples of the Gulf of Oman (Appendix Tab. C) [dataset]. PANGAEA, https://doi.org/10.1594/PANGAEA.544880",
+        "source_url": "https://doi.pangaea.de/10.1594/PANGAEA.544880",
+        "retrieved": "2026-12-13"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          56.966,
+          25.15
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "GIK01066",
+        "depth_m": 726,
+        "description": "Seabed sample station GIK01066 (M1_261), R.V. Meteor cruise M1 (International Indian Ocean Expedition), sampled 1965-03-28.",
+        "source": "Seralathan, P.; Hartmann, M. (1986): Geochemical analysis of bulk sediment surface samples of the Gulf of Oman (Appendix Tab. C) [dataset]. PANGAEA, https://doi.org/10.1594/PANGAEA.544880",
+        "source_url": "https://doi.pangaea.de/10.1594/PANGAEA.544880",
+        "retrieved": "2026-12-13"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          57.033,
+          25.116
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "GIK01075",
+        "depth_m": 106,
+        "description": "Seabed sample station GIK01075 (M1_270), R.V. Meteor cruise M1 (International Indian Ocean Expedition), sampled 1965-03-30.",
+        "source": "Grobe, H. (2017): List of cores with links to documentation datasets [dataset]. PANGAEA, https://doi.org/10.1594/PANGAEA.875415",
+        "source_url": "https://doi.pangaea.de/10.1594/PANGAEA.875415",
+        "retrieved": "2026-12-13"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          57.0,
+          25.6
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "GeoTü SL167",
+        "depth_m": 774,
+        "description": "Gravity core GeoTü SL167, station 960, R.V. Meteor cruise M74/1b, sampled 2007-10-02. A multicorer at the same station area (M74/1b_943-4, 22.6193 N 59.6967 E, PANGAEA.884084) reports 789 m.",
+        "source": "Burdanowitz, N.; Schmiedl, G.; Gaye, B.; Munz, P.; Schulz, H. (2024): Age model and geochemistry data of sediment core GeoTü SL167 [dataset bundled publication]. PANGAEA, https://doi.org/10.1594/PANGAEA.964226",
+        "source_url": "https://doi.pangaea.de/10.1594/PANGAEA.964226",
+        "retrieved": "2026-12-13"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          59.6915,
+          22.61917
+        ]
+      }
+    }
+  ]
+}

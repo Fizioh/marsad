@@ -1,0 +1,39 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Marsad demonstration area",
+        "description": "Sharjah coasts, Gulf of Oman and the approach to the Strait of Hormuz. Bounding box lon 54.0 to 60.0, lat 22.0 to 27.0, WGS84 (EPSG:4326). Includes land; used to scope data loading and demos."
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              54.0,
+              22.0
+            ],
+            [
+              60.0,
+              22.0
+            ],
+            [
+              60.0,
+              27.0
+            ],
+            [
+              54.0,
+              27.0
+            ],
+            [
+              54.0,
+              22.0
+            ]
+          ]
+        ]
+      }
+    }
+  ]
+}
