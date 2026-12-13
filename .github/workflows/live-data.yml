@@ -239,6 +239,49 @@ jobs:
           docker exec marsad-demo psql -U marsad -d marsad -c \
             "select count(*) as bathymetry_tiles from marsad.bathymetry"
           docker rm -f marsad-demo
+      - name: Back up, restore on an empty volume and compare
+        run: |
+          set -euo pipefail
+          counts() {
+            docker compose exec -T db sh -c 'psql --no-psqlrc -tA --username "$POSTGRES_USER" --dbname "$POSTGRES_DB"' <<'SQL'
+          select table_name || ' ' || (xpath('/row/c/text()', query_to_xml(
+              format('select count(*) as c from marsad.%I', table_name), false, true, '')))[1]
+          from information_schema.tables where table_schema = 'marsad' order by 1;
+          SQL
+          }
+          lookups() {
+            python -c 'from marsad.bathymetry import depth_at; from marsad.zones import maritime_zone_at
+          for lon, lat in [(56.5, 25.5), (56.0, 26.5), (58.5, 23.6)]:
+              print(depth_at(lon, lat).model_dump_json(), maritime_zone_at(lon, lat).model_dump_json())'
+          }
+          counts > before-counts.txt
+          lookups > before-lookups.txt
+          start=$(date +%s)
+          db/backup.sh
+          backup_s=$(( $(date +%s) - start ))
+          dump=$(ls backups/marsad-*.dump)
+          docker compose down -v
+          docker compose up -d --wait db
+          start=$(date +%s)
+          db/restore.sh "$dump"
+          restore_s=$(( $(date +%s) - start ))
+          counts > after-counts.txt
+          lookups > after-lookups.txt
+          diff before-counts.txt after-counts.txt
+          diff before-lookups.txt after-lookups.txt
+          # The read-only account must read the restored tables.
+          docker compose exec -T db sh -c 'PGPASSWORD="$MARSAD_READER_PASSWORD" psql --no-psqlrc -tA \
+            -h 127.0.0.1 -U "${MARSAD_READER_USER:-marsad_reader}" -d "$POSTGRES_DB" \
+            -c "select count(*) from marsad.bathymetry"'
+          {
+            echo "### Backup and restore"
+            echo
+            echo "- Dump of the marsad schema: $(du -h "$dump" | cut -f1), written in ${backup_s} s"
+            echo "- Restored on a new, empty volume in ${restore_s} s (db/restore.sh, grants included)"
+            echo "- Row counts and lookups identical before and after:"
+            echo
+            sed 's/^/  - /' after-counts.txt
+          } | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Publish the database image
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         # The data check above stays green if publishing is refused; the summary says so.

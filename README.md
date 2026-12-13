@@ -169,6 +169,9 @@ intercepts TLS, give pip its CA bundle as a build secret:
 To deploy the demonstration on a server (Caddy with HTTPS, published images, deployment on
 a version tag), see [docs/deploy.md](docs/deploy.md).
 
+To back up and restore the database (`db/backup.sh`, `db/restore.sh`, daily timer), see
+[docs/backup.md](docs/backup.md).
+
 ## Satellite passes (Python)
 
 The pass prediction already works as a Python function; the MCP tool will wrap it.
