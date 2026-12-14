@@ -150,6 +150,7 @@ describe("App", () => {
     await userEvent.click(screen.getByLabelText(/Sentinel-1/));
     await userEvent.click(screen.getByLabelText(/Sentinel-2/));
     await userEvent.click(screen.getByLabelText(/Landsat/));
+    await userEvent.click(screen.getByLabelText(/NISAR/));
     expect(screen.getByText("Choose at least one satellite.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /SENTINEL-2B/ })).not.toBeInTheDocument();
   });

@@ -9,6 +9,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- NISAR (NASA-ISRO L-band radar): pass predictions (`nisar`, left-looking 242 km swath,
+  ascending and descending passes, checked against published frames), frames from NASA
+  CMR-STAC (ASF, level 1 RSLC), concordance with a 45-day publication delay, and a NISAR
+  layer on the map. NASA data is open without restriction.
 - Landsat 8 and 9: pass predictions (`landsat` family, names such as `LANDSAT-9` or
   `L9`, 185 km swath, daytime descending passes only), images from the USGS LandsatLook
   STAC catalogue (`landsat` collection, Collection 2 level 2), pass and image concordance,

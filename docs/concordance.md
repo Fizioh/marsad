@@ -13,7 +13,9 @@ over a past period checks the predictions against an independent, public referen
 1. Predicts the passes of Sentinel-1, Sentinel-2 and Landsat 8/9 over the last 30 days with
    the current CelesTrak elements, exactly as `next_passes` does (Sentinel-2 and Landsat
    night-time ascending passes are left out, since the optical sensors do not acquire then).
-   `--satellites` narrows the check, e.g. `--satellites landsat`.
+   NISAR is checked too; its frames are published more than a month late, so its passes
+   of the last 45 days are counted as too recent. `--satellites` narrows the check, e.g.
+   `--satellites landsat`.
 2. Searches the catalogues for every Sentinel-1 GRD, Sentinel-2 L2A and Landsat Collection 2
    level 2 image over the area in the same period (one search per catalogue, up to 1,000
    images each).

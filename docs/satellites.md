@@ -1,7 +1,7 @@
 # Satellites and orbital elements
 
-Marsad predicts passes of the Copernicus Sentinel-1 and Sentinel-2 satellites and of
-Landsat 8 and 9 (NASA and USGS) from public orbital elements published by [CelesTrak](https://celestrak.org).
+Marsad predicts passes of the Copernicus Sentinel-1 and Sentinel-2 satellites , of
+Landsat 8 and 9 (NASA and USGS) and of NISAR (NASA and ISRO) from public orbital elements published by [CelesTrak](https://celestrak.org).
 
 ## Supported satellites (checked in December 2026)
 
@@ -15,8 +15,9 @@ Landsat 8 and 9 (NASA and USGS) from public orbital elements published by [Celes
 | SENTINEL-2C | 60989 | `s2-msi` | | Operational (launched September 2024) |
 | LANDSAT-8 | 39084 | `landsat-oli` | | Operational (launched February 2013) |
 | LANDSAT-9 | 49260 | `landsat-oli` | | Operational (launched September 2021) |
+| NISAR | 65053 | `nisar-lsar` | | Operational (launched July 2025; L-band data public since July 2026) |
 
-A family (`sentinel-1`, `sentinel-2`, `S1`, `S2`, `landsat`) expands to the satellites in operation
+A family (`sentinel-1`, `sentinel-2`, `S1`, `S2`, `landsat`, `nisar`) expands to the satellites in operation
 on the start date of the search (in UTC): a satellite is included up to and including its
 last day of operations, and left out afterwards. It is also left out when the CelesTrak
 satellite catalogue reports it nonoperational or decayed (see
@@ -43,6 +44,8 @@ Sources:
 - Landsat 8 and 9 orbits (705 km, 16-day cycle, 8 days apart):
   [USGS, Landsat 9](https://www.usgs.gov/landsat-missions/landsat-9). Landsat 7 was
   decommissioned in June 2025 and is not supported.
+- NISAR: [NASA Earthdata, NISAR L-band data now public](https://www.earthdata.nasa.gov/data/alerts-outages/nisar-l-band-data-now-publicly-available)
+  (20 July 2026).
 - Sentinel-2A extension until the end of 2026:
   [Copernicus Data Space Ecosystem](https://dataspace.copernicus.eu/node/3911).
 

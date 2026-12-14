@@ -376,3 +376,23 @@ def test_landsat_9_pass_matches_a_published_scene(tle_source):
     p = passes[0]
     scene = datetime.fromisoformat("2026-12-12T06:52:58+00:00")
     assert p.start - timedelta(minutes=1) <= scene <= p.end + timedelta(minutes=1)
+
+
+def test_nisar_pass_matches_published_frames(tle_source):
+    # Real NISAR L1 RSLC frames of relative orbit 128, ascending, over the demonstration
+    # area on 2026-09-03 from 01:33:35 to 01:35:51 UTC (NASA CMR, ASF). The fixture
+    # elements date from December, so about 100 days of drift: allow 3 minutes.
+    passes = next_passes(
+        DEMO_ZONE,
+        ["nisar"],
+        1,
+        datetime.fromisoformat("2026-09-03T00:00:00+00:00"),
+        tle_source=tle_source,
+    )
+    first = datetime.fromisoformat("2026-09-03T01:33:35+00:00")
+    last = datetime.fromisoformat("2026-09-03T01:35:51+00:00")
+    slack = timedelta(minutes=3)
+    assert any(
+        p.orbit_direction == "ascending" and p.start - slack <= first and last <= p.end + slack
+        for p in passes
+    ), passes

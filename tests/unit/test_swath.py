@@ -86,3 +86,11 @@ def test_swath_polygon_of_a_pass(fixture_tles):
     km_per_deg = 111.32
     area_km2 = polygon.area * km_per_deg**2 * np.cos(np.radians(np.mean(track.lat)))
     assert area_km2 == pytest.approx(290 * length, rel=0.15)
+
+
+def test_nisar_lsar_is_left_looking_and_about_242_km_wide():
+    model = SWATH_MODELS["nisar-lsar"]
+    left, right = model.edges_km(747.0)
+    assert left[0] < right[0] < 0  # both edges on the left of the track
+    assert nominal_width_check(model, 747.0) == pytest.approx(254.0, abs=2.0)
+    assert model.acquires_on == frozenset({"ascending", "descending"})

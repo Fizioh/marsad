@@ -5,7 +5,9 @@ actually acquired and published. Two public STAC APIs are searched, both without
 account:
 
 - the Copernicus Data Space Ecosystem catalogue for Sentinel-1 and Sentinel-2;
-- the USGS LandsatLook catalogue for Landsat 8 and 9 (Collection 2, level 2).
+- the USGS LandsatLook catalogue for Landsat 8 and 9 (Collection 2, level 2);
+- NASA's CMR-STAC catalogue (Alaska Satellite Facility) for NISAR L-band radar (level 1
+  RSLC, one item per frame acquired).
 
 Each search is a ``POST {root}/search`` with ``collections``, ``bbox``, ``datetime`` and
 ``limit``; the ``next`` link of each page is followed until the requested number of images
@@ -22,6 +24,7 @@ reports HTTP 429 (too many requests) as an error instead of retrying. See DATA_L
 
 from __future__ import annotations
 
+import re
 import threading
 import time
 from collections.abc import Iterable, Sequence
@@ -35,6 +38,7 @@ from marsad.orbits.celestrak import USER_AGENT
 
 CDSE_STAC_URL = "https://stac.dataspace.copernicus.eu/v1"
 USGS_STAC_URL = "https://landsatlook.usgs.gov/stac-server"
+ASF_STAC_URL = "https://cmr.earthdata.nasa.gov/stac/ASF"
 
 #: Marsad names of the collections searched, and their identifiers in the catalogue.
 COLLECTIONS: dict[str, str] = {
@@ -42,6 +46,7 @@ COLLECTIONS: dict[str, str] = {
     "sentinel-2": "sentinel-2-l2a",
     "sentinel-2-l1c": "sentinel-2-l1c",
     "landsat": "landsat-c2l2-sr",
+    "nisar": "NISAR_L1_RSLC_PROVISIONAL_V1_1",
 }
 
 #: Catalogue of each collection: ``cdse`` (Copernicus Data Space) or ``usgs`` (LandsatLook).
@@ -50,8 +55,20 @@ CATALOGUE_OF: dict[str, str] = {
     "sentinel-2-l2a": "cdse",
     "sentinel-2-l1c": "cdse",
     "landsat-c2l2-sr": "usgs",
+    "NISAR_L1_RSLC_PROVISIONAL_V1_1": "asf",
 }
-CATALOGUE_NAMES = {"cdse": "Copernicus Data Space", "usgs": "USGS LandsatLook"}
+CATALOGUE_NAMES = {
+    "cdse": "Copernicus Data Space",
+    "usgs": "USGS LandsatLook",
+    "asf": "NASA CMR (ASF)",
+}
+
+#: Satellite of the collections whose items carry no ``platform``.
+COLLECTION_SATELLITES = {"NISAR_L1_RSLC_PROVISIONAL_V1_1": "NISAR"}
+
+#: NISAR product names: ``NISAR_L1_PR_RSLC_<cycle>_<relative orbit>_<A|D>_<frame>_...``
+#: (JPL D-102255C, NISAR L-SAR file naming convention).
+_NISAR_NAME = re.compile(r"^NISAR_[LS]\d_[A-Z]{2}_[A-Z0-9]+_\d{3}_(\d{3})_([AD])_\d{3}_")
 
 #: Last WRS-2 row of the descending (daytime) half of a Landsat orbit; rows 123 to 248 are
 #: on the ascending (night-time) half.
@@ -126,11 +143,14 @@ def _int(value: Any) -> int | None:
         return None
 
 
-def _direction(props: dict[str, Any]) -> Literal["ascending", "descending"] | None:
-    """Orbit direction from ``sat:orbit_state``, or from the Landsat WRS-2 row."""
+def _direction(props: dict[str, Any], name: str = "") -> Literal["ascending", "descending"] | None:
+    """Orbit direction from ``sat:orbit_state``, the NISAR name or the Landsat WRS-2 row."""
     state = props.get("sat:orbit_state")
     if state in ("ascending", "descending"):
         return state
+    nisar = _NISAR_NAME.match(name)
+    if nisar:
+        return "ascending" if nisar.group(2) == "A" else "descending"
     row = _int(props.get("landsat:wrs_row"))
     if row is None:
         return None
@@ -150,15 +170,20 @@ def parse_item(item: dict[str, Any]) -> Image:
     relative_orbit = _int(props.get("sat:relative_orbit"))
     if relative_orbit is None:
         relative_orbit = _int(props.get("landsat:wrs_path"))
+    name = str(item.get("id", ""))
+    nisar = _NISAR_NAME.match(name)
+    if relative_orbit is None and nisar:
+        relative_orbit = int(nisar.group(1))
+    collection = str(item.get("collection", ""))
     cloud = props.get("eo:cloud_cover")
     return Image(
         id=str(item.get("id")),
-        collection=str(item.get("collection", "")),
-        satellite=_satellite(props.get("platform")),
+        collection=collection,
+        satellite=_satellite(props.get("platform")) or COLLECTION_SATELLITES.get(collection),
         acquired=acquired,
         start=_time(props.get("start_datetime")),
         end=_time(props.get("end_datetime")),
-        orbit_direction=_direction(props),
+        orbit_direction=_direction(props, name),
         relative_orbit=relative_orbit,
         cloud_cover=float(cloud) if cloud is not None else None,
         footprint=item.get("geometry"),
@@ -174,12 +199,13 @@ def _iso(value: datetime) -> str:
 
 def _collections(names: Iterable[str]) -> list[str]:
     ids = []
+    catalogue_ids = {value.lower(): value for value in COLLECTIONS.values()}
     for name in names:
         key = name.strip().lower()
         if key in COLLECTIONS:
             ids.append(COLLECTIONS[key])
-        elif key in COLLECTIONS.values():
-            ids.append(key)
+        elif key in catalogue_ids:
+            ids.append(catalogue_ids[key])
         else:
             known = ", ".join(sorted(COLLECTIONS))
             raise ValueError(f"unknown collection {name!r}; known: {known}")
@@ -233,6 +259,7 @@ def search_images(
     max_cloud_cover: float | None = None,
     root: str = CDSE_STAC_URL,
     usgs_root: str = USGS_STAC_URL,
+    asf_root: str = ASF_STAC_URL,
     client: httpx.Client | None = None,
 ) -> list[Image]:
     """Images of ``collections`` intersecting ``bbox`` acquired between ``start`` and ``end``.
@@ -240,13 +267,14 @@ def search_images(
     Args:
         bbox: ``(west, south, east, north)`` in degrees, WGS84.
         start, end: timezone-aware bounds of the acquisition time.
-        collections: Marsad names (``sentinel-1``, ``sentinel-2``, ``landsat``) or
-            catalogue ids.
+        collections: Marsad names (``sentinel-1``, ``sentinel-2``, ``landsat``,
+            ``nisar``) or catalogue ids.
         limit: most images returned, at most ``PAGE_SIZE * MAX_PAGES``.
         max_cloud_cover: keep optical images with at most this cloud cover (percent);
             images without cloud cover (radar) are kept.
         root: STAC API root of the Copernicus Data Space catalogue (Sentinel).
         usgs_root: STAC API root of the USGS LandsatLook catalogue (Landsat).
+        asf_root: STAC API root of NASA CMR-STAC for the Alaska Satellite Facility (NISAR).
         client: HTTP client (tests pass one with a mock transport).
 
     Returns the images sorted by acquisition time. Each catalogue is searched for up to
@@ -263,7 +291,7 @@ def search_images(
         raise ValueError("end must be after start")
     if not 1 <= limit <= PAGE_SIZE * MAX_PAGES:
         raise ValueError(f"limit must be between 1 and {PAGE_SIZE * MAX_PAGES}")
-    roots = {"cdse": root, "usgs": usgs_root}
+    roots = {"cdse": root, "usgs": usgs_root, "asf": asf_root}
     by_catalogue: dict[str, list[str]] = {}
     for collection in _collections(collections):
         by_catalogue.setdefault(CATALOGUE_OF.get(collection, "cdse"), []).append(collection)
