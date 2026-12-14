@@ -87,6 +87,24 @@ virtual environment:
 For remote clients, `marsad-mcp --transport streamable-http --host 127.0.0.1 --port 8000`
 serves MCP over HTTP at `/mcp` (or use the [Docker image](#run-with-docker)).
 
+### Requiring a token (optional)
+
+Over HTTP the server is open by default, which suits a private network. To require OAuth
+access tokens, as the [MCP authorization specification](https://modelcontextprotocol.io/specification/latest/basic/authorization)
+describes, point it at any authorization server with an RFC 7662 introspection endpoint:
+
+| Variable | Meaning |
+| --- | --- |
+| `MARSAD_AUTH_INTROSPECTION_URL` | introspection endpoint; setting it turns the checks on |
+| `MARSAD_AUTH_ISSUER` | the authorization server, advertised to clients |
+| `MARSAD_AUTH_CLIENT_ID`, `MARSAD_AUTH_CLIENT_SECRET` | this server's client at the authorization server (HTTP Basic) |
+| `MARSAD_AUTH_RESOURCE` | public URL of this server, e.g. `https://marsad.example/mcp`; tokens must be issued for it (RFC 8707) |
+| `MARSAD_AUTH_SCOPES` | scopes every token needs, space separated (default `mcp`) |
+
+Calls without a valid token get `401` with a `WWW-Authenticate` header pointing to
+`/.well-known/oauth-protected-resource/mcp`, from which clients find the authorization
+server. Answers are cached for up to a minute. stdio is never checked.
+
 ### Read-only access and request limits
 
 The server cannot change the database, by construction:

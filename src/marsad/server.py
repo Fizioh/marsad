@@ -13,12 +13,14 @@ from typing import Annotated, Any
 
 import psycopg
 import psycopg.errors
+from mcp.server.auth.provider import TokenVerifier
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 from pydantic import AwareDatetime, Field
 
 from marsad import __version__, db
+from marsad.auth import AuthConfig, AuthConfigError, IntrospectionTokenVerifier
 from marsad.bathymetry import DepthResult, depth_at
 from marsad.images import Image
 from marsad.orbits.satcat import StatusSource
@@ -82,12 +84,18 @@ def create_server(
     tle_source: TLESource | None = None,
     status_source: StatusSource | None = None,
     image_source: ImageSource | None = None,
+    auth: AuthConfig | None = None,
+    token_verifier: TokenVerifier | None = None,
 ) -> MCPServer:
     """Build the MCP server.
 
     ``tle_source`` and ``status_source`` replace the CelesTrak GP and SATCAT downloads,
-    ``image_source`` the catalogue search (used by tests).
+    ``image_source`` the catalogue search (used by tests). ``auth`` turns on bearer
+    token checks over HTTP (see :mod:`marsad.auth`); ``token_verifier`` replaces the
+    introspection client (used by tests).
     """
+    if auth is not None and token_verifier is None:
+        token_verifier = IntrospectionTokenVerifier(auth)
     server = MCPServer(
         name="marsad",
         title="Marsad",
@@ -95,6 +103,8 @@ def create_server(
         instructions=INSTRUCTIONS,
         website_url="https://github.com/Fizioh/marsad",
         version=__version__,
+        auth=auth.settings() if auth is not None else None,
+        token_verifier=token_verifier if auth is not None else None,
     )
 
     @server.tool(name="next_passes", title="Next satellite passes", annotations=READ_ONLY)
@@ -264,7 +274,14 @@ def main(argv: list[str] | None = None) -> None:
     except ValueError as exc:
         parser.error(str(exc))
 
-    server = create_server()
+    try:
+        auth = AuthConfig.from_env()
+    except AuthConfigError as exc:
+        parser.error(str(exc))
+    if auth is not None and args.transport == "stdio":
+        parser.error("MARSAD_AUTH_* token checks only apply to --transport streamable-http")
+
+    server = create_server(auth=auth)
     if args.transport == "stdio":
         server.run("stdio")
     else:
