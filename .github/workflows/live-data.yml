@@ -181,6 +181,37 @@ jobs:
           assert {i.satellite for i in known} == {"NISAR"}
           assert all(i.orbit_direction for i in known), "orbit direction not read from the name"
           PY
+      - name: NISAR concordance in September 2026 (printed, not checked)
+        env:
+          MARSAD_DATA_DIR: ${{ runner.temp }}/marsad-data
+        run: |
+          python - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          # Today's elements used three months back: pass times drift by a minute or two,
+          # so this is a sanity check of the swath side and the orbits, not a measurement.
+          from datetime import UTC, datetime
+          from shapely.geometry import box, mapping
+          from marsad.acquisitions import concordance
+          from marsad.config import DEMO_BBOX
+
+          result = concordance(
+              mapping(box(*DEMO_BBOX)),
+              datetime(2026, 9, 1, tzinfo=UTC),
+              datetime(2026, 9, 30, tzinfo=UTC),
+              ["nisar"],
+          )
+          found = sum(r.status == "image_found" for r in result.passes)
+          print("### NISAR, September 2026\n")
+          print(f"{found} of {len(result.passes)} predicted passes have a frame; "
+                f"{len(result.unexplained_image_ids)} of {len(result.images)} frames "
+                "are not accounted for by a predicted pass.\n")
+          for r in result.passes:
+              p = r.passage
+              print(f"- {p.start:%Y-%m-%d %H:%M:%S} {p.orbit_direction} {r.status} "
+                    f"({len(r.image_ids)} frames)")
+          for i in result.images:
+              if i.id in result.unexplained_image_ids:
+                  print(f"- unexplained: {i.start:%Y-%m-%d %H:%M:%S} {i.orbit_direction} `{i.id}`")
+          PY
       - name: Concordance of the last 30 days (passes predicted vs images published)
         env:
           MARSAD_DATA_DIR: ${{ runner.temp }}/marsad-data
