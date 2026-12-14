@@ -94,3 +94,9 @@ def test_nisar_lsar_is_left_looking_and_about_242_km_wide():
     assert left[0] < right[0] < 0  # both edges on the left of the track
     assert nominal_width_check(model, 747.0) == pytest.approx(254.0, abs=2.0)
     assert model.acquires_on == frozenset({"ascending", "descending"})
+
+
+def test_viirs_is_3040_km_wide_day_and_night():
+    model = SWATH_MODELS["viirs"]
+    assert nominal_width_check(model, 830.0) == pytest.approx(3040.0)
+    assert model.acquires_on == frozenset({"ascending", "descending"})

@@ -38,6 +38,7 @@ const FAMILIES = [
   { id: "sentinel-2", label: "Sentinel-2 (optical)", color: SENSOR_COLORS.s2 },
   { id: "landsat", label: "Landsat 8 and 9 (optical)", color: SENSOR_COLORS.landsat },
   { id: "nisar", label: "NISAR (radar)", color: SENSOR_COLORS.nisar },
+  { id: "viirs", label: "VIIRS, NOAA-20 and 21 (day and night)", color: SENSOR_COLORS.viirs },
 ];
 const LOADING = "Loading…";
 

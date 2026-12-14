@@ -7,7 +7,7 @@ lists what you need to make a correct change without reading them in full.
 ## What Marsad is
 
 An open source MCP server that answers three questions about the ocean from open data:
-when a Sentinel-1, Sentinel-2, Landsat 8/9 or NISAR satellite next sees a sea area, how deep the water is at a
+when a Sentinel-1, Sentinel-2, Landsat 8/9, NISAR or VIIRS satellite next sees a sea area, how deep the water is at a
 point, and which maritime zone a point is in. The same lookups are served as a read-only
 HTTP API and drawn on a web map. Data lives in PostgreSQL + PostGIS.
 
@@ -19,7 +19,7 @@ HTTP API and drawn on a web map. Data lives in PostgreSQL + PostGIS.
 | `src/marsad/api.py` | the HTTP API (`marsad-api`, FastAPI, `api` extra): `/v1/*` and `/health` |
 | `src/marsad/passes/` | pass prediction over a polygon, ground tracks, zone checks and limits |
 | `src/marsad/orbits/` | CelesTrak elements and SATCAT status, propagation (Skyfield), swath model |
-| `src/marsad/images/` | STAC search: Copernicus Data Space (Sentinel), USGS LandsatLook (Landsat) and NASA CMR (NISAR), metadata only |
+| `src/marsad/images/` | STAC search: Copernicus Data Space (Sentinel), USGS LandsatLook (Landsat) and NASA CMR (NISAR, VIIRS), metadata only |
 | `src/marsad/bathymetry.py`, `zones.py`, `queries.py` | PostGIS lookups, returning Pydantic models from `models.py` |
 | `src/marsad/db.py`, `config.py` | database connections (owner vs read-only account), settings, `DEMO_BBOX` |
 | `src/marsad/loaders/` | `marsad-load-bathymetry` (GEBCO) and `marsad-load-zones` (Marine Regions) |

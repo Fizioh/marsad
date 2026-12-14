@@ -83,6 +83,8 @@ SATELLITES: tuple[Satellite, ...] = (
         "nisar-lsar",
         note="NASA-ISRO L-band radar; NASA L-band data public since July 2026.",
     ),
+    Satellite("NOAA-20", 43013, "viirs", "viirs"),
+    Satellite("NOAA-21", 54234, "viirs", "viirs"),
 )
 
 #: Families and the names they accept (after normalisation: upper case, dashes).
@@ -93,12 +95,13 @@ FAMILIES: dict[str, str] = {
     "S2": "sentinel-2",
     "LANDSAT": "landsat",
     "NISAR": "nisar",
+    "VIIRS": "viirs",
 }
 
 
 def short_name(satellite: Satellite) -> str:
-    """``S2B`` for Sentinel-2B, ``L9`` for Landsat 9."""
-    return satellite.name.replace("SENTINEL-", "S").replace("LANDSAT-", "L")
+    """``S2B`` for Sentinel-2B, ``L9`` for Landsat 9, ``N21`` for NOAA-21."""
+    return satellite.name.replace("SENTINEL-", "S").replace("LANDSAT-", "L").replace("NOAA-", "N")
 
 
 class UnknownSatelliteError(ValueError):
@@ -174,6 +177,6 @@ def resolve_satellites(
             known = ", ".join(s.name for s in SATELLITES)
             raise UnknownSatelliteError(
                 f"unknown satellite {raw!r}; use a family (sentinel-1, sentinel-2, "
-                f"landsat, nisar), a NORAD id or one of: {known}"
+                f"landsat, nisar, viirs), a NORAD id or one of: {known}"
             )
     return [s for s in SATELLITES if s in selected]

@@ -8,7 +8,7 @@ describe("view links", () => {
   it("defaults to today, every family and the passes", () => {
     expect(FALLBACK).toEqual({
       day: "2026-12-14",
-      satellites: ["sentinel-1", "sentinel-2", "landsat", "nisar"],
+      satellites: ["sentinel-1", "sentinel-2", "landsat", "nisar", "viirs"],
       list: "passes",
     });
   });
@@ -48,7 +48,7 @@ describe("view links", () => {
     expect(
       viewLink(FALLBACK, { origin: "https://example.org", pathname: "/marsad/" }),
     ).toBe(
-      "https://example.org/marsad/?day=2026-12-14&sat=sentinel-1,sentinel-2,landsat,nisar&list=passes",
+      "https://example.org/marsad/?day=2026-12-14&sat=sentinel-1,sentinel-2,landsat,nisar,viirs&list=passes",
     );
   });
 });

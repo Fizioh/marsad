@@ -9,8 +9,14 @@ import {
   MARINE_REGIONS_WMS,
 } from "./config";
 
-/** Colours of the sensors: Sentinel-1 and NISAR (radar), Sentinel-2 and Landsat (optical). */
-export const SENSOR_COLORS = { s1: "#ff6b6b", s2: "#4ecdc4", landsat: "#ffd166", nisar: "#c77dff" };
+/** Colours of the sensors: radar (Sentinel-1, NISAR), optical (Sentinel-2, Landsat), VIIRS. */
+export const SENSOR_COLORS = {
+  s1: "#ff6b6b",
+  s2: "#4ecdc4",
+  landsat: "#ffd166",
+  nisar: "#c77dff",
+  viirs: "#f4a261",
+};
 
 /** MapLibre expression giving the colour of a feature from its `sensor` property. */
 const SENSOR_COLOR_EXPRESSION: ExpressionSpecification = [
@@ -22,16 +28,21 @@ const SENSOR_COLOR_EXPRESSION: ExpressionSpecification = [
   SENSOR_COLORS.landsat,
   "nisar-lsar",
   SENSOR_COLORS.nisar,
+  "viirs",
+  SENSOR_COLORS.viirs,
   SENSOR_COLORS.s2,
 ];
 
-/** CSS class of a sensor (pass) or a catalogue collection (image): s1, s2, landsat or nisar. */
-export function sensorClass(sensorOrCollection: string): "s1" | "s2" | "landsat" | "nisar" {
+/** CSS class of a sensor (pass) or a catalogue collection (image). */
+export function sensorClass(
+  sensorOrCollection: string,
+): "s1" | "s2" | "landsat" | "nisar" | "viirs" {
   if (sensorOrCollection.startsWith("s1") || sensorOrCollection.startsWith("sentinel-1")) {
     return "s1";
   }
   if (sensorOrCollection.startsWith("landsat")) return "landsat";
   if (sensorOrCollection.toLowerCase().startsWith("nisar")) return "nisar";
+  if (sensorOrCollection === "viirs" || /^VJ\d02DNB/.test(sensorOrCollection)) return "viirs";
   return "s2";
 }
 
@@ -94,6 +105,7 @@ export function footprintFeatures(
 export function collectionSensor(collection: string): string {
   if (collection.startsWith("sentinel-1")) return "s1-iw";
   if (collection.toLowerCase().startsWith("nisar")) return "nisar-lsar";
+  if (/^VJ\d02DNB/.test(collection)) return "viirs";
   return collection.startsWith("landsat") ? "landsat-oli" : "s2-msi";
 }
 

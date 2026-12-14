@@ -71,7 +71,7 @@ class PassQuery(BaseModel):
         default=["sentinel-1", "sentinel-2"],
         min_length=1,
         max_length=MAX_SATELLITES,
-        description="Satellites or families, e.g. 'sentinel-1', 'S2B', 'landsat', 'L9', 'nisar'.",
+        description="Satellites or families, e.g. 'sentinel-1', 'S2B', 'landsat', 'viirs'.",
     )
     horizon_days: float = Field(default=3.0, ge=0, le=MAX_HORIZON_DAYS)
     start: AwareDatetime | None = Field(default=None, description="Default: now.")
@@ -89,8 +89,10 @@ class ImageQuery(BaseModel):
     collections: list[str] = Field(
         default=["sentinel-1", "sentinel-2"],
         min_length=1,
-        max_length=5,
-        description="'sentinel-1', 'sentinel-2', 'sentinel-2-l1c', 'landsat' and/or 'nisar'.",
+        max_length=6,
+        description=(
+            "'sentinel-1', 'sentinel-2', 'sentinel-2-l1c', 'landsat', 'nisar' and/or 'viirs'."
+        ),
     )
     max_cloud_cover: float | None = Field(default=None, ge=0, le=100)
     limit: int = Field(default=50, ge=1, le=MAX_IMAGES)
@@ -158,9 +160,9 @@ def create_app(
         version=__version__,
         summary="Which satellite sees which sea area, and when.",
         description=(
-            "Read-only API over open data: Sentinel-1, Sentinel-2, Landsat 8/9 and NISAR "
-            "pass predictions, images in the Copernicus Data Space, USGS LandsatLook and "
-            "NASA CMR catalogues, GEBCO depth and Marine Regions "
+            "Read-only API over open data: Sentinel-1, Sentinel-2, Landsat 8/9, NISAR and "
+            "VIIRS (NOAA-20/21) pass predictions, images in the Copernicus Data Space, "
+            "USGS LandsatLook and NASA CMR catalogues, GEBCO depth and Marine Regions "
             "maritime zones. Coordinates are WGS84, times UTC. Not for navigation or legal "
             "use."
         ),

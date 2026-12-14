@@ -1,7 +1,8 @@
 # Satellites and orbital elements
 
 Marsad predicts passes of the Copernicus Sentinel-1 and Sentinel-2 satellites , of
-Landsat 8 and 9 (NASA and USGS) and of NISAR (NASA and ISRO) from public orbital elements published by [CelesTrak](https://celestrak.org).
+Landsat 8 and 9 (NASA and USGS), of NISAR (NASA and ISRO) and of
+the VIIRS instrument on NOAA-20 and NOAA-21 from public orbital elements published by [CelesTrak](https://celestrak.org).
 
 ## Supported satellites (checked in December 2026)
 
@@ -16,8 +17,10 @@ Landsat 8 and 9 (NASA and USGS) and of NISAR (NASA and ISRO) from public orbital
 | LANDSAT-8 | 39084 | `landsat-oli` | | Operational (launched February 2013) |
 | LANDSAT-9 | 49260 | `landsat-oli` | | Operational (launched September 2021) |
 | NISAR | 65053 | `nisar-lsar` | | Operational (launched July 2025; L-band data public since July 2026) |
+| NOAA-20 | 43013 | `viirs` | | Operational (JPSS-1, launched November 2017) |
+| NOAA-21 | 54234 | `viirs` | | Operational (JPSS-2, launched November 2022), primary JPSS satellite |
 
-A family (`sentinel-1`, `sentinel-2`, `S1`, `S2`, `landsat`, `nisar`) expands to the satellites in operation
+A family (`sentinel-1`, `sentinel-2`, `S1`, `S2`, `landsat`, `nisar`, `viirs`) expands to the satellites in operation
 on the start date of the search (in UTC): a satellite is included up to and including its
 last day of operations, and left out afterwards. It is also left out when the CelesTrak
 satellite catalogue reports it nonoperational or decayed (see
@@ -27,7 +30,7 @@ The start date alone decides: a search that starts on 30 December with a 16-day 
 still includes Sentinel-2A for the whole period.
 
 Any satellite of the table can still be requested by name (`SENTINEL-2A`, `S2A`,
-`LANDSAT-9`, `Landsat 9`, `L9`) or NORAD id, before or after its last day of operations, for example to study past acquisitions.
+`LANDSAT-9`, `Landsat 9`, `L9`, `NOAA-21`, `N21`) or NORAD id, before or after its last day of operations, for example to study past acquisitions.
 
 The dates are written in `marsad.orbits.catalog` (`Satellite.operations_end`). They are
 the planned ends known when the catalogue was checked; an early end is picked up from
@@ -46,6 +49,8 @@ Sources:
   decommissioned in June 2025 and is not supported.
 - NISAR: [NASA Earthdata, NISAR L-band data now public](https://www.earthdata.nasa.gov/data/alerts-outages/nisar-l-band-data-now-publicly-available)
   (20 July 2026).
+- Suomi NPP, the third VIIRS satellite, is not supported: NOAA began deorbiting it on
+  1 December 2026 ([NOAA](https://www.nesdis.noaa.gov/news/noaa-deorbit-the-suomi-npp-satellite-after-more-15-years-service)).
 - Sentinel-2A extension until the end of 2026:
   [Copernicus Data Space Ecosystem](https://dataspace.copernicus.eu/node/3911).
 
