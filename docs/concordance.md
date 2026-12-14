@@ -13,7 +13,9 @@ over a past period checks the predictions against an independent, public referen
 1. Predicts the passes of Sentinel-1, Sentinel-2 and Landsat 8/9 over the last 30 days with
    the current CelesTrak elements, exactly as `next_passes` does (Sentinel-2 and Landsat
    night-time ascending passes are left out, since the optical sensors do not acquire then).
-   `--satellites` narrows the check, e.g. `--satellites landsat`.
+   NISAR is checked too; its frames are published more than a month late, so its passes
+   of the last 45 days are counted as too recent. `--satellites` narrows the check, e.g.
+   `--satellites landsat`.
 2. Searches the catalogues for every Sentinel-1 GRD, Sentinel-2 L2A and Landsat Collection 2
    level 2 image over the area in the same period (one search per catalogue, up to 1,000
    images each).
@@ -47,6 +49,14 @@ marsad-check-concordance --days 30 --output concordance.md
 
 The Live data check workflow runs the same command every Monday and prints the report in its
 summary.
+
+## NISAR, September 2026
+
+NISAR frames are published more than a month late, so the live data check also runs the
+concordance over September 2026, with the elements of the day: 22 of 23 predicted passes
+over the demonstration area have at least one frame (106 frames in all), and none of the
+106 frames is missed by a prediction. The pass without frame (1 September, 15:10 UTC,
+descending) is at the edge of the area.
 
 ## Landsat, results of 14 December 2026
 

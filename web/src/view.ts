@@ -6,7 +6,7 @@ import { IMAGE_DAYS, utcToday } from "./api";
 import { DEMO_BBOX } from "./config";
 import { bboxPolygon } from "./style";
 
-export const FAMILY_IDS = ["sentinel-1", "sentinel-2", "landsat"] as const;
+export const FAMILY_IDS = ["sentinel-1", "sentinel-2", "landsat", "nisar"] as const;
 export const LISTS = ["passes", "images", "checks"] as const;
 export type List = (typeof LISTS)[number];
 

@@ -267,3 +267,70 @@ def test_catalogue_errors_name_the_catalogue():
     client = httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(429)))
     with pytest.raises(CatalogueError, match="USGS LandsatLook"):
         search_images(BBOX, START, END, ["landsat"], usgs_root="https://usgs.test", client=client)
+
+
+NISAR_ID = (
+    "NISAR_L1_PR_RSLC_029_128_A_013_4005_DHDH_A_20260903T013409_20260903T013444_P05023_N_F_J_001"
+)
+
+
+def _nisar_item(name=NISAR_ID):
+    """A NISAR L1 RSLC item, as served by NASA CMR-STAC (trimmed): no platform."""
+    return {
+        "type": "Feature",
+        "id": name,
+        "collection": "NISAR_L1_RSLC_PROVISIONAL_V1_1",
+        "geometry": {
+            "type": "Polygon",
+            "coordinates": [[[56, 24], [58, 24], [58, 26], [56, 26], [56, 24]]],
+        },
+        "properties": {
+            "datetime": "2026-09-03T01:34:09.000Z",
+            "start_datetime": "2026-09-03T01:34:09.000Z",
+            "end_datetime": "2026-09-03T01:34:44.999Z",
+        },
+        "links": [{"rel": "self", "href": f"https://cmr.test/items/{name}"}],
+    }
+
+
+def test_parse_nisar_item():
+    image = parse_item(_nisar_item())
+    assert image.satellite == "NISAR"
+    assert image.orbit_direction == "ascending"
+    assert image.relative_orbit == 128
+    assert image.cloud_cover is None
+    assert image.end == datetime(2026, 9, 3, 1, 34, 44, 999000, tzinfo=UTC)
+
+
+def test_nisar_descending_frame():
+    image = parse_item(_nisar_item(NISAR_ID.replace("_128_A_", "_150_D_")))
+    assert (image.orbit_direction, image.relative_orbit) == ("descending", 150)
+
+
+def test_nisar_is_searched_in_the_nasa_catalogue():
+    seen = []
+    images = search_images(
+        BBOX,
+        START,
+        END,
+        ["nisar"],
+        asf_root="https://cmr.test/stac/ASF",
+        client=_client([{"features": [_nisar_item()], "links": []}], seen),
+    )
+    assert [i.satellite for i in images] == ["NISAR"]
+    ((method, url, content),) = seen
+    assert (method, url) == ("POST", "https://cmr.test/stac/ASF/search")
+    assert json.loads(content)["collections"] == ["NISAR_L1_RSLC_PROVISIONAL_V1_1"]
+
+
+def test_catalogue_ids_are_matched_whatever_their_case():
+    seen = []
+    search_images(
+        BBOX,
+        START,
+        END,
+        ["nisar_l1_rslc_provisional_v1_1"],
+        asf_root="https://cmr.test",
+        client=_client([{"features": [], "links": []}], seen),
+    )
+    assert json.loads(seen[0][2])["collections"] == ["NISAR_L1_RSLC_PROVISIONAL_V1_1"]

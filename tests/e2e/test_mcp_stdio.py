@@ -97,3 +97,24 @@ def test_stdio_server_predicts_landsat_passes(server_params):
     result = passes.structured_content["result"]
     assert {p["satellite"] for p in result} == {"LANDSAT-8", "LANDSAT-9"}
     assert {p["sensor"] for p in result} == {"landsat-oli"}
+
+
+def test_stdio_server_predicts_nisar_passes(server_params):
+    (passes,) = session(
+        server_params,
+        [
+            lambda c: c.call_tool(
+                "next_passes",
+                {
+                    "zone": DEMO_ZONE,
+                    "satellites": ["nisar"],
+                    "horizon_days": 6,
+                    "start": "2026-12-13T00:00:00Z",
+                },
+            ),
+        ],
+    )
+    assert not passes.is_error, passes.content[0].text
+    result = passes.structured_content["result"]
+    assert {p["satellite"] for p in result} == {"NISAR"}
+    assert {p["orbit_direction"] for p in result} == {"ascending", "descending"}

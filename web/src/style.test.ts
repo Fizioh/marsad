@@ -86,6 +86,9 @@ describe("sensor colours", () => {
     expect(collectionSensor("landsat-c2l2-sr")).toBe("landsat-oli");
     expect(collectionSensor("sentinel-1-grd")).toBe("s1-iw");
     expect(collectionSensor("sentinel-2-l2a")).toBe("s2-msi");
+    expect(sensorClass("nisar-lsar")).toBe("nisar");
+    expect(sensorClass("NISAR_L1_RSLC_PROVISIONAL_V1_1")).toBe("nisar");
+    expect(collectionSensor("NISAR_L1_RSLC_PROVISIONAL_V1_1")).toBe("nisar-lsar");
   });
 
   it("colours Landsat tracks in the Landsat colour", () => {

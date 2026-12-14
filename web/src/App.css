@@ -132,6 +132,10 @@ body {
   border-left-color: #ffd166;
 }
 
+.passes button.nisar {
+  border-left-color: #c77dff;
+}
+
 .passes button[aria-pressed="true"] {
   background: #e8f1fb;
 }
@@ -272,6 +276,10 @@ body {
 
 .mark.landsat {
   background: #ffd166;
+}
+
+.mark.nisar {
+  background: #c77dff;
 }
 
 .mark[aria-pressed="true"] {

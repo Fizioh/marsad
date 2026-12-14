@@ -42,10 +42,10 @@ logger = logging.getLogger(__name__)
 
 INSTRUCTIONS = """\
 Marsad answers four questions about the ocean from open data:
-- next_passes: when Sentinel-1 (radar), Sentinel-2 or Landsat 8/9 (optical) swaths will
-  cover a sea area.
-- available_images: which Sentinel or Landsat images were actually acquired over a sea area
-  (Copernicus Data Space and USGS LandsatLook catalogues).
+- next_passes: when Sentinel-1 or NISAR (radar), Sentinel-2 or Landsat 8/9 (optical)
+  swaths will cover a sea area.
+- available_images: which Sentinel, Landsat or NISAR images were actually acquired over a
+  sea area (Copernicus Data Space, USGS LandsatLook and NASA CMR catalogues).
 - depth_at: water depth at a point (GEBCO bathymetry).
 - maritime_zone_at: the EEZ or territorial sea containing a point, land, or high seas.
 Coordinates are WGS84 longitude and latitude in degrees. Times are UTC.
@@ -130,9 +130,9 @@ def create_server(
                 min_length=1,
                 max_length=MAX_SATELLITES,
                 description=(
-                    "Satellites or families: 'sentinel-1', 'sentinel-2', 'landsat', or "
-                    "names such as 'SENTINEL-2B' / 'S2B' or 'LANDSAT-9' / 'L9'. Families "
-                    "expand to the members in operation on the start date."
+                    "Satellites or families: 'sentinel-1', 'sentinel-2', 'landsat', "
+                    "'nisar', or names such as 'SENTINEL-2B' / 'S2B' or 'LANDSAT-9' / "
+                    "'L9'. Families expand to the members in operation on the start date."
                 ),
             ),
         ] = ["sentinel-1", "sentinel-2"],  # noqa: B006 - copied by pydantic per call
@@ -194,10 +194,11 @@ def create_server(
             list[str],
             Field(
                 min_length=1,
-                max_length=4,
+                max_length=5,
                 description=(
-                    "'sentinel-1' (radar, GRD), 'sentinel-2' (optical, L2A) and/or "
-                    "'landsat' (Landsat 8 and 9 optical, Collection 2 level 2)."
+                    "'sentinel-1' (radar, GRD), 'sentinel-2' (optical, L2A), "
+                    "'landsat' (Landsat 8 and 9 optical, Collection 2 level 2) and/or "
+                    "'nisar' (L-band radar, level 1 RSLC)."
                 ),
             ),
         ] = ["sentinel-1", "sentinel-2"],  # noqa: B006 - copied by pydantic per call
@@ -212,7 +213,7 @@ def create_server(
             bool, Field(description="Add each image's footprint as GeoJSON (longer answer).")
         ] = False,
     ) -> list[Image]:
-        """List the Sentinel and Landsat images acquired over a sea area, newest first.
+        """List the Sentinel, Landsat and NISAR images acquired over an area, newest first.
 
         Answers 'which images exist?', where next_passes answers 'when could the area be
         seen?'. Each image gives its catalogue id, satellite, acquisition time (UTC),
@@ -222,7 +223,8 @@ def create_server(
         several images. Metadata only: no image is downloaded. Sources: Copernicus Data
         Space Ecosystem catalogue, credit "Copernicus Sentinel data [year]"; USGS
         LandsatLook catalogue, credit "Landsat imagery courtesy of the U.S. Geological
-        Survey".
+        Survey"; NASA CMR (Alaska Satellite Facility) for NISAR, NASA open data. NISAR
+        mostly images land, ice and coasts, rarely the open ocean.
         """
 
         def run() -> list[Image]:

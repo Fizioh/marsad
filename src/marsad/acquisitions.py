@@ -32,6 +32,9 @@ MATCH_TOLERANCE = timedelta(minutes=2)
 S2_DATATAKE_LOOKBACK = timedelta(minutes=60)
 #: Images can take this long to appear in the catalogue after acquisition.
 PUBLICATION_DELAY = timedelta(hours=48)
+#: Longer delays per family: NISAR frames appear in the NASA catalogue more than a month
+#: after acquisition (none after mid-November 2026 as of 14 December 2026).
+PUBLICATION_DELAYS = {"nisar": timedelta(days=45)}
 
 Status = Literal["image_found", "no_image", "not_yet_published"]
 
@@ -57,6 +60,8 @@ def family(sensor: str) -> str:
         return "sentinel-1"
     if sensor.startswith("landsat"):
         return "landsat"
+    if sensor.startswith("nisar"):
+        return "nisar"
     return "sentinel-2"
 
 
@@ -82,7 +87,7 @@ def match(
         ]
         if found:
             status: Status = "image_found"
-        elif now - p.end < PUBLICATION_DELAY:
+        elif now - p.end < PUBLICATION_DELAYS.get(family(p.sensor), PUBLICATION_DELAY):
             status = "not_yet_published"
         else:
             status = "no_image"

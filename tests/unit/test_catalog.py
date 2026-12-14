@@ -103,3 +103,8 @@ def test_landsat_family_is_not_in_the_sentinel_families():
 def test_landsat_7_is_not_supported():
     with pytest.raises(UnknownSatelliteError, match="landsat"):
         resolve_satellites(["landsat-7"])
+
+
+@pytest.mark.parametrize("raw", ["nisar", "NISAR", "65053"])
+def test_nisar_forms(raw):
+    assert names(resolve_satellites([raw])) == ["NISAR"]

@@ -108,7 +108,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--satellites",
         nargs="+",
-        default=["sentinel-1", "sentinel-2", "landsat"],
+        default=["sentinel-1", "sentinel-2", "landsat", "nisar"],
         help="satellites",
     )
     parser.add_argument("--output", type=Path, help="write the report here (default: stdout)")

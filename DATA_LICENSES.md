@@ -23,6 +23,7 @@ None of these datasets is fit for navigation or for any purpose involving safety
 | [CelesTrak](#celestrak-gp-orbital-elements) | GP elements and SATCAT status, live | No licence stated | Not verified | Not verified | Strict download frequency rules |
 | [Copernicus Data Space catalogue](#copernicus-data-space-ecosystem-stac-catalogue) | STAC API v1, live metadata | Sentinel data: free, full and open; other content: see section | Sentinel data allowed; catalogue content not verified | Marsad returns metadata only, never files | Quotas per user; Marsad paces requests |
 | [USGS LandsatLook catalogue](#usgs-landsatlook-stac-catalogue) | STAC API, Collection 2 level 2, live metadata | No restrictions (US public domain) | Allowed | Allowed; source statement requested | None stated; Marsad paces requests |
+| [NASA CMR-STAC (ASF), NISAR](#nasa-cmr-stac-alaska-satellite-facility-nisar) | `NISAR_L1_RSLC_PROVISIONAL_V1_1`, live metadata | NASA open data, without restriction | Allowed | Allowed | None stated; Marsad paces requests |
 
 ## GEBCO Grid
 
@@ -200,6 +201,26 @@ None of these datasets is fit for navigation or for any purpose involving safety
 - **Official terms:** <https://www.usgs.gov/faqs/are-there-any-restrictions-use-or-redistribution-landsat-data>
 - **Data citation:** <https://www.usgs.gov/centers/eros/science/usgs-eros-archive-data-use-and-citation>
 - **Landsat data policy** (linked from the collection): <https://d9-wret.s3.us-west-2.amazonaws.com/assets/palladium/production/s3fs-public/atoms/files/Landsat_Data_Policy.pdf>
+
+## NASA CMR-STAC, Alaska Satellite Facility (NISAR)
+
+- **Product:** NASA's Common Metadata Repository STAC API for the Alaska Satellite Facility
+  DAAC, `https://cmr.earthdata.nasa.gov/stac/ASF`, collection
+  `NISAR_L1_RSLC_PROVISIONAL_V1_1` (NISAR L-band level 1 RSLC, one item per frame). The
+  `available_images` tool reads item metadata only: identifier, start and end time,
+  footprint and the link to the item; the orbit direction and relative orbit are read from
+  the product name (JPL D-102255C naming convention). Searching needs no account; Marsad
+  downloads no file (downloads would need an Earthdata login).
+- **Licence:** the collection page says it "is openly shared, without restriction, in
+  accordance with the EOSDIS Data Use and Citation Guidance". NASA states that its Earth
+  science data are available "fully, openly, and without restrictions", "freely available
+  for corporate use as well". Commercial use is therefore allowed.
+- **Attribution:** the EOSDIS guidance asks to cite the dataset; Marsad names NASA, the ASF
+  DAAC and the collection in its documentation.
+- **Delay and coverage:** frames appear in the catalogue more than a month after
+  acquisition, and the observation plan favours land, ice and coasts over the open ocean.
+- **Official terms:** <https://earthdata.nasa.gov/learn/articles/nasa-earth-science-data-yours-use-fully-and-without-restrictions>
+- **Collection:** <https://www.earthdata.nasa.gov/data/catalog/asf-nisar-l1-rslc-provisional-v1-1>
 
 ## Demonstration data in this repository
 

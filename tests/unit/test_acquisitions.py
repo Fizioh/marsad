@@ -125,7 +125,12 @@ def test_bad_periods_are_refused(tle_source, start, end, message):
 
 @pytest.mark.parametrize(
     ("sensor", "expected"),
-    [("s1-iw", "sentinel-1"), ("s2-msi", "sentinel-2"), ("landsat-oli", "landsat")],
+    [
+        ("s1-iw", "sentinel-1"),
+        ("s2-msi", "sentinel-2"),
+        ("landsat-oli", "landsat"),
+        ("nisar-lsar", "nisar"),
+    ],
 )
 def test_family_of_a_sensor(sensor, expected):
     assert family(sensor) == expected
@@ -168,3 +173,11 @@ def test_check_passes_searches_the_landsat_catalogue(tle_source):
     assert results
     assert {r.passage.sensor for r in results} == {"landsat-oli"}
     assert seen == [["landsat"]]
+
+
+def test_nisar_frames_are_published_weeks_later():
+    start = NOW - timedelta(days=20)
+    nisar = _pass(start, "NISAR").model_copy(update={"norad_id": 65053, "sensor": "nisar-lsar"})
+    sentinel = _pass(start)
+    results = match([nisar, sentinel], [], NOW)
+    assert [r.status for r in results] == ["not_yet_published", "no_image"]

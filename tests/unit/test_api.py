@@ -239,10 +239,13 @@ def test_landsat_images_and_tracks(tle_source):
     client = TestClient(create_app(tle_source=tle_source, image_source=search))
     response = client.post(
         "/v1/images",
-        json={"zone": DEMO_ZONE, "collections": ["sentinel-1", "sentinel-2", "landsat"]},
+        json={
+            "zone": DEMO_ZONE,
+            "collections": ["sentinel-1", "sentinel-2", "landsat", "nisar"],
+        },
     )
     assert response.status_code == 200, response.text
-    assert seen == [["sentinel-1", "sentinel-2", "landsat"]]
+    assert seen == [["sentinel-1", "sentinel-2", "landsat", "nisar"]]
     tracks = client.get(
         "/v1/tracks", params={"satellites": "landsat", "start": T0.isoformat(), "hours": 2}
     )

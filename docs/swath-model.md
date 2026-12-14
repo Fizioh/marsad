@@ -74,6 +74,32 @@ predicted from the fixture elements (unit test
 waters: a pass over open sea far from any coast usually has no image (see
 [concordance.md](concordance.md)).
 
+## NISAR L-SAR: `nisar-lsar`
+
+| Parameter | Value | Source |
+| --- | --- | --- |
+| Swath width | 242 km | [NASA Earthdata, L-SAR](https://www.earthdata.nasa.gov/data/instruments/l-sar) |
+| Incidence angle range | 33° to 47° | [eoPortal, NISAR](https://www.eoportal.org/satellite-missions/nisar), table 3 |
+| Look direction | **left** of the direction of flight | published frames, see below |
+| Orbit | sun-synchronous dawn-dusk, 747 km, 12-day repeat | [eoPortal, NISAR](https://www.eoportal.org/satellite-missions/nisar) |
+
+Model: the ground points seen at 33° and 47° incidence on the left of the track, which at
+747 km is a band from 425 km to 679 km, 254 km wide. NISAR acquires on both ascending and
+descending passes.
+
+Look direction: eoPortal describes the radar as "primarily right looking". The frames
+published by NASA say otherwise. Over the demonstration area, the frames of 1, 3 and 4
+September 2026 (relative orbits 99, 128 and 150) fall within the passes predicted with a
+left-looking swath, about 1.5 minutes early with elements 100 days younger; a right-looking
+swath predicts passes about 45 minutes later, on other orbits, that no frame matches
+(unit test `test_nisar_pass_matches_published_frames`). Over the whole of September 2026,
+22 of the 23 predicted passes have at least one frame, and none of the 106 frames is missed
+by a prediction (live data check, December elements used three months back).
+
+The observation plan favours land, ice and coasts: a pass over the open ocean usually has no
+frame. Frames appear in the catalogue more than a month after acquisition, so the
+concordance check treats NISAR passes of the last 45 days as not yet published.
+
 ## Assumptions and limits
 
 - Spherical Earth for the swath edges (errors of a few km, well below the model
