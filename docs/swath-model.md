@@ -52,6 +52,26 @@ Sentinel-2 is an optical instrument: it images on the daytime, descending part o
 the orbit. By default `next_passes` therefore returns only descending Sentinel-2
 passes; pass `all_orbit_directions=True` to get the ascending (night-time) ones too.
 
+## Landsat 8 and 9 OLI: `landsat-oli`
+
+| Parameter | Value | Source |
+| --- | --- | --- |
+| Swath width | 185 km (the WRS-2 scene width) | [USGS, Landsat 8](https://www.usgs.gov/landsat-missions/landsat-8), [eoPortal, Landsat 9](https://www.eoportal.org/satellite-missions/landsat-9) |
+| Pointing | nadir, centred on the ground track; TIRS covers the same swath | same |
+| Orbit | sun-synchronous, 705 km, 16-day repeat, descending node at about 10:00 to 10:15 local time; Landsat 9 flies 8 days apart from Landsat 8 | [USGS, Landsat 9](https://www.usgs.gov/landsat-missions/landsat-9) |
+
+Model: a band from 92.5 km left to 92.5 km right of the ground track.
+
+Landsat images on the daytime, descending part of the orbit (WRS-2 rows 1 to 122), so
+`next_passes` returns only descending Landsat passes by default, as for Sentinel-2. The
+catalogue items carry no orbit direction: Marsad derives it from the WRS-2 row (rows 123
+to 248 are on the ascending, night-time half).
+
+Checked against the catalogue: the Landsat 9 scenes of path 161 over the demonstration
+area on 12 December 2026 (rows 41 to 45, 06:52:10 to 06:53:46 UTC) fall within the pass
+predicted from the fixture elements (unit test
+`test_landsat_9_pass_matches_a_published_scene`).
+
 ## Assumptions and limits
 
 - Spherical Earth for the swath edges (errors of a few km, well below the model

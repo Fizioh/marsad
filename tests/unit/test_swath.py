@@ -45,6 +45,14 @@ def test_sentinel2_msi_is_centred():
     assert left[0] == -right[0]
 
 
+def test_landsat_oli_is_centred_and_daytime_only():
+    model = SWATH_MODELS["landsat-oli"]
+    assert nominal_width_check(model, 705.0) == pytest.approx(185.0)
+    left, right = model.edges_km(705.0)
+    assert left[0] == -right[0]
+    assert model.acquires_on == frozenset({"descending"})
+
+
 def test_unknown_model():
     with pytest.raises(ValueError, match="unknown swath model"):
         get_swath_model("landsat")

@@ -149,6 +149,7 @@ describe("App", () => {
     await screen.findByRole("list", { name: PASS_LIST });
     await userEvent.click(screen.getByLabelText(/Sentinel-1/));
     await userEvent.click(screen.getByLabelText(/Sentinel-2/));
+    await userEvent.click(screen.getByLabelText(/Landsat/));
     expect(screen.getByText("Choose at least one satellite.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /SENTINEL-2B/ })).not.toBeInTheDocument();
   });

@@ -1,4 +1,5 @@
 import type { Pass } from "./api";
+import { sensorClass } from "./style";
 
 /** "Mon 14 Dec, 06:52–06:53 UTC" for a pass. */
 export function passTime(pass: Pass): string {
@@ -30,7 +31,7 @@ export default function PassList({ passes, selected, onSelect }: Props) {
           <button
             type="button"
             aria-pressed={index === selected}
-            className={pass.sensor.startsWith("s1") ? "s1" : "s2"}
+            className={sensorClass(pass.sensor)}
             onClick={() => onSelect(index)}
           >
             <strong>{pass.satellite}</strong> {passTime(pass)}

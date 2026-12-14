@@ -5,10 +5,10 @@ import { defaultView, mcpCall, parseView, viewLink, viewSearch } from "./view";
 const FALLBACK = defaultView(new Date("2026-12-14T09:30:00Z"));
 
 describe("view links", () => {
-  it("defaults to today, both families and the passes", () => {
+  it("defaults to today, every family and the passes", () => {
     expect(FALLBACK).toEqual({
       day: "2026-12-14",
-      satellites: ["sentinel-1", "sentinel-2"],
+      satellites: ["sentinel-1", "sentinel-2", "landsat"],
       list: "passes",
     });
   });
@@ -25,8 +25,19 @@ describe("view links", () => {
   });
 
   it("keeps the default for what it does not understand", () => {
-    expect(parseView("?day=2026-02-30&sat=landsat&list=globe", FALLBACK)).toEqual(FALLBACK);
+    expect(parseView("?day=2026-02-30&sat=modis&list=globe", FALLBACK)).toEqual(FALLBACK);
     expect(parseView("?day=tomorrow", FALLBACK).day).toBe("2026-12-14");
+  });
+
+  it("reads Landsat, and old links without it", () => {
+    expect(parseView("?sat=landsat,sentinel-1", FALLBACK).satellites).toEqual([
+      "sentinel-1",
+      "landsat",
+    ]);
+    expect(parseView("?sat=sentinel-1,sentinel-2", FALLBACK).satellites).toEqual([
+      "sentinel-1",
+      "sentinel-2",
+    ]);
   });
 
   it("keeps an explicit choice of no satellite", () => {
@@ -36,7 +47,9 @@ describe("view links", () => {
   it("builds the full link on the current page", () => {
     expect(
       viewLink(FALLBACK, { origin: "https://example.org", pathname: "/marsad/" }),
-    ).toBe("https://example.org/marsad/?day=2026-12-14&sat=sentinel-1,sentinel-2&list=passes");
+    ).toBe(
+      "https://example.org/marsad/?day=2026-12-14&sat=sentinel-1,sentinel-2,landsat&list=passes",
+    );
   });
 });
 

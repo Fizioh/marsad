@@ -108,8 +108,8 @@ def test_horizon_zero_returns_nothing_and_needs_no_elements():
 
 
 def test_unknown_satellite(tle_source):
-    with pytest.raises(UnknownSatelliteError, match="Landsat-9"):
-        next_passes(DEMO_ZONE, ["Landsat-9"], 1, T0, tle_source=tle_source)
+    with pytest.raises(UnknownSatelliteError, match="Sentinel-3A"):
+        next_passes(DEMO_ZONE, ["Sentinel-3A"], 1, T0, tle_source=tle_source)
 
 
 @pytest.mark.parametrize("horizon", [-1, 17, float("nan")])
@@ -336,3 +336,43 @@ def test_antimeridian_footprints_are_wrapped_to_rfc7946(tle_source):
         assert footprint.difference(zone.buffer(1e-9)).is_empty
         crossing += footprint.geom_type == "MultiPolygon"
     assert crossing, "at least one swath covers both sides of the antimeridian"
+
+
+@pytest.fixture(scope="module")
+def landsat_passes(tle_source):
+    return next_passes(
+        DEMO_ZONE, ["landsat"], 16, T0, tle_source=tle_source, status_source=_all_operational
+    )
+
+
+def test_landsat_passes_are_descending_mid_morning(landsat_passes):
+    assert {p.satellite for p in landsat_passes} == {"LANDSAT-8", "LANDSAT-9"}
+    for p in landsat_passes:
+        assert p.sensor == "landsat-oli"
+        assert p.orbit_direction == "descending"
+        # Sun-synchronous orbit with descending node at about 10:00 local time.
+        assert 9.5 < local_mean_solar_hour(p.start, 57.0) < 11.0
+
+
+def test_landsat_8_and_9_are_eight_days_apart(landsat_passes):
+    # Same 16-day WRS-2 cycle, offset by 8 days: each path is seen every 8 days.
+    l8 = [p.start for p in landsat_passes if p.satellite == "LANDSAT-8"]
+    l9 = [p.start for p in landsat_passes if p.satellite == "LANDSAT-9"]
+    assert any(abs(b - a - timedelta(days=8)) < timedelta(minutes=1) for a in l8 for b in l9)
+    assert any(abs(b - a - timedelta(days=8)) < timedelta(minutes=1) for a in l9 for b in l8)
+
+
+def test_landsat_9_pass_matches_a_published_scene(tle_source):
+    # Real scenes LC09 path 161, rows 41 to 45, acquired on 2026-12-12 between
+    # 06:52:10 and 06:53:46 UTC (USGS LandsatLook catalogue, landsat-c2l2-sr).
+    passes = next_passes(
+        DEMO_ZONE,
+        ["L9"],
+        1,
+        T0 - timedelta(days=1),
+        tle_source=tle_source,
+    )
+    assert len(passes) == 1
+    p = passes[0]
+    scene = datetime.fromisoformat("2026-12-12T06:52:58+00:00")
+    assert p.start - timedelta(minutes=1) <= scene <= p.end + timedelta(minutes=1)

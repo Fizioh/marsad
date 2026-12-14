@@ -1,8 +1,8 @@
 """Predicted passes checked against the images actually published in the catalogue.
 
 A pass is a geometric prediction: the sensor *could* image the zone. Sentinel-1 only
-acquires along its observation plan and Sentinel-2 can skip acquisitions, so a past pass
-may have no image. This module pairs each past pass with the catalogue images taken by the
+acquires along its observation plan, and Sentinel-2 and Landsat can skip acquisitions, so a
+past pass may have no image. This module pairs each past pass with the catalogue images taken by the
 same satellite during the pass, and flags the passes without one.
 """
 
@@ -49,6 +49,15 @@ class PassAcquisition(BaseModel):
     image_ids: list[str] = Field(default_factory=list)
 
     model_config = {"populate_by_name": True}
+
+
+def family(sensor: str) -> str:
+    """Catalogue collection name (Marsad name) of the images taken by a sensor."""
+    if sensor.startswith("s1"):
+        return "sentinel-1"
+    if sensor.startswith("landsat"):
+        return "landsat"
+    return "sentinel-2"
 
 
 def _times(image: Image) -> tuple[datetime, datetime]:
@@ -147,7 +156,7 @@ def concordance(
     now = now or datetime.now(UTC)
     _check_period(start, end, now)
     passes = _predicted_passes(zone, start, end, satellites, tle_source, status_source)
-    families = sorted({"sentinel-1" if p.sensor.startswith("s1") else "sentinel-2" for p in passes})
+    families = sorted({family(p.sensor) for p in passes})
     images = (
         images_over(
             zone,
@@ -197,7 +206,8 @@ def check_passes(
 ) -> list[PassAcquisition]:
     """Past passes over ``zone`` between ``start`` and ``end``, each with its images.
 
-    Only the passes the sensors normally acquire are checked (Sentinel-2 daytime passes),
+    Only the passes the sensors normally acquire are checked (Sentinel-2 and Landsat
+    daytime passes),
     as returned by :func:`marsad.passes.next_passes`. See :func:`concordance` for the check
     the other way round.
 

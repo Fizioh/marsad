@@ -74,7 +74,23 @@ SATELLITES: tuple[Satellite, ...] = (
     ),
     Satellite("SENTINEL-2B", 42063, "sentinel-2", "s2-msi"),
     Satellite("SENTINEL-2C", 60989, "sentinel-2", "s2-msi"),
+    Satellite("LANDSAT-8", 39084, "landsat", "landsat-oli"),
+    Satellite("LANDSAT-9", 49260, "landsat", "landsat-oli"),
 )
+
+#: Families and the names they accept (after normalisation: upper case, dashes).
+FAMILIES: dict[str, str] = {
+    "SENTINEL-1": "sentinel-1",
+    "S1": "sentinel-1",
+    "SENTINEL-2": "sentinel-2",
+    "S2": "sentinel-2",
+    "LANDSAT": "landsat",
+}
+
+
+def short_name(satellite: Satellite) -> str:
+    """``S2B`` for Sentinel-2B, ``L9`` for Landsat 9."""
+    return satellite.name.replace("SENTINEL-", "S").replace("LANDSAT-", "L")
 
 
 class UnknownSatelliteError(ValueError):
@@ -102,7 +118,8 @@ def resolve_satellites(
     """Turn user input into satellites, without duplicates, in catalogue order.
 
     Accepted forms, case-insensitive: a satellite name (``"Sentinel-2B"``,
-    ``"S2B"``), a family (``"sentinel-1"``, ``"S1"``, which expands to the members
+    ``"S2B"``, ``"Landsat 9"``, ``"L9"``), a family (``"sentinel-1"``, ``"S1"``,
+    ``"landsat"``, which expands to the members
     active on ``on``, today in UTC by default) or a NORAD catalogue number
     (``"42063"``). Names and NORAD ids select a satellite whatever its status.
 
@@ -118,14 +135,9 @@ def resolve_satellites(
         raise UnknownSatelliteError("at least one satellite is required")
 
     by_name = {_normalise(s.name): s for s in SATELLITES}
-    by_short = {s.name.replace("SENTINEL-", "S"): s for s in SATELLITES}
+    by_short = {short_name(s): s for s in SATELLITES}
     by_id = {str(s.norad_id): s for s in SATELLITES}
-    families = {
-        "SENTINEL-1": "sentinel-1",
-        "S1": "sentinel-1",
-        "SENTINEL-2": "sentinel-2",
-        "S2": "sentinel-2",
-    }
+    families = FAMILIES
 
     status: Mapping[int, SatcatRecord] | None = None
 
@@ -153,7 +165,7 @@ def resolve_satellites(
         else:
             known = ", ".join(s.name for s in SATELLITES)
             raise UnknownSatelliteError(
-                f"unknown satellite {raw!r}; use a family (sentinel-1, sentinel-2), "
+                f"unknown satellite {raw!r}; use a family (sentinel-1, sentinel-2, landsat), "
                 f"a NORAD id or one of: {known}"
             )
     return [s for s in SATELLITES if s in selected]

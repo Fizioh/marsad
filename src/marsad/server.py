@@ -42,9 +42,10 @@ logger = logging.getLogger(__name__)
 
 INSTRUCTIONS = """\
 Marsad answers four questions about the ocean from open data:
-- next_passes: when Sentinel-1 (radar) and Sentinel-2 (optical) swaths will cover a sea area.
-- available_images: which Sentinel images were actually acquired over a sea area
-  (Copernicus Data Space catalogue).
+- next_passes: when Sentinel-1 (radar), Sentinel-2 or Landsat 8/9 (optical) swaths will
+  cover a sea area.
+- available_images: which Sentinel or Landsat images were actually acquired over a sea area
+  (Copernicus Data Space and USGS LandsatLook catalogues).
 - depth_at: water depth at a point (GEBCO bathymetry).
 - maritime_zone_at: the EEZ or territorial sea containing a point, land, or high seas.
 Coordinates are WGS84 longitude and latitude in degrees. Times are UTC.
@@ -129,9 +130,9 @@ def create_server(
                 min_length=1,
                 max_length=MAX_SATELLITES,
                 description=(
-                    "Satellites or families: 'sentinel-1', 'sentinel-2', or names such as "
-                    "'SENTINEL-2B' / 'S2B'. Families expand to the members in operation on "
-                    "the start date."
+                    "Satellites or families: 'sentinel-1', 'sentinel-2', 'landsat', or "
+                    "names such as 'SENTINEL-2B' / 'S2B' or 'LANDSAT-9' / 'L9'. Families "
+                    "expand to the members in operation on the start date."
                 ),
             ),
         ] = ["sentinel-1", "sentinel-2"],  # noqa: B006 - copied by pydantic per call
@@ -148,8 +149,8 @@ def create_server(
 
         Each pass gives the satellite, sensor, UTC start and end of the swath over the
         area, orbit direction and the satellite's maximum elevation seen from the area's
-        centre. Sentinel-2 night-time (ascending) passes are left out, since the optical
-        sensor does not acquire then. A pass in progress at the start or end of the
+        centre. Sentinel-2 and Landsat night-time (ascending) passes are left out, since
+        the optical sensors do not acquire then. A pass in progress at the start or end of the
         search is included with its real start and end and 'overlaps_window_edge' true.
         """
 
@@ -193,8 +194,11 @@ def create_server(
             list[str],
             Field(
                 min_length=1,
-                max_length=3,
-                description="'sentinel-1' (radar, GRD) and/or 'sentinel-2' (optical, L2A).",
+                max_length=4,
+                description=(
+                    "'sentinel-1' (radar, GRD), 'sentinel-2' (optical, L2A) and/or "
+                    "'landsat' (Landsat 8 and 9 optical, Collection 2 level 2)."
+                ),
             ),
         ] = ["sentinel-1", "sentinel-2"],  # noqa: B006 - copied by pydantic per call
         max_cloud_cover: Annotated[
@@ -208,14 +212,17 @@ def create_server(
             bool, Field(description="Add each image's footprint as GeoJSON (longer answer).")
         ] = False,
     ) -> list[Image]:
-        """List the Sentinel images acquired over a sea area in a period, newest first.
+        """List the Sentinel and Landsat images acquired over a sea area, newest first.
 
         Answers 'which images exist?', where next_passes answers 'when could the area be
         seen?'. Each image gives its catalogue id, satellite, acquisition time (UTC),
-        orbit direction and relative orbit, cloud cover for optical images and a link to
-        the catalogue item. Sentinel-2 images are cut in 110 km tiles, so one acquisition
-        can appear as several images. Metadata only: no image is downloaded. Source:
-        Copernicus Data Space Ecosystem catalogue; credit "Copernicus Sentinel data [year]".
+        orbit direction and relative orbit (WRS-2 path for Landsat), cloud cover for optical
+        images and a link to the catalogue item. Sentinel-2 images are cut in 110 km
+        tiles and Landsat images in 185 km scenes, so one acquisition can appear as
+        several images. Metadata only: no image is downloaded. Sources: Copernicus Data
+        Space Ecosystem catalogue, credit "Copernicus Sentinel data [year]"; USGS
+        LandsatLook catalogue, credit "Landsat imagery courtesy of the U.S. Geological
+        Survey".
         """
 
         def run() -> list[Image]:

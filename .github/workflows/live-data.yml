@@ -127,6 +127,29 @@ jobs:
                     f"orbit {i.relative_orbit} cloud {i.cloud_cover} `{i.id}`")
           assert images, "no image found: the catalogue query is probably wrong"
           PY
+      - name: Landsat images of the last 16 days over the demonstration area
+        run: |
+          python - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import time
+          from collections import Counter
+          from datetime import UTC, datetime, timedelta
+          from marsad.config import DEMO_BBOX
+          from marsad.images import search_images
+
+          end = datetime.now(UTC)
+          t0 = time.perf_counter()
+          images = search_images(tuple(DEMO_BBOX), end - timedelta(days=16), end, ["landsat"])
+          print(f"### USGS LandsatLook STAC catalogue ({time.perf_counter() - t0:.1f} s)\n")
+          print(f"{len(images)} images over the demonstration area in the last 16 days.\n")
+          for (sat, coll), n in sorted(Counter((i.satellite, i.collection) for i in images).items()):
+              print(f"- {sat} ({coll}): {n}")
+          print()
+          for i in images[-5:]:
+              print(f"- {i.acquired:%Y-%m-%d %H:%M} {i.satellite} {i.orbit_direction} "
+                    f"path {i.relative_orbit} cloud {i.cloud_cover} `{i.id}`")
+          assert images, "no image found: the catalogue query is probably wrong"
+          assert {i.satellite for i in images} <= {"LANDSAT-8", "LANDSAT-9"}, "unexpected platform"
+          PY
       - name: Concordance of the last 30 days (passes predicted vs images published)
         env:
           MARSAD_DATA_DIR: ${{ runner.temp }}/marsad-data

@@ -1,7 +1,7 @@
 # Concordance between predicted passes and published images
 
-Marsad predicts when a Sentinel swath *can* see a sea area. The Copernicus Data Space
-catalogue lists the images that were *actually* acquired and published. Comparing the two
+Marsad predicts when a Sentinel or Landsat swath *can* see a sea area. The Copernicus Data
+Space catalogue (Sentinel) and the USGS LandsatLook catalogue (Landsat) list the images that were *actually* acquired and published. Comparing the two
 over a past period checks the predictions against an independent, public reference.
 
 ## Method
@@ -10,13 +10,16 @@ over a past period checks the predictions against an independent, public referen
 `src/marsad/acquisitions.py`) does the following over the demonstration area
 (54-60 E, 22-27 N):
 
-1. Predicts the passes of Sentinel-1 and Sentinel-2 over the last 30 days with the current
-   CelesTrak elements, exactly as `next_passes` does (Sentinel-2 night-time ascending passes
-   are left out, since the optical sensor does not acquire then).
-2. Searches the catalogue for every Sentinel-1 GRD and Sentinel-2 L2A image over the area in
-   the same period (one search, up to 1,000 images).
+1. Predicts the passes of Sentinel-1, Sentinel-2 and Landsat 8/9 over the last 30 days with
+   the current CelesTrak elements, exactly as `next_passes` does (Sentinel-2 and Landsat
+   night-time ascending passes are left out, since the optical sensors do not acquire then).
+   `--satellites` narrows the check, e.g. `--satellites landsat`.
+2. Searches the catalogues for every Sentinel-1 GRD, Sentinel-2 L2A and Landsat Collection 2
+   level 2 image over the area in the same period (one search per catalogue, up to 1,000
+   images each).
 3. Pairs each pass with the images of the **same satellite** taken during it: from 2 minutes
-   before the pass to 2 minutes after it for Sentinel-1, whose items carry the scene times;
+   before the pass to 2 minutes after it for Sentinel-1 and Landsat, whose items carry the
+   scene times;
    from 60 minutes before for Sentinel-2, whose tiles carry the start time of the whole
    datatake (less than one orbit, so another pass of the same satellite cannot match).
 4. Counts, the other way round, the catalogue images that no predicted pass accounts for.

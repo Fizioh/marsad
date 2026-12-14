@@ -22,6 +22,7 @@ None of these datasets is fit for navigation or for any purpose involving safety
 | [Marine Regions](#marine-regions-maritime-boundaries) | Maritime Boundaries v12 | CC BY 4.0 | See section | Publisher asks not to offer the files for download elsewhere | None stated |
 | [CelesTrak](#celestrak-gp-orbital-elements) | GP elements and SATCAT status, live | No licence stated | Not verified | Not verified | Strict download frequency rules |
 | [Copernicus Data Space catalogue](#copernicus-data-space-ecosystem-stac-catalogue) | STAC API v1, live metadata | Sentinel data: free, full and open; other content: see section | Sentinel data allowed; catalogue content not verified | Marsad returns metadata only, never files | Quotas per user; Marsad paces requests |
+| [USGS LandsatLook catalogue](#usgs-landsatlook-stac-catalogue) | STAC API, Collection 2 level 2, live metadata | No restrictions (US public domain) | Allowed | Allowed; source statement requested | None stated; Marsad paces requests |
 
 ## GEBCO Grid
 
@@ -178,6 +179,27 @@ None of these datasets is fit for navigation or for any purpose involving safety
   10 result pages per search, and stops with an error on HTTP 429 instead of retrying.
 - **Official terms:** <https://dataspace.copernicus.eu/node/10> (Terms and Conditions)
 - **Quotas:** <https://documentation.dataspace.copernicus.eu/Quotas.html>
+
+## USGS LandsatLook (STAC catalogue)
+
+- **Product:** the public STAC API of the USGS Earth Resources Observation and Science
+  (EROS) Center, `https://landsatlook.usgs.gov/stac-server`, collection `landsat-c2l2-sr`
+  (Landsat Collection 2, level 2 surface reflectance; Marsad keeps Landsat 8 and 9). The
+  `available_images` tool reads item metadata only: identifier, acquisition time, platform,
+  WRS-2 path and row (the orbit direction is derived from the row), cloud cover, footprint
+  and the link to the item. Marsad downloads no image, and searching needs no account.
+- **Licence:** the USGS answers that "There are no restrictions on Landsat data downloaded
+  from the USGS; it can be used or redistributed as desired." Commercial use is therefore
+  allowed.
+- **Attribution:** the USGS requests "a statement of the data source when citing, copying,
+  or reprinting USGS Landsat data". Marsad uses "Landsat imagery courtesy of the U.S.
+  Geological Survey" in its documentation and in the tool description.
+- **Usage limits:** none stated. Requests share the pacing of the Copernicus catalogue: one
+  at a time per process, at least 0.2 s apart, at most 10 result pages per search, and an
+  error on HTTP 429 instead of a retry.
+- **Official terms:** <https://www.usgs.gov/faqs/are-there-any-restrictions-use-or-redistribution-landsat-data>
+- **Data citation:** <https://www.usgs.gov/centers/eros/science/usgs-eros-archive-data-use-and-citation>
+- **Landsat data policy** (linked from the collection): <https://d9-wret.s3.us-west-2.amazonaws.com/assets/palladium/production/s3fs-public/atoms/files/Landsat_Data_Policy.pdf>
 
 ## Demonstration data in this repository
 
