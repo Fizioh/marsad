@@ -92,7 +92,9 @@ published by NASA say otherwise. Over the demonstration area, the frames of 1, 3
 September 2026 (relative orbits 99, 128 and 150) fall within the passes predicted with a
 left-looking swath, about 1.5 minutes early with elements 100 days younger; a right-looking
 swath predicts passes about 45 minutes later, on other orbits, that no frame matches
-(unit test `test_nisar_pass_matches_published_frames`).
+(unit test `test_nisar_pass_matches_published_frames`). Over the whole of September 2026,
+22 of the 23 predicted passes have at least one frame, and none of the 106 frames is missed
+by a prediction (live data check, December elements used three months back).
 
 The observation plan favours land, ice and coasts: a pass over the open ocean usually has no
 frame. Frames appear in the catalogue more than a month after acquisition, so the

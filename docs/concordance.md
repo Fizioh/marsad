@@ -50,6 +50,14 @@ marsad-check-concordance --days 30 --output concordance.md
 The Live data check workflow runs the same command every Monday and prints the report in its
 summary.
 
+## NISAR, September 2026
+
+NISAR frames are published more than a month late, so the live data check also runs the
+concordance over September 2026, with the elements of the day: 22 of 23 predicted passes
+over the demonstration area have at least one frame (106 frames in all), and none of the
+106 frames is missed by a prediction. The pass without frame (1 September, 15:10 UTC,
+descending) is at the edge of the area.
+
 ## Landsat, results of 14 December 2026
 
 First run with Landsat 8 and 9 (live data check of the pull request that added them).
