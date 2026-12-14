@@ -48,6 +48,26 @@ marsad-check-concordance --days 30 --output concordance.md
 The Live data check workflow runs the same command every Monday and prints the report in its
 summary.
 
+## Landsat, results of 14 December 2026
+
+First run with Landsat 8 and 9 (live data check of the pull request that added them).
+Period: 2026-11-14 21:16 to 2026-12-14 21:16 UTC, demonstration area.
+
+| Satellite | Passes checked | With image | Without image | Too recent |
+| --- | ---: | ---: | ---: | ---: |
+| LANDSAT-8 | 10 | 8 | 2 | 1 |
+| LANDSAT-9 | 10 | 8 | 2 | 1 |
+
+- Every one of the 919 catalogue images of the period (Sentinel and Landsat) is accounted
+  for by a predicted pass: none is unexplained.
+- Each Landsat pass with an image has 5 scenes (WRS-2 rows 41 to 45), matched within
+  2 minutes.
+- The 4 published-age passes without image all start at about 06:22 UTC with a maximum
+  elevation of 53°: the eastern edge of the area, over the open Arabian Sea. Landsat
+  acquires land and coastal waters, not the open ocean, so this is the acquisition plan,
+  not a prediction error. **Limit:** a Landsat pass over open sea far from any coast usually
+  has no image.
+
 ## Results of 13 December 2026
 
 Period: 2026-11-13 20:31 to 2026-12-13 20:31 UTC, zone: demonstration area (54-60 E, 22-27 N), checked on 2026-12-13 20:31 UTC.

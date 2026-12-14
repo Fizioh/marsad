@@ -70,7 +70,9 @@ to 248 are on the ascending, night-time half).
 Checked against the catalogue: the Landsat 9 scenes of path 161 over the demonstration
 area on 12 December 2026 (rows 41 to 45, 06:52:10 to 06:53:46 UTC) fall within the pass
 predicted from the fixture elements (unit test
-`test_landsat_9_pass_matches_a_published_scene`).
+`test_landsat_9_pass_matches_a_published_scene`). Landsat acquires land and coastal
+waters: a pass over open sea far from any coast usually has no image (see
+[concordance.md](concordance.md)).
 
 ## Assumptions and limits
 
