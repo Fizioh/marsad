@@ -9,6 +9,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- MCP server: optional OAuth bearer token checks over HTTP by RFC 7662 introspection
+  (`MARSAD_AUTH_*`, off by default), with the protected resource metadata (RFC 9728)
+  that MCP clients use to find the authorization server.
 - Deployment: `docker-compose.prod.yml` (Caddy with HTTPS as the only public entry
   point, serving the map and proxying the API and the MCP server), the map image
   (`web/Dockerfile`), a **Deploy** workflow run by version tags, and a CI job that starts
