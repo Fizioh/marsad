@@ -1,15 +1,16 @@
 """Concordance between predicted passes and the images actually published.
 
 ``marsad-check-concordance`` predicts the passes of the last ``--days`` days over the
-demonstration area, searches the Copernicus Data Space catalogue for the images taken over
-it in the same period, and writes a Markdown report:
+demonstration area, searches the catalogues (Copernicus Data Space for Sentinel, USGS
+LandsatLook for Landsat) for the images taken over it in the same period, and writes a
+Markdown report:
 
 - per satellite, how many predicted passes produced at least one image;
 - how many catalogue images no predicted pass accounts for (missed predictions).
 
 A pass without image is not necessarily a wrong prediction: Sentinel-1 acquires along an
-observation plan and Sentinel-2 can skip acquisitions. An image without pass is a missed
-prediction. See docs/concordance.md.
+observation plan, and Sentinel-2 and Landsat can skip acquisitions. An image without pass
+is a missed prediction. See docs/concordance.md.
 """
 
 from __future__ import annotations
@@ -105,7 +106,10 @@ def main(argv: list[str] | None = None) -> int:
         "--days", type=float, default=MAX_CHECK_DAYS, help="length of the past period checked"
     )
     parser.add_argument(
-        "--satellites", nargs="+", default=["sentinel-1", "sentinel-2"], help="satellites"
+        "--satellites",
+        nargs="+",
+        default=["sentinel-1", "sentinel-2", "landsat"],
+        help="satellites",
     )
     parser.add_argument("--output", type=Path, help="write the report here (default: stdout)")
     args = parser.parse_args(argv)

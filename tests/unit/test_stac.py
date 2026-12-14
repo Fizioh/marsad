@@ -129,7 +129,7 @@ def test_catalogue_errors_are_reported():
     [
         ({"bbox": (60, 22, 54, 27)}, "bbox"),
         ({"end": START}, "after"),
-        ({"collections": ["landsat"]}, "unknown collection"),
+        ({"collections": ["sentinel-3"]}, "unknown collection"),
         ({"limit": 0}, "limit"),
     ],
 )
@@ -172,3 +172,98 @@ def test_requests_are_spaced(monkeypatch):
     ]
     search_images(BBOX, START, END, root="https://stac.test", client=_client(pages, []))
     assert sleeps == [0.5]
+
+
+def _landsat_item(row="043", platform="LANDSAT_9"):
+    """A Landsat Collection 2 level 2 item, as served by USGS LandsatLook (trimmed)."""
+    scene = f"LC09_L2SR_161{row}_20261212_20261213_02_T1_SR"
+    return {
+        "type": "Feature",
+        "id": scene,
+        "collection": "landsat-c2l2-sr",
+        "geometry": {
+            "type": "Polygon",
+            "coordinates": [[[56, 24], [58, 24], [58, 26], [56, 26], [56, 24]]],
+        },
+        "properties": {
+            "datetime": "2026-12-12T06:52:58.369661Z",
+            "eo:cloud_cover": 3.21,
+            "platform": platform,
+            "instruments": ["OLI", "TIRS"],
+            "view:off_nadir": 0,
+            "landsat:wrs_type": "2",
+            "landsat:wrs_path": "161",
+            "landsat:wrs_row": row,
+            "landsat:collection_category": "T1",
+        },
+        "links": [
+            {
+                "rel": "self",
+                "href": "https://landsatlook.usgs.gov/stac-server/collections/"
+                f"landsat-c2l2-sr/items/{scene}",
+            }
+        ],
+    }
+
+
+def test_parse_landsat_item():
+    image = parse_item(_landsat_item())
+    assert image.satellite == "LANDSAT-9"
+    assert image.collection == "landsat-c2l2-sr"
+    assert image.orbit_direction == "descending"
+    assert image.relative_orbit == 161
+    assert image.cloud_cover == pytest.approx(3.21)
+    assert image.acquired == datetime(2026, 12, 12, 6, 52, 58, 369661, tzinfo=UTC)
+    assert image.url.startswith("https://landsatlook.usgs.gov/")
+
+
+@pytest.mark.parametrize(
+    ("row", "direction"),
+    [("001", "descending"), ("122", "descending"), ("123", "ascending"), ("200", "ascending")],
+)
+def test_landsat_orbit_direction_from_the_wrs_row(row, direction):
+    assert parse_item(_landsat_item(row=row)).orbit_direction == direction
+
+
+def test_landsat_is_searched_in_the_usgs_catalogue():
+    seen = []
+    pages = [{"features": [_landsat_item()], "links": []}]
+    images = search_images(
+        BBOX,
+        START,
+        END,
+        ["landsat"],
+        root="https://cdse.test",
+        usgs_root="https://usgs.test",
+        client=_client(pages, seen),
+    )
+    assert [i.satellite for i in images] == ["LANDSAT-9"]
+    ((method, url, content),) = seen
+    assert (method, url) == ("POST", "https://usgs.test/search")
+    assert json.loads(content)["collections"] == ["landsat-c2l2-sr"]
+
+
+def test_sentinel_and_landsat_are_searched_in_their_own_catalogues():
+    seen = []
+    pages = [{"features": [_item(1)], "links": []}, {"features": [_landsat_item()], "links": []}]
+    images = search_images(
+        BBOX,
+        START,
+        datetime(2026, 12, 14, tzinfo=UTC),
+        ["sentinel-2", "landsat"],
+        root="https://cdse.test",
+        usgs_root="https://usgs.test",
+        client=_client(pages, seen),
+    )
+    assert [url for _, url, _ in seen] == ["https://cdse.test/search", "https://usgs.test/search"]
+    assert [json.loads(c)["collections"] for _, _, c in seen] == [
+        ["sentinel-2-l2a"],
+        ["landsat-c2l2-sr"],
+    ]
+    assert [i.satellite for i in images] == ["SENTINEL-2B", "LANDSAT-9"]
+
+
+def test_catalogue_errors_name_the_catalogue():
+    client = httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(429)))
+    with pytest.raises(CatalogueError, match="USGS LandsatLook"):
+        search_images(BBOX, START, END, ["landsat"], usgs_root="https://usgs.test", client=client)

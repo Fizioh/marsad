@@ -49,8 +49,8 @@ def next_passes(
             (Multi)Polygon, or a maritime zone name (needs ``zone_resolver``).
             A zone crossing the antimeridian is given split at +/-180 into a
             MultiPolygon, or with longitudes going past 180 (175 to 185).
-        satellites: names (``"SENTINEL-2B"``, ``"S2B"``), families
-            (``"sentinel-1"``, ``"sentinel-2"``: members in operation on the
+        satellites: names (``"SENTINEL-2B"``, ``"S2B"``, ``"L9"``), families
+            (``"sentinel-1"``, ``"sentinel-2"``, ``"landsat"``: members in operation on the
             start date, see ``status_source``) or NORAD ids.
         horizon_days: how far ahead to look, from 0 to 16 days.
         start: timezone-aware start of the search; defaults to now (UTC).
@@ -63,7 +63,7 @@ def next_passes(
             Only called when a family is requested.
         zone_resolver: turns a zone name into a polygon.
         all_orbit_directions: also return passes on which the sensor normally
-            does not acquire (Sentinel-2 ascending, night-time passes).
+            does not acquire (Sentinel-2 and Landsat ascending, night-time passes).
         include_footprint: add the covered part of the zone as GeoJSON, with
             longitudes in [-180, 180] (split at the antimeridian if needed).
 

@@ -4,7 +4,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from marsad.acquisitions import check_passes, match
+from marsad.acquisitions import check_passes, family, match
 from marsad.images import Image
 from marsad.passes import InvalidZoneError, Pass
 
@@ -121,3 +121,50 @@ def test_bad_periods_are_refused(tle_source, start, end, message):
     now = NOW if "past" in message else T0 + timedelta(days=60)
     with pytest.raises(InvalidZoneError, match=message):
         check_passes(DEMO_ZONE, start, end, now=now, tle_source=tle_source)
+
+
+@pytest.mark.parametrize(
+    ("sensor", "expected"),
+    [("s1-iw", "sentinel-1"), ("s2-msi", "sentinel-2"), ("landsat-oli", "landsat")],
+)
+def test_family_of_a_sensor(sensor, expected):
+    assert family(sensor) == expected
+
+
+def test_a_landsat_pass_is_paired_with_its_scene():
+    start = datetime(2026, 12, 12, 6, 52, 12, tzinfo=UTC)
+    landsat = _pass(start, "LANDSAT-9").model_copy(
+        update={"norad_id": 49260, "sensor": "landsat-oli"}
+    )
+    scene = Image(
+        id="LC09_L2SR_161043_20261212_20261213_02_T1_SR",
+        collection="landsat-c2l2-sr",
+        satellite="LANDSAT-9",
+        acquired=datetime(2026, 12, 12, 6, 52, 58, tzinfo=UTC),
+    )
+    other = _image(start, "LANDSAT-8", n=2)
+    (result,) = match([landsat], [scene, other], NOW)
+    assert result.status == "image_found"
+    assert result.image_ids == [scene.id]
+
+
+def test_check_passes_searches_the_landsat_catalogue(tle_source):
+    seen = []
+
+    def image_source(bbox, start, end, collections, **kwargs):
+        seen.append(list(collections))
+        return []
+
+    results = check_passes(
+        DEMO_ZONE,
+        T0 - timedelta(days=3),
+        T0,
+        ["landsat"],
+        now=NOW,
+        tle_source=tle_source,
+        status_source=_all_operational,
+        image_source=image_source,
+    )
+    assert results
+    assert {r.passage.sensor for r in results} == {"landsat-oli"}
+    assert seen == [["landsat"]]

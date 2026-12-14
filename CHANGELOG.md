@@ -9,6 +9,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Landsat 8 and 9: pass predictions (`landsat` family, names such as `LANDSAT-9` or
+  `L9`, 185 km swath, daytime descending passes only), images from the USGS LandsatLook
+  STAC catalogue (`landsat` collection, Collection 2 level 2), pass and image concordance,
+  and a Landsat layer on the map. Landsat data has no restrictions on use.
+
 - MCP server: optional OAuth bearer token checks over HTTP by RFC 7662 introspection
   (`MARSAD_AUTH_*`, off by default), with the protected resource metadata (RFC 9728)
   that MCP clients use to find the authorization server.

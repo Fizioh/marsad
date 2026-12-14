@@ -77,6 +77,18 @@ def test_next_passes_defaults_to_both_families(server):
     assert sensors == {"s1-iw", "s2-msi"}
 
 
+def test_next_passes_predicts_landsat(server):
+    result = call(
+        server,
+        "next_passes",
+        {"zone": DEMO_ZONE, "satellites": ["landsat"], "horizon_days": 4, "start": T0.isoformat()},
+    )
+    assert not result.is_error
+    passes = result.structured_content["result"]
+    assert {p["satellite"] for p in passes} == {"LANDSAT-8", "LANDSAT-9"}
+    assert {p["orbit_direction"] for p in passes} == {"descending"}
+
+
 def test_next_passes_uses_the_injected_satcat_status(tle_source):
     from marsad.orbits.satcat import SatcatRecord
 
@@ -112,7 +124,7 @@ def test_next_passes_accepts_a_zone_split_at_the_antimeridian(server):
 @pytest.mark.parametrize(
     ("arguments", "message"),
     [
-        ({"satellites": ["landsat-9"]}, "landsat-9"),
+        ({"satellites": ["sentinel-3a"]}, "sentinel-3a"),
         ({"horizon_days": 30}, "horizon_days"),
         ({"start": "2026-12-13T00:00:00"}, "start"),
         (
@@ -337,3 +349,12 @@ def test_available_images_reports_catalogue_errors(tle_source):
     server = create_server(tle_source=tle_source, image_source=failing)
     result = call(server, "available_images", {"zone": DEMO_ZONE})
     assert result.is_error and "STAC search failed" in result.content[0].text
+
+
+def test_available_images_accepts_landsat_with_the_sentinel_collections(tle_source):
+    calls = []
+    server = _image_server(tle_source, calls)
+    collections = ["sentinel-1", "sentinel-2", "sentinel-2-l1c", "landsat"]
+    result = call(server, "available_images", {"zone": DEMO_ZONE, "collections": collections})
+    assert not result.is_error
+    assert calls[0]["collections"] == collections

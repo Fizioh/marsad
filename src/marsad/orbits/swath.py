@@ -89,6 +89,16 @@ SWATH_MODELS: dict[str, SwathModel] = {
         right_km=145.0,
         acquires_on=frozenset({"descending"}),
     ),
+    # Landsat 8 and 9 OLI (and TIRS, same swath): 185 km swath centred on nadir;
+    # daytime images on the descending part of the orbit (about 10:00 local time).
+    "landsat-oli": SwathModel(
+        key="landsat-oli",
+        label="Landsat 8/9 OLI",
+        nominal_width_km=185.0,
+        left_km=-92.5,
+        right_km=92.5,
+        acquires_on=frozenset({"descending"}),
+    ),
 }
 
 

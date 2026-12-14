@@ -14,7 +14,7 @@ T0 = datetime(2026, 12, 13, tzinfo=UTC)
 def load_fixture_tles() -> dict[int, TLE]:
     lines = [
         line
-        for line in (FIXTURES / "sentinel_tle.txt").read_text().splitlines()
+        for line in (FIXTURES / "satellite_tle.txt").read_text().splitlines()
         if line.strip() and not line.startswith("#")
     ]
     tles = {}

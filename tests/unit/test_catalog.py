@@ -75,7 +75,7 @@ def test_no_duplicates_and_catalogue_order():
     assert names(sats) == ["SENTINEL-1C", "SENTINEL-2A", "SENTINEL-2B", "SENTINEL-2C"]
 
 
-@pytest.mark.parametrize("raw", [["Landsat-9"], ["99999"], []])
+@pytest.mark.parametrize("raw", [["Sentinel-3A"], ["99999"], []])
 def test_unknown_or_empty(raw):
     with pytest.raises(UnknownSatelliteError):
         resolve_satellites(raw)
@@ -84,3 +84,22 @@ def test_unknown_or_empty(raw):
 def test_norad_ids_are_unique():
     ids = [s.norad_id for s in SATELLITES]
     assert len(ids) == len(set(ids))
+
+
+@pytest.mark.parametrize("raw", ["Landsat-9", "landsat 9", "LANDSAT_9", "L9", "49260"])
+def test_landsat_satellite_forms(raw):
+    assert names(resolve_satellites([raw])) == ["LANDSAT-9"]
+
+
+def test_landsat_family_is_landsat_8_and_9():
+    assert names(resolve_satellites(["landsat"], BEFORE_S2A_END)) == ["LANDSAT-8", "LANDSAT-9"]
+
+
+def test_landsat_family_is_not_in_the_sentinel_families():
+    sats = resolve_satellites(["sentinel-1", "sentinel-2"], BEFORE_S2A_END)
+    assert not [s for s in sats if s.family == "landsat"]
+
+
+def test_landsat_7_is_not_supported():
+    with pytest.raises(UnknownSatelliteError, match="landsat"):
+        resolve_satellites(["landsat-7"])

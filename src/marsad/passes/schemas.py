@@ -42,9 +42,9 @@ class Pass(BaseModel):
 
     model_config = ConfigDict(frozen=True)
 
-    satellite: str = Field(description="Satellite name, e.g. SENTINEL-2B")
+    satellite: str = Field(description="Satellite name, e.g. SENTINEL-2B or LANDSAT-9")
     norad_id: int = Field(description="NORAD catalogue number")
-    sensor: str = Field(description="Swath model used, e.g. s2-msi")
+    sensor: str = Field(description="Swath model used: s1-iw, s2-msi or landsat-oli")
     start: AwareDatetime = Field(description="First instant the swath touches the zone (UTC)")
     end: AwareDatetime = Field(description="Last instant the swath touches the zone (UTC)")
     max_elevation_deg: float = Field(

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 
 import type { Pass } from "./api";
 import { passTime } from "./PassList";
+import { sensorClass } from "./style";
 import { HOUR, NEAR_HOURS, dayStart, formatMoment, isNear, lanes, percent } from "./timeline";
 
 /** Hours the cursor moves per animation step, and the step's length in milliseconds. */
@@ -93,7 +94,7 @@ export default function Timeline({ passes, day, days, time, onTime, selected, on
                   <button
                     key={pass.start}
                     type="button"
-                    className={`mark ${pass.sensor.startsWith("s1") ? "s1" : "s2"}`}
+                    className={`mark ${sensorClass(pass.sensor)}`}
                     aria-pressed={index === selected}
                     aria-label={`${pass.satellite}, ${passTime(pass)}`}
                     style={{

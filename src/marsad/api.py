@@ -71,7 +71,7 @@ class PassQuery(BaseModel):
         default=["sentinel-1", "sentinel-2"],
         min_length=1,
         max_length=MAX_SATELLITES,
-        description="Satellites or families, e.g. 'sentinel-1', 'S2B'.",
+        description="Satellites or families, e.g. 'sentinel-1', 'S2B', 'landsat', 'L9'.",
     )
     horizon_days: float = Field(default=3.0, ge=0, le=MAX_HORIZON_DAYS)
     start: AwareDatetime | None = Field(default=None, description="Default: now.")
@@ -86,7 +86,12 @@ class ImageQuery(BaseModel):
     zone: Zone
     start: AwareDatetime | None = Field(default=None, description="Default: 7 days before end.")
     end: AwareDatetime | None = Field(default=None, description="Default: now.")
-    collections: list[str] = Field(default=["sentinel-1", "sentinel-2"], min_length=1, max_length=3)
+    collections: list[str] = Field(
+        default=["sentinel-1", "sentinel-2"],
+        min_length=1,
+        max_length=4,
+        description="'sentinel-1', 'sentinel-2', 'sentinel-2-l1c' and/or 'landsat'.",
+    )
     max_cloud_cover: float | None = Field(default=None, ge=0, le=100)
     limit: int = Field(default=50, ge=1, le=MAX_IMAGES)
     include_footprint: bool = False
@@ -153,8 +158,9 @@ def create_app(
         version=__version__,
         summary="Which satellite sees which sea area, and when.",
         description=(
-            "Read-only API over open data: Sentinel-1 and Sentinel-2 pass predictions, "
-            "images in the Copernicus Data Space catalogue, GEBCO depth and Marine Regions "
+            "Read-only API over open data: Sentinel-1, Sentinel-2 and Landsat 8/9 pass "
+            "predictions, images in the Copernicus Data Space and USGS LandsatLook "
+            "catalogues, GEBCO depth and Marine Regions "
             "maritime zones. Coordinates are WGS84, times UTC. Not for navigation or legal "
             "use."
         ),

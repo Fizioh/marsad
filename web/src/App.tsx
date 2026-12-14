@@ -36,6 +36,7 @@ import { type List, PASS_DAYS, type ViewState, parseView, viewSearch } from "./v
 const FAMILIES = [
   { id: "sentinel-1", label: "Sentinel-1 (radar)", color: SENSOR_COLORS.s1 },
   { id: "sentinel-2", label: "Sentinel-2 (optical)", color: SENSOR_COLORS.s2 },
+  { id: "landsat", label: "Landsat 8 and 9 (optical)", color: SENSOR_COLORS.landsat },
 ];
 const LOADING = "Loading…";
 
