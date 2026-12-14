@@ -396,3 +396,30 @@ def test_nisar_pass_matches_published_frames(tle_source):
         p.orbit_direction == "ascending" and p.start - slack <= first and last <= p.end + slack
         for p in passes
     ), passes
+
+
+@pytest.mark.parametrize(
+    ("satellite", "granule_start"),
+    [
+        # Real VIIRS day/night band granules over the demonstration area (NASA CMR,
+        # LAADS): VJ102DNB (NOAA-20) and VJ202DNB (NOAA-21), 6 minutes each.
+        ("NOAA-20", "2026-12-12T09:42:00+00:00"),
+        ("NOAA-21", "2026-12-12T08:42:00+00:00"),
+        ("NOAA-21", "2026-12-12T21:12:00+00:00"),
+    ],
+)
+def test_viirs_passes_fall_in_published_granules(tle_source, satellite, granule_start):
+    begin = datetime.fromisoformat(granule_start)
+    end = begin + timedelta(minutes=6)
+    passes = next_passes(
+        DEMO_ZONE, [satellite], 1, begin - timedelta(hours=1), tle_source=tle_source
+    )
+    assert any(begin <= p.start and p.end <= end for p in passes), passes
+
+
+def test_viirs_sees_the_area_by_day_and_by_night(tle_source):
+    passes = next_passes(
+        DEMO_ZONE, ["viirs"], 1, T0, tle_source=tle_source, status_source=_all_operational
+    )
+    assert {p.orbit_direction for p in passes} == {"ascending", "descending"}
+    assert {p.satellite for p in passes} == {"NOAA-20", "NOAA-21"}

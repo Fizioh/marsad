@@ -354,7 +354,7 @@ def test_available_images_reports_catalogue_errors(tle_source):
 def test_available_images_accepts_landsat_with_the_sentinel_collections(tle_source):
     calls = []
     server = _image_server(tle_source, calls)
-    collections = ["sentinel-1", "sentinel-2", "sentinel-2-l1c", "landsat", "nisar"]
+    collections = ["sentinel-1", "sentinel-2", "sentinel-2-l1c", "landsat", "nisar", "viirs"]
     result = call(server, "available_images", {"zone": DEMO_ZONE, "collections": collections})
     assert not result.is_error
     assert calls[0]["collections"] == collections

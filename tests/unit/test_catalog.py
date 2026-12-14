@@ -108,3 +108,17 @@ def test_landsat_7_is_not_supported():
 @pytest.mark.parametrize("raw", ["nisar", "NISAR", "65053"])
 def test_nisar_forms(raw):
     assert names(resolve_satellites([raw])) == ["NISAR"]
+
+
+def test_viirs_family_is_noaa_20_and_21():
+    assert names(resolve_satellites(["viirs"], BEFORE_S2A_END)) == ["NOAA-20", "NOAA-21"]
+
+
+@pytest.mark.parametrize("raw", ["NOAA-21", "noaa 21", "N21", "54234"])
+def test_noaa_21_forms(raw):
+    assert names(resolve_satellites([raw])) == ["NOAA-21"]
+
+
+def test_suomi_npp_is_not_supported():
+    with pytest.raises(UnknownSatelliteError):
+        resolve_satellites(["suomi-npp"])

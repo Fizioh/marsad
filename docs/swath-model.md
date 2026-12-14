@@ -100,6 +100,22 @@ The observation plan favours land, ice and coasts: a pass over the open ocean us
 frame. Frames appear in the catalogue more than a month after acquisition, so the
 concordance check treats NISAR passes of the last 45 days as not yet published.
 
+## VIIRS on NOAA-20 and NOAA-21: `viirs`
+
+| Parameter | Value | Source |
+| --- | --- | --- |
+| Swath width | 3040 km, centred on nadir | [NOAA, About VIIRS](https://ncc.nesdis.noaa.gov/VIIRS/aboutVIIRS.php) |
+| Orbit | sun-synchronous, about 830 km, ascending node at 13:30 local time; NOAA-21 flies half an orbit from NOAA-20 | [NOAA, JPSS](https://www.nesdis.noaa.gov/our-satellites/currently-flying/joint-polar-satellite-system) |
+
+Model: a band from 1520 km left to 1520 km right of the ground track. The day/night band
+images by day and by night (at night it sees the lights of ships, such as fishing fleets),
+so both orbit directions count: each satellite sees a mid-latitude area about twice a day.
+
+Checked against the catalogue: the NOAA-20 and NOAA-21 day/night band granules over the
+demonstration area on 12 December 2026 contain the predicted passes (unit test
+`test_viirs_passes_fall_in_published_granules`). Granule footprints in the catalogue are
+generous, so a granule can list the area when the swath only comes near it.
+
 ## Assumptions and limits
 
 - Spherical Earth for the swath edges (errors of a few km, well below the model

@@ -1,7 +1,7 @@
 """STAC image search against a mocked catalogue."""
 
 import json
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import httpx
 import pytest
@@ -334,3 +334,48 @@ def test_catalogue_ids_are_matched_whatever_their_case():
         client=_client([{"features": [], "links": []}], seen),
     )
     assert json.loads(seen[0][2])["collections"] == ["NISAR_L1_RSLC_PROVISIONAL_V1_1"]
+
+
+def _viirs_item(collection="VJ202DNB_2.1"):
+    """A VIIRS day/night band granule, as served by NASA CMR-STAC for LAADS (trimmed)."""
+    return {
+        "type": "Feature",
+        "id": "LAADS:9876543210",
+        "collection": collection,
+        "geometry": {
+            "type": "Polygon",
+            "coordinates": [[[40, 15], [75, 15], [75, 35], [40, 35], [40, 15]]],
+        },
+        "properties": {
+            "datetime": "2026-12-12T21:12:00.000Z",
+            "start_datetime": "2026-12-12T21:12:00.000Z",
+            "end_datetime": "2026-12-12T21:18:00.000Z",
+        },
+        "links": [{"rel": "self", "href": "https://cmr.test/items/LAADS:9876543210"}],
+    }
+
+
+@pytest.mark.parametrize(
+    ("collection", "satellite"), [("VJ102DNB_2.1", "NOAA-20"), ("VJ202DNB_2.1", "NOAA-21")]
+)
+def test_parse_viirs_granule(collection, satellite):
+    image = parse_item(_viirs_item(collection))
+    assert image.satellite == satellite
+    assert image.orbit_direction is None
+    assert image.end - image.start == timedelta(minutes=6)
+
+
+def test_viirs_searches_both_noaa_collections_in_laads():
+    seen = []
+    images = search_images(
+        BBOX,
+        START,
+        END,
+        ["viirs"],
+        laads_root="https://cmr.test/stac/LAADS",
+        client=_client([{"features": [_viirs_item()], "links": []}], seen),
+    )
+    assert [i.satellite for i in images] == ["NOAA-21"]
+    ((method, url, content),) = seen
+    assert url == "https://cmr.test/stac/LAADS/search"
+    assert json.loads(content)["collections"] == ["VJ102DNB_2.1", "VJ202DNB_2.1"]

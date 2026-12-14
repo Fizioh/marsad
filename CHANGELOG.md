@@ -9,6 +9,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- VIIRS on NOAA-20 and NOAA-21: pass predictions (`viirs`, 3040 km swath, day and night
+  passes, since the day/night band sees ship lights), day/night band granules from NASA
+  CMR-STAC (LAADS), and a VIIRS layer on the map. The concordance check now searches each
+  family on its own, so that many VIIRS granules cannot crowd out other images. Suomi
+  NPP is left out: it is being deorbited.
 - NISAR (NASA-ISRO L-band radar): pass predictions (`nisar`, left-looking 242 km swath,
   ascending and descending passes, checked against published frames), frames from NASA
   CMR-STAC (ASF, level 1 RSLC), concordance with a 45-day publication delay, and a NISAR

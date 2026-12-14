@@ -24,6 +24,7 @@ None of these datasets is fit for navigation or for any purpose involving safety
 | [Copernicus Data Space catalogue](#copernicus-data-space-ecosystem-stac-catalogue) | STAC API v1, live metadata | Sentinel data: free, full and open; other content: see section | Sentinel data allowed; catalogue content not verified | Marsad returns metadata only, never files | Quotas per user; Marsad paces requests |
 | [USGS LandsatLook catalogue](#usgs-landsatlook-stac-catalogue) | STAC API, Collection 2 level 2, live metadata | No restrictions (US public domain) | Allowed | Allowed; source statement requested | None stated; Marsad paces requests |
 | [NASA CMR-STAC (ASF), NISAR](#nasa-cmr-stac-alaska-satellite-facility-nisar) | `NISAR_L1_RSLC_PROVISIONAL_V1_1`, live metadata | NASA open data, without restriction | Allowed | Allowed | None stated; Marsad paces requests |
+| [NASA CMR-STAC (LAADS), VIIRS](#nasa-cmr-stac-laads-viirs) | `VJ102DNB_2.1`, `VJ202DNB_2.1`, live metadata | NASA open data, without restriction | Allowed | Allowed | None stated; Marsad paces requests |
 
 ## GEBCO Grid
 
@@ -221,6 +222,21 @@ None of these datasets is fit for navigation or for any purpose involving safety
   acquisition, and the observation plan favours land, ice and coasts over the open ocean.
 - **Official terms:** <https://earthdata.nasa.gov/learn/articles/nasa-earth-science-data-yours-use-fully-and-without-restrictions>
 - **Collection:** <https://www.earthdata.nasa.gov/data/catalog/asf-nisar-l1-rslc-provisional-v1-1>
+
+## NASA CMR-STAC, LAADS (VIIRS)
+
+- **Product:** NASA's CMR STAC API for the Level-1 and Atmosphere Archive and Distribution
+  System, `https://cmr.earthdata.nasa.gov/stac/LAADS`, collections `VJ102DNB_2.1` (VIIRS
+  day/night band level 1B on NOAA-20) and `VJ202DNB_2.1` (the same on NOAA-21), one item
+  per 6-minute granule. The `available_images` tool reads item metadata only: identifier,
+  start and end time, footprint and the link to the item; the satellite comes from the
+  collection. Searching needs no account; Marsad downloads no file.
+- **Licence:** NASA Earth science data is available "fully, openly, and without
+  restrictions", corporate use included (see the NISAR section). VIIRS on the NOAA
+  satellites is a NOAA instrument, and NOAA data is in the U.S. public domain.
+- **Note:** Suomi NPP is not supported: NOAA began deorbiting it on 1 December 2026.
+- **Official terms:** <https://earthdata.nasa.gov/learn/articles/nasa-earth-science-data-yours-use-fully-and-without-restrictions>
+- **Suomi NPP end:** <https://www.nesdis.noaa.gov/news/noaa-deorbit-the-suomi-npp-satellite-after-more-15-years-service>
 
 ## Demonstration data in this repository
 

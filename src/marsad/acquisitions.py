@@ -62,6 +62,8 @@ def family(sensor: str) -> str:
         return "landsat"
     if sensor.startswith("nisar"):
         return "nisar"
+    if sensor.startswith("viirs"):
+        return "viirs"
     return "sentinel-2"
 
 
@@ -162,19 +164,22 @@ def concordance(
     _check_period(start, end, now)
     passes = _predicted_passes(zone, start, end, satellites, tle_source, status_source)
     families = sorted({family(p.sensor) for p in passes})
-    images = (
-        images_over(
+    # One search per family, so that a family with many images (VIIRS granules) cannot
+    # push the images of another out of the result.
+    images = [
+        image
+        for name in families
+        for image in images_over(
             zone,
             start - S2_DATATAKE_LOOKBACK,
             end + MATCH_TOLERANCE,
-            families,
+            [name],
             limit=PAGE_SIZE * MAX_PAGES,
             image_source=image_source,
             search_limit=PAGE_SIZE * MAX_PAGES,
         )
-        if families
-        else []
-    )
+    ]
+    images.sort(key=lambda i: i.acquired, reverse=True)
     results = match(passes, images, now)
     satellites_seen = {p.satellite for p in passes}
     matched = {i for r in results for i in r.image_ids}

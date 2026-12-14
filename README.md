@@ -8,7 +8,7 @@
 Marsad is an open source [MCP](https://modelcontextprotocol.io) server that answers three
 questions about the ocean, using only open data:
 
-1. **When will a satellite next see this sea area?** (Sentinel-1, Sentinel-2, Landsat 8/9 and NISAR passes over a zone)
+1. **When will a satellite next see this sea area?** (Sentinel-1, Sentinel-2, Landsat 8/9, NISAR and VIIRS passes over a zone)
 2. **How deep is the water here?** (bathymetry at a point)
 3. **Whose waters are these?** (exclusive economic zone, territorial sea, or high seas)
 
@@ -29,7 +29,7 @@ Data is stored in PostgreSQL + PostGIS.
 | Tool | Input | Output |
 | --- | --- | --- |
 | `next_passes` | a zone (polygon or loaded maritime zone name), satellites, horizon in days | passes sorted by time: satellite, real start and end (also for passes in progress at the window edges), maximum elevation |
-| `available_images` | a zone, a period (at most 31 days, default the last 7), collections, maximum cloud cover | Sentinel-1, Sentinel-2, Landsat 8/9 and NISAR images actually acquired over the zone, newest first: id, satellite, time, orbit, cloud cover, catalogue link (Copernicus Data Space, USGS LandsatLook and NASA CMR STAC, metadata only) |
+| `available_images` | a zone, a period (at most 31 days, default the last 7), collections, maximum cloud cover | Sentinel-1, Sentinel-2, Landsat 8/9, NISAR and VIIRS images actually acquired over the zone, newest first: id, satellite, time, orbit, cloud cover, catalogue link (Copernicus Data Space, USGS LandsatLook and NASA CMR STAC, metadata only) |
 | `depth_at` | longitude, latitude (WGS84) | depth, data source and resolution; handles land and out-of-coverage points |
 | `maritime_zone_at` | longitude, latitude (WGS84) | the EEZ or territorial sea containing the point, "land" or "high seas" |
 
@@ -257,7 +257,7 @@ grading and how to add a provider: [docs/evals.md](docs/evals.md).
 
 ## What Marsad does not do (yet)
 
-- No pass prediction for satellites other than Sentinel-1, Sentinel-2, Landsat 8, Landsat 9 and NISAR.
+- No pass prediction for satellites other than Sentinel-1, Sentinel-2, Landsat 8, Landsat 9, NISAR, NOAA-20 and NOAA-21.
 - No guarantee that an image was actually acquired during a predicted pass: Marsad predicts
   geometry, not acquisition plans. Linking passes to published images is planned (block 2).
 - No global coverage at first: the demonstration area is the coast of Sharjah, the Gulf of
@@ -290,14 +290,15 @@ Work is split into blocks. Each block ends with a review before the next one sta
 
 | Source | Used for | Status |
 | --- | --- | --- |
-| [CelesTrak](https://celestrak.org) GP elements | orbits of Sentinel-1, Sentinel-2, Landsat 8/9 and NISAR | used by `next_passes`, cached locally |
-| [CelesTrak](https://celestrak.org) SATCAT | operational status of each satellite | used to filter the `sentinel-1`, `sentinel-2`, `landsat` and `nisar` families |
+| [CelesTrak](https://celestrak.org) GP elements | orbits of Sentinel-1, Sentinel-2, Landsat 8/9, NISAR and NOAA-20/21 | used by `next_passes`, cached locally |
+| [CelesTrak](https://celestrak.org) SATCAT | operational status of each satellite | used to filter the `sentinel-1`, `sentinel-2`, `landsat`, `nisar` and `viirs` families |
 | [GEBCO](https://www.gebco.net) | global bathymetry grid | loaded by `marsad-load-bathymetry` |
 | [Marine Regions](https://www.marineregions.org) | EEZs and territorial seas | loaded by `marsad-load-zones` |
 | [ESA acquisition plans](https://sentinels.copernicus.eu/) | reference for the pass validation | read by `marsad-validate-passes` |
 | [Copernicus Data Space STAC](https://documentation.dataspace.copernicus.eu/APIs/STAC.html) | Sentinel images actually acquired | searched by `marsad.images.search_images` (metadata only) |
 | [USGS LandsatLook STAC](https://landsatlook.usgs.gov/stac-server) | Landsat 8/9 images actually acquired (Collection 2 level 2) | searched by `marsad.images.search_images` (metadata only); no restrictions on use |
 | [NASA CMR-STAC (ASF)](https://cmr.earthdata.nasa.gov/stac/ASF) | NISAR L-band frames actually acquired (level 1 RSLC) | searched by `marsad.images.search_images` (metadata only); NASA open data |
+| [NASA CMR-STAC (LAADS)](https://cmr.earthdata.nasa.gov/stac/LAADS) | VIIRS day/night band granules of NOAA-20 and NOAA-21 | searched by `marsad.images.search_images` (metadata only); NASA open data |
 | [EMODnet Bathymetry](https://emodnet.ec.europa.eu/en/bathymetry) | higher resolution bathymetry | not used: it does not cover the demonstration area |
 
 Downloaded data is never committed to this repository. Each source's licence, required

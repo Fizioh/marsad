@@ -136,6 +136,10 @@ body {
   border-left-color: #c77dff;
 }
 
+.passes button.viirs {
+  border-left-color: #f4a261;
+}
+
 .passes button[aria-pressed="true"] {
   background: #e8f1fb;
 }
@@ -280,6 +284,10 @@ body {
 
 .mark.nisar {
   background: #c77dff;
+}
+
+.mark.viirs {
+  background: #f4a261;
 }
 
 .mark[aria-pressed="true"] {

@@ -130,6 +130,7 @@ def test_bad_periods_are_refused(tle_source, start, end, message):
         ("s2-msi", "sentinel-2"),
         ("landsat-oli", "landsat"),
         ("nisar-lsar", "nisar"),
+        ("viirs", "viirs"),
     ],
 )
 def test_family_of_a_sensor(sensor, expected):
@@ -181,3 +182,23 @@ def test_nisar_frames_are_published_weeks_later():
     sentinel = _pass(start)
     results = match([nisar, sentinel], [], NOW)
     assert [r.status for r in results] == ["not_yet_published", "no_image"]
+
+
+def test_each_family_is_searched_on_its_own(tle_source):
+    seen = []
+
+    def image_source(bbox, start, end, collections, **kwargs):
+        seen.append(list(collections))
+        return []
+
+    check_passes(
+        DEMO_ZONE,
+        T0 - timedelta(days=2),
+        T0,
+        ["sentinel-1", "viirs"],
+        now=NOW,
+        tle_source=tle_source,
+        status_source=_all_operational,
+        image_source=image_source,
+    )
+    assert seen == [["sentinel-1"], ["viirs"]]

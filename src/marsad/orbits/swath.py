@@ -112,6 +112,15 @@ SWATH_MODELS: dict[str, SwathModel] = {
         incidence_deg=(33.0, 47.0),
         look="left",
     ),
+    # VIIRS on NOAA-20 and NOAA-21: 3040 km swath centred on nadir. The day/night band
+    # images by day and by night (it sees ship lights), so both orbit directions count.
+    "viirs": SwathModel(
+        key="viirs",
+        label="VIIRS",
+        nominal_width_km=3040.0,
+        left_km=-1520.0,
+        right_km=1520.0,
+    ),
 }
 
 
