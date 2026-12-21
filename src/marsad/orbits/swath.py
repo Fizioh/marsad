@@ -43,8 +43,9 @@ class SwathModel:
     # Either fixed signed distances...
     left_km: float | None = None
     right_km: float | None = None
-    # ...or an incidence range on the right-hand side (SAR).
+    # ...or an incidence range on one side (SAR), right of the track unless look is "left".
     incidence_deg: tuple[float, float] | None = None
+    look: str = "right"
     # Orbit directions on which the sensor normally acquires.
     acquires_on: frozenset[str] = frozenset({"ascending", "descending"})
 
@@ -53,10 +54,11 @@ class SwathModel:
         altitude_km = np.atleast_1d(np.asarray(altitude_km, dtype=float))
         if self.incidence_deg is not None:
             near, far = self.incidence_deg
-            return (
-                ground_range_from_incidence_km(near, altitude_km),
-                ground_range_from_incidence_km(far, altitude_km),
-            )
+            near_km = ground_range_from_incidence_km(near, altitude_km)
+            far_km = ground_range_from_incidence_km(far, altitude_km)
+            if self.look == "left":
+                return -far_km, -near_km
+            return near_km, far_km
         assert self.left_km is not None and self.right_km is not None
         return np.full_like(altitude_km, self.left_km), np.full_like(altitude_km, self.right_km)
 
@@ -88,6 +90,36 @@ SWATH_MODELS: dict[str, SwathModel] = {
         left_km=-145.0,
         right_km=145.0,
         acquires_on=frozenset({"descending"}),
+    ),
+    # Landsat 8 and 9 OLI (and TIRS, same swath): 185 km swath centred on nadir;
+    # daytime images on the descending part of the orbit (about 10:00 local time).
+    "landsat-oli": SwathModel(
+        key="landsat-oli",
+        label="Landsat 8/9 OLI",
+        nominal_width_km=185.0,
+        left_km=-92.5,
+        right_km=92.5,
+        acquires_on=frozenset({"descending"}),
+    ),
+    # NISAR L-band SAR (NASA): incidence 33 to 47 degrees (eoPortal, table 3), which
+    # gives about 254 km at 747 km; nominal swath 242 km. Left-looking: the frames
+    # published in September 2026 match the left side and miss the right side by about
+    # 45 minutes (docs/swath-model.md). Acquires on ascending and descending passes.
+    "nisar-lsar": SwathModel(
+        key="nisar-lsar",
+        label="NISAR L-SAR",
+        nominal_width_km=242.0,
+        incidence_deg=(33.0, 47.0),
+        look="left",
+    ),
+    # VIIRS on NOAA-20 and NOAA-21: 3040 km swath centred on nadir. The day/night band
+    # images by day and by night (it sees ship lights), so both orbit directions count.
+    "viirs": SwathModel(
+        key="viirs",
+        label="VIIRS",
+        nominal_width_km=3040.0,
+        left_km=-1520.0,
+        right_km=1520.0,
     ),
 }
 

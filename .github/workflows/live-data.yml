@@ -14,6 +14,8 @@ on:
       - src/marsad/orbits/celestrak.py
       - src/marsad/orbits/satcat.py
       - db/**
+      - data/demo/**
+      - src/marsad/check_depths.py
       - src/marsad/images/**
       - src/marsad/acquisitions.py
       - src/marsad/validation/concordance.py
@@ -124,6 +126,113 @@ jobs:
               print(f"- {i.acquired:%Y-%m-%d %H:%M} {i.satellite} {i.orbit_direction} "
                     f"orbit {i.relative_orbit} cloud {i.cloud_cover} `{i.id}`")
           assert images, "no image found: the catalogue query is probably wrong"
+          PY
+      - name: Landsat images of the last 16 days over the demonstration area
+        run: |
+          python - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import time
+          from collections import Counter
+          from datetime import UTC, datetime, timedelta
+          from marsad.config import DEMO_BBOX
+          from marsad.images import search_images
+
+          end = datetime.now(UTC)
+          t0 = time.perf_counter()
+          images = search_images(tuple(DEMO_BBOX), end - timedelta(days=16), end, ["landsat"])
+          print(f"### USGS LandsatLook STAC catalogue ({time.perf_counter() - t0:.1f} s)\n")
+          print(f"{len(images)} images over the demonstration area in the last 16 days.\n")
+          for (sat, coll), n in sorted(Counter((i.satellite, i.collection) for i in images).items()):
+              print(f"- {sat} ({coll}): {n}")
+          print()
+          for i in images[-5:]:
+              print(f"- {i.acquired:%Y-%m-%d %H:%M} {i.satellite} {i.orbit_direction} "
+                    f"path {i.relative_orbit} cloud {i.cloud_cover} `{i.id}`")
+          assert images, "no image found: the catalogue query is probably wrong"
+          assert {i.satellite for i in images} <= {"LANDSAT-8", "LANDSAT-9"}, "unexpected platform"
+          PY
+      - name: VIIRS granules of the last 3 days over the demonstration area
+        run: |
+          python - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import time
+          from collections import Counter
+          from datetime import UTC, datetime, timedelta
+          from marsad.config import DEMO_BBOX
+          from marsad.images import search_images
+
+          end = datetime.now(UTC)
+          t0 = time.perf_counter()
+          images = search_images(tuple(DEMO_BBOX), end - timedelta(days=3), end, ["viirs"])
+          print(f"### NASA CMR-STAC (LAADS), VIIRS ({time.perf_counter() - t0:.1f} s)\n")
+          print(f"{len(images)} granules over the demonstration area in the last 3 days.\n")
+          for (sat, coll), n in sorted(Counter((i.satellite, i.collection) for i in images).items()):
+              print(f"- {sat} ({coll}): {n}")
+          print()
+          for i in images[-5:]:
+              print(f"- {i.start:%Y-%m-%d %H:%M} to {i.end:%H:%M} {i.satellite} `{i.id}`")
+          assert images, "no granule found: the catalogue query is probably wrong"
+          assert {i.satellite for i in images} <= {"NOAA-20", "NOAA-21"}, "unexpected platform"
+          PY
+      - name: NISAR frames over the demonstration area
+        run: |
+          python - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import time
+          from collections import Counter
+          from datetime import UTC, datetime, timedelta
+          from marsad.config import DEMO_BBOX
+          from marsad.images import search_images
+
+          # A fixed period known to hold frames (NISAR frames are published weeks late),
+          # then the last 31 days, printed only.
+          t0 = time.perf_counter()
+          known = search_images(
+              tuple(DEMO_BBOX),
+              datetime(2026, 9, 1, tzinfo=UTC),
+              datetime(2026, 9, 30, tzinfo=UTC),
+              ["nisar"],
+          )
+          end = datetime.now(UTC)
+          recent = search_images(tuple(DEMO_BBOX), end - timedelta(days=31), end, ["nisar"])
+          print(f"### NASA CMR-STAC (ASF), NISAR ({time.perf_counter() - t0:.1f} s)\n")
+          print(f"{len(known)} frames in September 2026, {len(recent)} in the last 31 days.\n")
+          for (d, o), n in sorted(Counter((i.orbit_direction, i.relative_orbit) for i in known).items()):
+              print(f"- {d} relative orbit {o}: {n}")
+          print()
+          for i in (recent or known)[-5:]:
+              print(f"- {i.acquired:%Y-%m-%d %H:%M} {i.satellite} {i.orbit_direction} `{i.id}`")
+          assert known, "no NISAR frame found: the catalogue query is probably wrong"
+          assert {i.satellite for i in known} == {"NISAR"}
+          assert all(i.orbit_direction for i in known), "orbit direction not read from the name"
+          PY
+      - name: NISAR concordance in September 2026 (printed, not checked)
+        env:
+          MARSAD_DATA_DIR: ${{ runner.temp }}/marsad-data
+        run: |
+          python - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          # Today's elements used three months back: pass times drift by a minute or two,
+          # so this is a sanity check of the swath side and the orbits, not a measurement.
+          from datetime import UTC, datetime
+          from shapely.geometry import box, mapping
+          from marsad.acquisitions import concordance
+          from marsad.config import DEMO_BBOX
+
+          result = concordance(
+              mapping(box(*DEMO_BBOX)),
+              datetime(2026, 9, 1, tzinfo=UTC),
+              datetime(2026, 9, 30, tzinfo=UTC),
+              ["nisar"],
+          )
+          found = sum(r.status == "image_found" for r in result.passes)
+          print("### NISAR, September 2026\n")
+          print(f"{found} of {len(result.passes)} predicted passes have a frame; "
+                f"{len(result.unexplained_image_ids)} of {len(result.images)} frames "
+                "are not accounted for by a predicted pass.\n")
+          for r in result.passes:
+              p = r.passage
+              print(f"- {p.start:%Y-%m-%d %H:%M:%S} {p.orbit_direction} {r.status} "
+                    f"({len(r.image_ids)} frames)")
+          for i in result.images:
+              if i.id in result.unexplained_image_ids:
+                  print(f"- unexplained: {i.start:%Y-%m-%d %H:%M:%S} {i.orbit_direction} `{i.id}`")
           PY
       - name: Concordance of the last 30 days (passes predicted vs images published)
         env:
@@ -239,6 +348,49 @@ jobs:
           docker exec marsad-demo psql -U marsad -d marsad -c \
             "select count(*) as bathymetry_tiles from marsad.bathymetry"
           docker rm -f marsad-demo
+      - name: Back up, restore on an empty volume and compare
+        run: |
+          set -euo pipefail
+          counts() {
+            docker compose exec -T db sh -c 'psql --no-psqlrc -tA --username "$POSTGRES_USER" --dbname "$POSTGRES_DB"' <<'SQL'
+          select table_name || ' ' || (xpath('/row/c/text()', query_to_xml(
+              format('select count(*) as c from marsad.%I', table_name), false, true, '')))[1]
+          from information_schema.tables where table_schema = 'marsad' order by 1;
+          SQL
+          }
+          lookups() {
+            python -c 'from marsad.bathymetry import depth_at; from marsad.zones import maritime_zone_at
+          for lon, lat in [(56.5, 25.5), (56.0, 26.5), (58.5, 23.6)]:
+              print(depth_at(lon, lat).model_dump_json(), maritime_zone_at(lon, lat).model_dump_json())'
+          }
+          counts > before-counts.txt
+          lookups > before-lookups.txt
+          start=$(date +%s)
+          db/backup.sh
+          backup_s=$(( $(date +%s) - start ))
+          dump=$(ls backups/marsad-*.dump)
+          docker compose down -v
+          docker compose up -d --wait db
+          start=$(date +%s)
+          db/restore.sh "$dump"
+          restore_s=$(( $(date +%s) - start ))
+          counts > after-counts.txt
+          lookups > after-lookups.txt
+          diff before-counts.txt after-counts.txt
+          diff before-lookups.txt after-lookups.txt
+          # The read-only account must read the restored tables.
+          docker compose exec -T db sh -c 'PGPASSWORD="$MARSAD_READER_PASSWORD" psql --no-psqlrc -tA \
+            -h 127.0.0.1 -U "${MARSAD_READER_USER:-marsad_reader}" -d "$POSTGRES_DB" \
+            -c "select count(*) from marsad.bathymetry"'
+          {
+            echo "### Backup and restore"
+            echo
+            echo "- Dump of the marsad schema: $(du -h "$dump" | cut -f1), written in ${backup_s} s"
+            echo "- Restored on a new, empty volume in ${restore_s} s (db/restore.sh, grants included)"
+            echo "- Row counts and lookups identical before and after:"
+            echo
+            sed 's/^/  - /' after-counts.txt
+          } | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Publish the database image
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         # The data check above stays green if publishing is refused; the summary says so.

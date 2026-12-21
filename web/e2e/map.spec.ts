@@ -42,6 +42,17 @@ const passes = [
     footprint,
     overlaps_window_edge: false,
   },
+  {
+    satellite: "LANDSAT-9",
+    norad_id: 49260,
+    sensor: "landsat-oli",
+    start: "2026-12-14T06:40:00Z",
+    end: "2026-12-14T06:41:00Z",
+    max_elevation_deg: 87,
+    orbit_direction: "descending",
+    footprint,
+    overlaps_window_edge: false,
+  },
 ];
 
 const tracks = {
@@ -93,12 +104,21 @@ test("the map loads with its passes, and a pass can be chosen", async ({ page })
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Marsad" })).toBeVisible();
   await expect(page.locator(".maplibregl-canvas")).toBeVisible();
-  await expect(page.getByText("2 passes in 3 days from")).toBeVisible();
+  await expect(page.getByText("3 passes in 3 days from")).toBeVisible();
   await expect(page.getByText(/GEBCO Compilation Group/)).toBeVisible();
 
-  const pass = page.getByRole("button", { name: /SENTINEL-2B/ });
+  const list = page.getByRole("list", { name: "Passes over the demonstration area" });
+  await expect(list.getByRole("button", { name: /LANDSAT-9/ })).toHaveClass(/landsat/);
+  await expect(page.getByLabel(/Landsat 8 and 9/)).toBeChecked();
+  const pass = list.getByRole("button", { name: /SENTINEL-2B/ });
   await pass.click();
   await expect(pass).toHaveAttribute("aria-pressed", "true");
+
+  const timeline = page.getByRole("region", { name: "Timeline" });
+  await timeline.getByRole("button", { name: /SENTINEL-2B/ }).click();
+  await expect(timeline.getByText(/pass(es)? within 2 h/)).toBeVisible();
+  await timeline.getByRole("button", { name: "Show all" }).click();
+  await expect(timeline.getByText("All passes")).toBeVisible();
 
   await page.getByLabel("Catalogue images").check();
   await page.getByRole("button", { name: /SENTINEL-1C/ }).click();

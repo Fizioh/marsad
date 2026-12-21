@@ -1,0 +1,38 @@
+# Public entry point of a Marsad deployment. MARSAD_DOMAIN is the host name (Caddy gets
+# and renews its HTTPS certificate); use "localhost" or ":80" to try it locally.
+{$MARSAD_DOMAIN::80} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	# HTTP API and its OpenAPI page.
+	handle /v1/* {
+		reverse_proxy api:8080
+	}
+	handle /health {
+		reverse_proxy api:8080
+	}
+	handle /docs* {
+		reverse_proxy api:8080
+	}
+	handle /openapi.json {
+		reverse_proxy api:8080
+	}
+
+	# MCP server over streamable HTTP.
+	handle /mcp* {
+		reverse_proxy mcp:8000
+	}
+
+	# The map (single page application).
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+}

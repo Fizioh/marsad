@@ -9,6 +9,38 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- VIIRS on NOAA-20 and NOAA-21: pass predictions (`viirs`, 3040 km swath, day and night
+  passes, since the day/night band sees ship lights), day/night band granules from NASA
+  CMR-STAC (LAADS), and a VIIRS layer on the map. The concordance check now searches each
+  family on its own, so that many VIIRS granules cannot crowd out other images. Suomi
+  NPP is left out: it is being deorbited.
+- NISAR (NASA-ISRO L-band radar): pass predictions (`nisar`, left-looking 242 km swath,
+  ascending and descending passes, checked against published frames), frames from NASA
+  CMR-STAC (ASF, level 1 RSLC), concordance with a 45-day publication delay, and a NISAR
+  layer on the map. NASA data is open without restriction.
+- Landsat 8 and 9: pass predictions (`landsat` family, names such as `LANDSAT-9` or
+  `L9`, 185 km swath, daytime descending passes only), images from the USGS LandsatLook
+  STAC catalogue (`landsat` collection, Collection 2 level 2), pass and image concordance,
+  and a Landsat layer on the map. Landsat data has no restrictions on use.
+
+- MCP server: optional OAuth bearer token checks over HTTP by RFC 7662 introspection
+  (`MARSAD_AUTH_*`, off by default), with the protected resource metadata (RFC 9728)
+  that MCP clients use to find the authorization server.
+- Deployment: `docker-compose.prod.yml` (Caddy with HTTPS as the only public entry
+  point, serving the map and proxying the API and the MCP server), the map image
+  (`web/Dockerfile`), a **Deploy** workflow run by version tags, and a CI job that starts
+  the production stack. See `docs/deploy.md`.
+- Map: timeline of the passes, one lane per satellite, with a cursor and a play button;
+  the map draws only the swaths within 2 hours of the chosen moment.
+- Map: shareable view. The day, satellites and list are kept in the address, and "Share
+  this view" gives the link and the equivalent MCP call (`next_passes` or
+  `available_images`).
+- Five depth control points in the Persian Gulf, west of Musandam (R.V. Meteor 1965,
+  PANGAEA.509839), for 15 in all.
+- `db/backup.sh` and `db/restore.sh`: dated dumps of the `marsad` schema with a
+  checksum and retention, restore in one transaction with the read-only grants, a daily
+  systemd timer, and the whole procedure replayed on real data by the live data check.
+  See `docs/backup.md`.
 - Agent evaluation suite: 100 questions with reference answers in `evals/`, a frozen
   environment, `marsad-eval` (oracle and Anthropic API agents, scores per category) and
   a manual **Agent evaluation** workflow. See `docs/evals.md`.

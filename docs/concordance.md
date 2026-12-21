@@ -1,7 +1,7 @@
 # Concordance between predicted passes and published images
 
-Marsad predicts when a Sentinel swath *can* see a sea area. The Copernicus Data Space
-catalogue lists the images that were *actually* acquired and published. Comparing the two
+Marsad predicts when a Sentinel or Landsat swath *can* see a sea area. The Copernicus Data
+Space catalogue (Sentinel) and the USGS LandsatLook catalogue (Landsat) list the images that were *actually* acquired and published. Comparing the two
 over a past period checks the predictions against an independent, public reference.
 
 ## Method
@@ -10,13 +10,18 @@ over a past period checks the predictions against an independent, public referen
 `src/marsad/acquisitions.py`) does the following over the demonstration area
 (54-60 E, 22-27 N):
 
-1. Predicts the passes of Sentinel-1 and Sentinel-2 over the last 30 days with the current
-   CelesTrak elements, exactly as `next_passes` does (Sentinel-2 night-time ascending passes
-   are left out, since the optical sensor does not acquire then).
-2. Searches the catalogue for every Sentinel-1 GRD and Sentinel-2 L2A image over the area in
-   the same period (one search, up to 1,000 images).
+1. Predicts the passes of Sentinel-1, Sentinel-2 and Landsat 8/9 over the last 30 days with
+   the current CelesTrak elements, exactly as `next_passes` does (Sentinel-2 and Landsat
+   night-time ascending passes are left out, since the optical sensors do not acquire then).
+   NISAR is checked too; its frames are published more than a month late, so its passes
+   of the last 45 days are counted as too recent. `--satellites` narrows the check, e.g.
+   `--satellites landsat`.
+2. Searches the catalogues for every Sentinel-1 GRD, Sentinel-2 L2A and Landsat Collection 2
+   level 2 image over the area in the same period (one search per catalogue, up to 1,000
+   images each).
 3. Pairs each pass with the images of the **same satellite** taken during it: from 2 minutes
-   before the pass to 2 minutes after it for Sentinel-1, whose items carry the scene times;
+   before the pass to 2 minutes after it for Sentinel-1 and Landsat, whose items carry the
+   scene times;
    from 60 minutes before for Sentinel-2, whose tiles carry the start time of the whole
    datatake (less than one orbit, so another pass of the same satellite cannot match).
 4. Counts, the other way round, the catalogue images that no predicted pass accounts for.
@@ -44,6 +49,34 @@ marsad-check-concordance --days 30 --output concordance.md
 
 The Live data check workflow runs the same command every Monday and prints the report in its
 summary.
+
+## NISAR, September 2026
+
+NISAR frames are published more than a month late, so the live data check also runs the
+concordance over September 2026, with the elements of the day: 22 of 23 predicted passes
+over the demonstration area have at least one frame (106 frames in all), and none of the
+106 frames is missed by a prediction. The pass without frame (1 September, 15:10 UTC,
+descending) is at the edge of the area.
+
+## Landsat, results of 14 December 2026
+
+First run with Landsat 8 and 9 (live data check of the pull request that added them).
+Period: 2026-11-14 21:16 to 2026-12-14 21:16 UTC, demonstration area.
+
+| Satellite | Passes checked | With image | Without image | Too recent |
+| --- | ---: | ---: | ---: | ---: |
+| LANDSAT-8 | 10 | 8 | 2 | 1 |
+| LANDSAT-9 | 10 | 8 | 2 | 1 |
+
+- Every one of the 919 catalogue images of the period (Sentinel and Landsat) is accounted
+  for by a predicted pass: none is unexplained.
+- Each Landsat pass with an image has 5 scenes (WRS-2 rows 41 to 45), matched within
+  2 minutes.
+- The 4 published-age passes without image all start at about 06:22 UTC with a maximum
+  elevation of 53°: the eastern edge of the area, over the open Arabian Sea. Landsat
+  acquires land and coastal waters, not the open ocean, so this is the acquisition plan,
+  not a prediction error. **Limit:** a Landsat pass over open sea far from any coast usually
+  has no image.
 
 ## Results of 13 December 2026
 

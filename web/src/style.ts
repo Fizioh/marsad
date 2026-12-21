@@ -1,4 +1,4 @@
-import type { StyleSpecification } from "maplibre-gl";
+import type { ExpressionSpecification, StyleSpecification } from "maplibre-gl";
 
 import {
   ATTRIBUTION,
@@ -9,8 +9,42 @@ import {
   MARINE_REGIONS_WMS,
 } from "./config";
 
-/** Line colours of the ground tracks: Sentinel-1 (radar) and Sentinel-2 (optical). */
-export const SENSOR_COLORS = { s1: "#ff6b6b", s2: "#4ecdc4" };
+/** Colours of the sensors: radar (Sentinel-1, NISAR), optical (Sentinel-2, Landsat), VIIRS. */
+export const SENSOR_COLORS = {
+  s1: "#ff6b6b",
+  s2: "#4ecdc4",
+  landsat: "#ffd166",
+  nisar: "#c77dff",
+  viirs: "#f4a261",
+};
+
+/** MapLibre expression giving the colour of a feature from its `sensor` property. */
+const SENSOR_COLOR_EXPRESSION: ExpressionSpecification = [
+  "match",
+  ["get", "sensor"],
+  "s1-iw",
+  SENSOR_COLORS.s1,
+  "landsat-oli",
+  SENSOR_COLORS.landsat,
+  "nisar-lsar",
+  SENSOR_COLORS.nisar,
+  "viirs",
+  SENSOR_COLORS.viirs,
+  SENSOR_COLORS.s2,
+];
+
+/** CSS class of a sensor (pass) or a catalogue collection (image). */
+export function sensorClass(
+  sensorOrCollection: string,
+): "s1" | "s2" | "landsat" | "nisar" | "viirs" {
+  if (sensorOrCollection.startsWith("s1") || sensorOrCollection.startsWith("sentinel-1")) {
+    return "s1";
+  }
+  if (sensorOrCollection.startsWith("landsat")) return "landsat";
+  if (sensorOrCollection.toLowerCase().startsWith("nisar")) return "nisar";
+  if (sensorOrCollection === "viirs" || /^VJ\d02DNB/.test(sensorOrCollection)) return "viirs";
+  return "s2";
+}
 
 /** An empty GeoJSON source, filled once the API answers. */
 export const EMPTY: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [] };
@@ -69,7 +103,10 @@ export function footprintFeatures(
 
 /** Sensor key of a catalogue collection, for the colours shared with the passes. */
 export function collectionSensor(collection: string): string {
-  return collection.startsWith("sentinel-1") ? "s1-iw" : "s2-msi";
+  if (collection.startsWith("sentinel-1")) return "s1-iw";
+  if (collection.toLowerCase().startsWith("nisar")) return "nisar-lsar";
+  if (/^VJ\d02DNB/.test(collection)) return "viirs";
+  return collection.startsWith("landsat") ? "landsat-oli" : "s2-msi";
 }
 
 /** Map style: GEBCO relief, Marine Regions boundaries, and the demonstration area. */
@@ -104,7 +141,7 @@ export function mapStyle(): StyleSpecification {
         type: "line",
         source: "tracks",
         paint: {
-          "line-color": ["match", ["get", "sensor"], "s1-iw", SENSOR_COLORS.s1, SENSOR_COLORS.s2],
+          "line-color": SENSOR_COLOR_EXPRESSION,
           "line-width": 1.5,
           "line-opacity": 0.85,
         },
@@ -120,7 +157,7 @@ export function mapStyle(): StyleSpecification {
         type: "line",
         source: "images",
         paint: {
-          "line-color": ["match", ["get", "sensor"], "s1-iw", SENSOR_COLORS.s1, SENSOR_COLORS.s2],
+          "line-color": SENSOR_COLOR_EXPRESSION,
           "line-width": 1,
           "line-opacity": 0.6,
         },
@@ -130,7 +167,7 @@ export function mapStyle(): StyleSpecification {
         type: "fill",
         source: "selected",
         paint: {
-          "fill-color": ["match", ["get", "sensor"], "s1-iw", SENSOR_COLORS.s1, SENSOR_COLORS.s2],
+          "fill-color": SENSOR_COLOR_EXPRESSION,
           "fill-opacity": 0.45,
         },
       },

@@ -13,12 +13,14 @@ from typing import Annotated, Any
 
 import psycopg
 import psycopg.errors
+from mcp.server.auth.provider import TokenVerifier
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 from pydantic import AwareDatetime, Field
 
 from marsad import __version__, db
+from marsad.auth import AuthConfig, AuthConfigError, IntrospectionTokenVerifier
 from marsad.bathymetry import DepthResult, depth_at
 from marsad.images import Image
 from marsad.orbits.satcat import StatusSource
@@ -40,9 +42,10 @@ logger = logging.getLogger(__name__)
 
 INSTRUCTIONS = """\
 Marsad answers four questions about the ocean from open data:
-- next_passes: when Sentinel-1 (radar) and Sentinel-2 (optical) swaths will cover a sea area.
-- available_images: which Sentinel images were actually acquired over a sea area
-  (Copernicus Data Space catalogue).
+- next_passes: when Sentinel-1 or NISAR (radar), Sentinel-2 or Landsat 8/9 (optical), or
+  VIIRS on NOAA-20/21 (day and night, sees ship lights) swaths will cover a sea area.
+- available_images: which Sentinel, Landsat, NISAR or VIIRS images were actually acquired
+  over a sea area (Copernicus Data Space, USGS LandsatLook and NASA CMR catalogues).
 - depth_at: water depth at a point (GEBCO bathymetry).
 - maritime_zone_at: the EEZ or territorial sea containing a point, land, or high seas.
 Coordinates are WGS84 longitude and latitude in degrees. Times are UTC.
@@ -82,12 +85,18 @@ def create_server(
     tle_source: TLESource | None = None,
     status_source: StatusSource | None = None,
     image_source: ImageSource | None = None,
+    auth: AuthConfig | None = None,
+    token_verifier: TokenVerifier | None = None,
 ) -> MCPServer:
     """Build the MCP server.
 
     ``tle_source`` and ``status_source`` replace the CelesTrak GP and SATCAT downloads,
-    ``image_source`` the catalogue search (used by tests).
+    ``image_source`` the catalogue search (used by tests). ``auth`` turns on bearer
+    token checks over HTTP (see :mod:`marsad.auth`); ``token_verifier`` replaces the
+    introspection client (used by tests).
     """
+    if auth is not None and token_verifier is None:
+        token_verifier = IntrospectionTokenVerifier(auth)
     server = MCPServer(
         name="marsad",
         title="Marsad",
@@ -95,6 +104,8 @@ def create_server(
         instructions=INSTRUCTIONS,
         website_url="https://github.com/Fizioh/marsad",
         version=__version__,
+        auth=auth.settings() if auth is not None else None,
+        token_verifier=token_verifier if auth is not None else None,
     )
 
     @server.tool(name="next_passes", title="Next satellite passes", annotations=READ_ONLY)
@@ -119,9 +130,10 @@ def create_server(
                 min_length=1,
                 max_length=MAX_SATELLITES,
                 description=(
-                    "Satellites or families: 'sentinel-1', 'sentinel-2', or names such as "
-                    "'SENTINEL-2B' / 'S2B'. Families expand to the members in operation on "
-                    "the start date."
+                    "Satellites or families: 'sentinel-1', 'sentinel-2', 'landsat', "
+                    "'nisar', 'viirs', or names such as 'SENTINEL-2B' / 'S2B', "
+                    "'LANDSAT-9' / 'L9' or 'NOAA-21' / 'N21'. Families expand to the "
+                    "members in operation on the start date."
                 ),
             ),
         ] = ["sentinel-1", "sentinel-2"],  # noqa: B006 - copied by pydantic per call
@@ -138,8 +150,8 @@ def create_server(
 
         Each pass gives the satellite, sensor, UTC start and end of the swath over the
         area, orbit direction and the satellite's maximum elevation seen from the area's
-        centre. Sentinel-2 night-time (ascending) passes are left out, since the optical
-        sensor does not acquire then. A pass in progress at the start or end of the
+        centre. Sentinel-2 and Landsat night-time (ascending) passes are left out, since
+        the optical sensors do not acquire then. A pass in progress at the start or end of the
         search is included with its real start and end and 'overlaps_window_edge' true.
         """
 
@@ -183,8 +195,13 @@ def create_server(
             list[str],
             Field(
                 min_length=1,
-                max_length=3,
-                description="'sentinel-1' (radar, GRD) and/or 'sentinel-2' (optical, L2A).",
+                max_length=6,
+                description=(
+                    "'sentinel-1' (radar, GRD), 'sentinel-2' (optical, L2A), "
+                    "'landsat' (Landsat 8 and 9 optical, Collection 2 level 2), "
+                    "'nisar' (L-band radar, level 1 RSLC) and/or 'viirs' (NOAA-20 and "
+                    "NOAA-21 day/night band, 6-minute granules)."
+                ),
             ),
         ] = ["sentinel-1", "sentinel-2"],  # noqa: B006 - copied by pydantic per call
         max_cloud_cover: Annotated[
@@ -198,14 +215,19 @@ def create_server(
             bool, Field(description="Add each image's footprint as GeoJSON (longer answer).")
         ] = False,
     ) -> list[Image]:
-        """List the Sentinel images acquired over a sea area in a period, newest first.
+        """List the satellite images acquired over a sea area in a period, newest first.
 
         Answers 'which images exist?', where next_passes answers 'when could the area be
         seen?'. Each image gives its catalogue id, satellite, acquisition time (UTC),
-        orbit direction and relative orbit, cloud cover for optical images and a link to
-        the catalogue item. Sentinel-2 images are cut in 110 km tiles, so one acquisition
-        can appear as several images. Metadata only: no image is downloaded. Source:
-        Copernicus Data Space Ecosystem catalogue; credit "Copernicus Sentinel data [year]".
+        orbit direction and relative orbit (WRS-2 path for Landsat), cloud cover for optical
+        images and a link to the catalogue item. Sentinel-2 images are cut in 110 km
+        tiles and Landsat images in 185 km scenes, so one acquisition can appear as
+        several images. Metadata only: no image is downloaded. Sources: Copernicus Data
+        Space Ecosystem catalogue, credit "Copernicus Sentinel data [year]"; USGS
+        LandsatLook catalogue, credit "Landsat imagery courtesy of the U.S. Geological
+        Survey"; NASA CMR (Alaska Satellite Facility) for NISAR, NASA open data. NISAR
+        mostly images land, ice and coasts, rarely the open ocean. NASA CMR (LAADS) for
+        VIIRS, NASA open data.
         """
 
         def run() -> list[Image]:
@@ -264,7 +286,14 @@ def main(argv: list[str] | None = None) -> None:
     except ValueError as exc:
         parser.error(str(exc))
 
-    server = create_server()
+    try:
+        auth = AuthConfig.from_env()
+    except AuthConfigError as exc:
+        parser.error(str(exc))
+    if auth is not None and args.transport == "stdio":
+        parser.error("MARSAD_AUTH_* token checks only apply to --transport streamable-http")
+
+    server = create_server(auth=auth)
     if args.transport == "stdio":
         server.run("stdio")
     else:

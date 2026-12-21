@@ -1,0 +1,45 @@
+# Production overlay: published images, and Caddy as the only public entry point (HTTPS).
+#
+#   MARSAD_VERSION=0.1.0 docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --wait
+#
+# Used by .github/workflows/deploy.yml; see docs/deploy.md. MARSAD_DOMAIN and the
+# database passwords come from .env on the server.
+services:
+  db:
+    # The database is reached only from the Compose network.
+    ports: !reset []
+
+  mcp:
+    image: ghcr.io/fizioh/marsad-mcp:${MARSAD_VERSION:?set MARSAD_VERSION}
+    build: !reset null
+    ports: !reset []
+
+  api:
+    image: ghcr.io/fizioh/marsad-mcp:${MARSAD_VERSION:?set MARSAD_VERSION}
+    build: !reset null
+    ports: !reset []
+    environment:
+      # The map is served from the same origin: no cross-origin caller to allow.
+      MARSAD_CORS_ORIGINS: ""
+
+  web:
+    image: ghcr.io/fizioh/marsad-web:${MARSAD_VERSION:?set MARSAD_VERSION}
+    environment:
+      MARSAD_DOMAIN: ${MARSAD_DOMAIN:?set MARSAD_DOMAIN in .env}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      api:
+        condition: service_healthy
+      mcp:
+        condition: service_started
+    restart: unless-stopped
+
+volumes:
+  caddy-data:
+  caddy-config:

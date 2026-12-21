@@ -1,4 +1,5 @@
 import type { Image } from "./api";
+import { sensorClass } from "./style";
 
 /** "Sat 12 Dec, 06:52 UTC" for an acquisition time. */
 export function acquiredTime(image: Image): string {
@@ -38,7 +39,7 @@ export default function ImageList({ images, selected, onSelect }: Props) {
           <button
             type="button"
             aria-pressed={index === selected}
-            className={image.collection.startsWith("sentinel-1") ? "s1" : "s2"}
+            className={sensorClass(image.collection)}
             onClick={() => onSelect(index)}
           >
             <strong>{image.satellite ?? image.collection}</strong> {acquiredTime(image)}

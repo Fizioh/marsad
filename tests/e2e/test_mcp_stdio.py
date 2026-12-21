@@ -76,3 +76,65 @@ def test_stdio_server_lists_tools_and_answers(server_params):
     assert passes.structured_content["result"]
     assert depth.is_error
     assert "database is unreachable" in depth.content[0].text
+
+
+def test_stdio_server_predicts_landsat_passes(server_params):
+    (passes,) = session(
+        server_params,
+        [
+            lambda c: c.call_tool(
+                "next_passes",
+                {
+                    "zone": DEMO_ZONE,
+                    "satellites": ["landsat"],
+                    "horizon_days": 4,
+                    "start": "2026-12-13T00:00:00Z",
+                },
+            ),
+        ],
+    )
+    assert not passes.is_error, passes.content[0].text
+    result = passes.structured_content["result"]
+    assert {p["satellite"] for p in result} == {"LANDSAT-8", "LANDSAT-9"}
+    assert {p["sensor"] for p in result} == {"landsat-oli"}
+
+
+def test_stdio_server_predicts_nisar_passes(server_params):
+    (passes,) = session(
+        server_params,
+        [
+            lambda c: c.call_tool(
+                "next_passes",
+                {
+                    "zone": DEMO_ZONE,
+                    "satellites": ["nisar"],
+                    "horizon_days": 6,
+                    "start": "2026-12-13T00:00:00Z",
+                },
+            ),
+        ],
+    )
+    assert not passes.is_error, passes.content[0].text
+    result = passes.structured_content["result"]
+    assert {p["satellite"] for p in result} == {"NISAR"}
+    assert {p["orbit_direction"] for p in result} == {"ascending", "descending"}
+
+
+def test_stdio_server_predicts_viirs_passes(server_params):
+    (passes,) = session(
+        server_params,
+        [
+            lambda c: c.call_tool(
+                "next_passes",
+                {
+                    "zone": DEMO_ZONE,
+                    "satellites": ["viirs"],
+                    "horizon_days": 1,
+                    "start": "2026-12-13T00:00:00Z",
+                },
+            ),
+        ],
+    )
+    assert not passes.is_error, passes.content[0].text
+    result = passes.structured_content["result"]
+    assert {p["satellite"] for p in result} == {"NOAA-20", "NOAA-21"}

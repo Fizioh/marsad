@@ -1,8 +1,8 @@
 """Predicted passes checked against the images actually published in the catalogue.
 
 A pass is a geometric prediction: the sensor *could* image the zone. Sentinel-1 only
-acquires along its observation plan and Sentinel-2 can skip acquisitions, so a past pass
-may have no image. This module pairs each past pass with the catalogue images taken by the
+acquires along its observation plan, and Sentinel-2 and Landsat can skip acquisitions, so a
+past pass may have no image. This module pairs each past pass with the catalogue images taken by the
 same satellite during the pass, and flags the passes without one.
 """
 
@@ -32,6 +32,9 @@ MATCH_TOLERANCE = timedelta(minutes=2)
 S2_DATATAKE_LOOKBACK = timedelta(minutes=60)
 #: Images can take this long to appear in the catalogue after acquisition.
 PUBLICATION_DELAY = timedelta(hours=48)
+#: Longer delays per family: NISAR frames appear in the NASA catalogue more than a month
+#: after acquisition (none after mid-November 2026 as of 14 December 2026).
+PUBLICATION_DELAYS = {"nisar": timedelta(days=45)}
 
 Status = Literal["image_found", "no_image", "not_yet_published"]
 
@@ -49,6 +52,19 @@ class PassAcquisition(BaseModel):
     image_ids: list[str] = Field(default_factory=list)
 
     model_config = {"populate_by_name": True}
+
+
+def family(sensor: str) -> str:
+    """Catalogue collection name (Marsad name) of the images taken by a sensor."""
+    if sensor.startswith("s1"):
+        return "sentinel-1"
+    if sensor.startswith("landsat"):
+        return "landsat"
+    if sensor.startswith("nisar"):
+        return "nisar"
+    if sensor.startswith("viirs"):
+        return "viirs"
+    return "sentinel-2"
 
 
 def _times(image: Image) -> tuple[datetime, datetime]:
@@ -73,7 +89,7 @@ def match(
         ]
         if found:
             status: Status = "image_found"
-        elif now - p.end < PUBLICATION_DELAY:
+        elif now - p.end < PUBLICATION_DELAYS.get(family(p.sensor), PUBLICATION_DELAY):
             status = "not_yet_published"
         else:
             status = "no_image"
@@ -147,20 +163,23 @@ def concordance(
     now = now or datetime.now(UTC)
     _check_period(start, end, now)
     passes = _predicted_passes(zone, start, end, satellites, tle_source, status_source)
-    families = sorted({"sentinel-1" if p.sensor.startswith("s1") else "sentinel-2" for p in passes})
-    images = (
-        images_over(
+    families = sorted({family(p.sensor) for p in passes})
+    # One search per family, so that a family with many images (VIIRS granules) cannot
+    # push the images of another out of the result.
+    images = [
+        image
+        for name in families
+        for image in images_over(
             zone,
             start - S2_DATATAKE_LOOKBACK,
             end + MATCH_TOLERANCE,
-            families,
+            [name],
             limit=PAGE_SIZE * MAX_PAGES,
             image_source=image_source,
             search_limit=PAGE_SIZE * MAX_PAGES,
         )
-        if families
-        else []
-    )
+    ]
+    images.sort(key=lambda i: i.acquired, reverse=True)
     results = match(passes, images, now)
     satellites_seen = {p.satellite for p in passes}
     matched = {i for r in results for i in r.image_ids}
@@ -197,7 +216,8 @@ def check_passes(
 ) -> list[PassAcquisition]:
     """Past passes over ``zone`` between ``start`` and ``end``, each with its images.
 
-    Only the passes the sensors normally acquire are checked (Sentinel-2 daytime passes),
+    Only the passes the sensors normally acquire are checked (Sentinel-2 and Landsat
+    daytime passes),
     as returned by :func:`marsad.passes.next_passes`. See :func:`concordance` for the check
     the other way round.
 

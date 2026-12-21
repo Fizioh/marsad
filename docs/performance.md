@@ -3,7 +3,7 @@
 ## `next_passes`: 10 days over the demonstration area
 
 Measured on 13 December 2026, commit of the `feat/orbits-passes` branch, with the
-fixture elements of `tests/fixtures/sentinel_tle.txt` (no network access: the time
+fixture elements of `tests/fixtures/satellite_tle.txt` (no network access: the time
 to download elements is not included).
 
 Zone: the demonstration area, longitude 54° to 60° E, latitude 22° to 27° N.
@@ -32,7 +32,7 @@ from datetime import UTC, datetime
 from marsad.orbits.celestrak import parse_tle
 from marsad.passes import next_passes
 
-text = open("tests/fixtures/sentinel_tle.txt").read().splitlines()
+text = open("tests/fixtures/satellite_tle.txt").read().splitlines()
 lines = [line for line in text if line and not line.startswith("#")]
 tles = {}
 for i in range(0, len(lines), 3):

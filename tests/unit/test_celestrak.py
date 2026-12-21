@@ -15,7 +15,7 @@ NOW = datetime(2026, 12, 13, 12, 0, tzinfo=UTC)
 
 
 def tle_text(norad_id: int = 42063) -> str:
-    lines = (FIXTURES / "sentinel_tle.txt").read_text().splitlines()
+    lines = (FIXTURES / "satellite_tle.txt").read_text().splitlines()
     for i, line in enumerate(lines):
         if line.startswith(f"1 {norad_id}"):
             return "\n".join(lines[i - 1 : i + 2]) + "\n"

@@ -54,7 +54,7 @@ def test_passes_are_sorted_and_structured(client):
 @pytest.mark.parametrize(
     ("body", "status", "message"),
     [
-        ({"zone": DEMO_ZONE, "satellites": ["landsat-9"]}, 422, "landsat"),
+        ({"zone": DEMO_ZONE, "satellites": ["sentinel-3a"]}, 422, "sentinel-3a"),
         (
             {"zone": {"type": "Polygon", "coordinates": [[[0, 0], [20, 0], [20, 20], [0, 0]]]}},
             422,
@@ -227,6 +227,32 @@ def test_acquisitions_pair_past_passes_with_images(tle_source):
     assert {r["status"] for r in results} == {"no_image"}
     assert results[0]["pass"]["satellite"] == "SENTINEL-2B"
     assert seen == [["sentinel-2"]]
+
+
+def test_landsat_images_and_tracks(tle_source):
+    seen = []
+
+    def search(bbox, start, end, collections, *, limit, max_cloud_cover):
+        seen.append(list(collections))
+        return []
+
+    client = TestClient(create_app(tle_source=tle_source, image_source=search))
+    response = client.post(
+        "/v1/images",
+        json={
+            "zone": DEMO_ZONE,
+            "collections": ["sentinel-1", "sentinel-2", "landsat", "nisar", "viirs"],
+        },
+    )
+    assert response.status_code == 200, response.text
+    assert seen == [["sentinel-1", "sentinel-2", "landsat", "nisar", "viirs"]]
+    tracks = client.get(
+        "/v1/tracks", params={"satellites": "landsat", "start": T0.isoformat(), "hours": 2}
+    )
+    assert tracks.status_code == 200, tracks.text
+    features = tracks.json()["features"]
+    assert {f["properties"]["satellite"] for f in features} == {"LANDSAT-8", "LANDSAT-9"}
+    assert {f["properties"]["sensor"] for f in features} == {"landsat-oli"}
 
 
 def test_acquisitions_refuse_future_periods(client):

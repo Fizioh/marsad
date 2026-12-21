@@ -1,7 +1,15 @@
 import { describe, expect, it } from "vitest";
 
 import { DEMO_BBOX } from "./config";
-import { bboxPolygon, footprintFeatures, mapStyle, wmsTileUrl } from "./style";
+import {
+  SENSOR_COLORS,
+  bboxPolygon,
+  collectionSensor,
+  footprintFeatures,
+  mapStyle,
+  sensorClass,
+  wmsTileUrl,
+} from "./style";
 
 describe("wmsTileUrl", () => {
   it("asks for 256 px Web Mercator tiles and keeps the bbox placeholder", () => {
@@ -65,5 +73,30 @@ describe("footprintFeatures", () => {
     ]);
     expect(collection.features).toHaveLength(1);
     expect(collection.features[0]?.properties).toEqual({ sensor: "s1-iw" });
+  });
+});
+
+describe("sensor colours", () => {
+  it("gives Landsat its own class and sensor", () => {
+    expect(sensorClass("landsat-oli")).toBe("landsat");
+    expect(sensorClass("landsat-c2l2-sr")).toBe("landsat");
+    expect(sensorClass("s1-iw")).toBe("s1");
+    expect(sensorClass("sentinel-1-grd")).toBe("s1");
+    expect(sensorClass("s2-msi")).toBe("s2");
+    expect(collectionSensor("landsat-c2l2-sr")).toBe("landsat-oli");
+    expect(collectionSensor("sentinel-1-grd")).toBe("s1-iw");
+    expect(collectionSensor("sentinel-2-l2a")).toBe("s2-msi");
+    expect(sensorClass("nisar-lsar")).toBe("nisar");
+    expect(sensorClass("NISAR_L1_RSLC_PROVISIONAL_V1_1")).toBe("nisar");
+    expect(collectionSensor("NISAR_L1_RSLC_PROVISIONAL_V1_1")).toBe("nisar-lsar");
+    expect(sensorClass("viirs")).toBe("viirs");
+    expect(sensorClass("VJ202DNB_2.1")).toBe("viirs");
+    expect(collectionSensor("VJ102DNB_2.1")).toBe("viirs");
+  });
+
+  it("colours Landsat tracks in the Landsat colour", () => {
+    const style = mapStyle();
+    const tracks = style.layers.find((layer) => layer.id === "ground-tracks");
+    expect(JSON.stringify(tracks)).toContain(`"landsat-oli","${SENSOR_COLORS.landsat}"`);
   });
 });

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -100,12 +100,17 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  // The app keeps its view in the address: start each test from a bare one.
+  window.history.replaceState(null, "", "/");
 });
+
+const PASS_LIST = "Passes over the demonstration area";
 
 describe("App", () => {
   it("loads tracks and passes, then shows the chosen pass's swath", async () => {
     render(<App />);
-    const button = await screen.findByRole("button", { name: /SENTINEL-2B/ });
+    const list = await screen.findByRole("list", { name: PASS_LIST });
+    const button = within(list).getByRole("button", { name: /SENTINEL-2B/ });
     expect(screen.getByText(/1 passes in 3 days from/)).toBeInTheDocument();
     expect(fake.sources.get("tracks")).toEqual(TRACKS);
 
@@ -119,7 +124,7 @@ describe("App", () => {
 
   it("switches to catalogue images and shows the chosen image's footprint", async () => {
     render(<App />);
-    await screen.findByRole("button", { name: /SENTINEL-2B/ });
+    await screen.findByRole("list", { name: PASS_LIST });
     expect(fake.sources.get("images")).toMatchObject({ features: [{ geometry: footprint }] });
     await userEvent.click(screen.getByLabelText("Catalogue images"));
     expect(screen.getByText(/1 images in the 7 days up to/)).toBeInTheDocument();
@@ -130,7 +135,7 @@ describe("App", () => {
 
   it("checks past passes against the catalogue only when asked", async () => {
     render(<App />);
-    await screen.findByRole("button", { name: /SENTINEL-2B/ });
+    await screen.findByRole("list", { name: PASS_LIST });
     const calls = () =>
       vi.mocked(fetch).mock.calls.filter(([input]) => String(input).includes("/v1/acquisitions"));
     expect(calls()).toHaveLength(0);
@@ -141,9 +146,12 @@ describe("App", () => {
 
   it("asks for a satellite when none is chosen", async () => {
     render(<App />);
-    await screen.findByRole("button", { name: /SENTINEL-2B/ });
+    await screen.findByRole("list", { name: PASS_LIST });
     await userEvent.click(screen.getByLabelText(/Sentinel-1/));
     await userEvent.click(screen.getByLabelText(/Sentinel-2/));
+    await userEvent.click(screen.getByLabelText(/Landsat/));
+    await userEvent.click(screen.getByLabelText(/NISAR/));
+    await userEvent.click(screen.getByLabelText(/VIIRS/));
     expect(screen.getByText("Choose at least one satellite.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /SENTINEL-2B/ })).not.toBeInTheDocument();
   });
@@ -159,5 +167,40 @@ describe("App", () => {
     );
     render(<App />);
     expect(await screen.findByText("the Marsad database is unreachable")).toBeInTheDocument();
+  });
+
+  it("opens the view a link asks for and keeps the address in step", async () => {
+    window.history.replaceState(null, "", "/?day=2026-12-20&sat=sentinel-2&list=images");
+    render(<App />);
+    expect(screen.getByLabelText(/From/)).toHaveValue("2026-12-20");
+    expect(screen.getByLabelText(/Sentinel-1/)).not.toBeChecked();
+    expect(screen.getByRole("radio", { name: /Catalogue images/ })).toBeChecked();
+
+    await userEvent.click(screen.getByRole("radio", { name: /Predicted passes/ }));
+    expect(window.location.search).toBe("?day=2026-12-20&sat=sentinel-2&list=passes");
+
+    await userEvent.click(screen.getByRole("button", { name: "Share this view" }));
+    expect(screen.getByLabelText("MCP call")).toHaveTextContent('"satellites": [ "sentinel-2" ]');
+  });
+
+  it("draws only the swaths near the moment picked on the timeline", async () => {
+    render(<App />);
+    await screen.findByRole("list", { name: PASS_LIST });
+    const timeline = screen.getByRole("region", { name: "Timeline" });
+    expect(fake.sources.get("footprints")).toMatchObject({
+      features: [{ geometry: footprint }],
+    });
+
+    // 12:00 on the first day: the 06:52 pass is more than two hours away.
+    fireEvent.change(within(timeline).getByRole("slider"), { target: { value: "12" } });
+    await waitFor(() => expect(fake.sources.get("footprints")).toMatchObject({ features: [] }));
+
+    await userEvent.click(within(timeline).getByRole("button", { name: /SENTINEL-2B/ }));
+    await waitFor(() =>
+      expect(fake.sources.get("footprints")).toMatchObject({
+        features: [{ geometry: footprint }],
+      }),
+    );
+    expect(within(timeline).getByText(/06:52 UTC: 1 pass within 2 h/)).toBeInTheDocument();
   });
 });
