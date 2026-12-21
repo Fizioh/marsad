@@ -90,8 +90,9 @@ listed as such.
   layout of Sentinel-2; footprint shapes are approximate, timings are what is measured.
 - Maritime boundaries come from public datasets and can be disputed; they are not legal
   advice. GEBCO depths are not for navigation.
-- The HTTP transport has no authentication yet; it is meant to run behind a trusted proxy
-  (issue #20).
+- The HTTP transport is open by default and meant for a private network. It can require
+  OAuth access tokens checked by introspection (README, "Requiring a token"); the HTTP API
+  (`marsad-api`) has no authentication of its own and should stay behind a proxy that adds it.
 
 ## Where to go next
 

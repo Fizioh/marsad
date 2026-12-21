@@ -259,7 +259,8 @@ grading and how to add a provider: [docs/evals.md](docs/evals.md).
 
 - No pass prediction for satellites other than Sentinel-1, Sentinel-2, Landsat 8, Landsat 9, NISAR, NOAA-20 and NOAA-21.
 - No guarantee that an image was actually acquired during a predicted pass: Marsad predicts
-  geometry, not acquisition plans. Linking passes to published images is planned (block 2).
+  geometry, not acquisition plans. Past passes can be checked against the published images
+  (`POST /v1/acquisitions`, [docs/concordance.md](docs/concordance.md)).
 - No global coverage at first: the demonstration area is the coast of Sharjah, the Gulf of
   Oman and the approach to the Strait of Hormuz.
 - No legal advice: maritime boundaries come from public datasets and can be disputed.
@@ -270,21 +271,22 @@ grading and how to add a provider: [docs/evals.md](docs/evals.md).
 Work is split into blocks. Each block ends with a review before the next one starts.
 
 **Block 1: MCP server (target v0.1.0)**
-- Repository structure, CI, PostGIS in Docker Compose
-- Demonstration area and depth control points
-- GEBCO bathymetry and Marine Regions zones loaded into PostGIS
-- Orbit propagation from CelesTrak elements, swath model, passes over a polygon
-- The three MCP tools, with input validation and request limits
-- Published validation: measured gap between computed passes and an independent reference
-- Public demo and installation in under 15 minutes from this README
+- Done: repository structure, CI, PostGIS in Docker Compose; demonstration area and depth
+  control points; GEBCO bathymetry and Marine Regions zones in PostGIS; orbit propagation
+  from CelesTrak elements, swath model, passes over a polygon; the MCP tools, with input
+  validation and request limits; optional OAuth tokens over HTTP.
+- Still open: the published validation against ESA acquisition plans
+  ([docs/validation-protocol.md](docs/validation-protocol.md)), the public demo, and the
+  PyPI release ([docs/releasing.md](docs/releasing.md)).
 
 **Block 2: map and image catalogue (target v0.2.0)**
-- Read-only HTTP API on top of the same functions
-- 3D globe (CesiumJS) with bathymetry, orbits, swaths and passes
-- Sentinel images available over a zone and period, via a STAC catalogue
-- Matching predicted passes with published images
+- Done: read-only HTTP API on top of the same functions; 2D MapLibre map with bathymetry,
+  zones, ground tracks, swaths and passes (a 2D map replaced the planned CesiumJS globe);
+  images over a zone and period from STAC catalogues; past passes matched with published
+  images; Landsat 8 and 9, NISAR and VIIRS next to Sentinel-1 and Sentinel-2.
 
-**Block 3: AI layer.** Scope to be decided at the end of block 2.
+**Block 3: AI layer.** Started with an evaluation suite of 100 questions
+([docs/evals.md](docs/evals.md)); the rest of the scope is still to be decided.
 
 ## Data sources
 
