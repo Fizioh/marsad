@@ -18,6 +18,9 @@ Thanks for your interest in Marsad. This guide explains how to propose a change.
 3. Run the checks locally (see below).
 4. Open a pull request against `main` and describe what changed and why.
 
+How work is split between the maintainer and coding agents, the automated checks and the
+AI assistance policy are described in [docs/development-process.md](docs/development-process.md).
+
 `main` must always pass CI. Pull requests are merged with squash, so the pull request title
 must itself follow the commit convention below.
 
