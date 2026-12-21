@@ -84,6 +84,13 @@ pytest
 
 CI runs the same checks on every push and pull request.
 
+## Dependencies
+
+No bot opens dependency pull requests, so that every commit on `main` keeps a human
+author. Once a month, the Dependency watch workflow lists known vulnerabilities and
+outdated packages in the issue "Dependency report"; updates are then made by hand, in
+`build(deps): ...` pull requests. Security fixes do not wait for the report.
+
 ## Data
 
 - Never commit downloaded datasets. Scripts download them into `data/`, which is ignored.
