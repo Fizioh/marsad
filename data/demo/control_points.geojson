@@ -180,6 +180,96 @@
           22.61917
         ]
       }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "GIK01079",
+        "depth_m": 75,
+        "description": "Seabed sample station GIK01079 (M1_274), R.V. Meteor cruise M1 (International Indian Ocean Expedition), Persian Gulf, Kasten corer, sampled 1965-03-31.",
+        "source": "Lutze, G. F. (1974): Dead benthic foraminifera of surface sediment of the Persian Gulf (Table 2) [dataset]. PANGAEA, https://doi.org/10.1594/PANGAEA.509839",
+        "source_url": "https://doi.pangaea.de/10.1594/PANGAEA.509839",
+        "retrieved": "2026-12-13"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          54.9,
+          26.3
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "GIK01081",
+        "depth_m": 99,
+        "description": "Seabed sample station GIK01081 (M1_276), R.V. Meteor cruise M1 (International Indian Ocean Expedition), Persian Gulf, Kasten corer, sampled 1965-03-31.",
+        "source": "Lutze, G. F. (1974): Dead benthic foraminifera of surface sediment of the Persian Gulf (Table 2) [dataset]. PANGAEA, https://doi.org/10.1594/PANGAEA.509839",
+        "source_url": "https://doi.pangaea.de/10.1594/PANGAEA.509839",
+        "retrieved": "2026-12-13"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          54.37,
+          26.14
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "GIK01082",
+        "depth_m": 92,
+        "description": "Seabed sample station GIK01082 (M1_277), R.V. Meteor cruise M1 (International Indian Ocean Expedition), Persian Gulf, Kasten corer, sampled 1965-04-01.",
+        "source": "Lutze, G. F. (1974): Dead benthic foraminifera of surface sediment of the Persian Gulf (Table 2) [dataset]. PANGAEA, https://doi.org/10.1594/PANGAEA.509839",
+        "source_url": "https://doi.pangaea.de/10.1594/PANGAEA.509839",
+        "retrieved": "2026-12-13"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          54.0,
+          26.1
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "GIK01194",
+        "depth_m": 82,
+        "description": "Seabed sample station GIK01194 (M1_372), R.V. Meteor cruise M1 (International Indian Ocean Expedition), Persian Gulf, Kasten corer, sampled 1965-04-13.",
+        "source": "Lutze, G. F. (1974): Dead benthic foraminifera of surface sediment of the Persian Gulf (Table 2) [dataset]. PANGAEA, https://doi.org/10.1594/PANGAEA.509839",
+        "source_url": "https://doi.pangaea.de/10.1594/PANGAEA.509839",
+        "retrieved": "2026-12-13"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          55.25,
+          26.0
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "GIK01195",
+        "depth_m": 143,
+        "description": "Seabed sample station GIK01195 (M1_373), R.V. Meteor cruise M1 (International Indian Ocean Expedition), Persian Gulf, Kasten corer, sampled 1965-04-13.",
+        "source": "Lutze, G. F. (1974): Dead benthic foraminifera of surface sediment of the Persian Gulf (Table 2) [dataset]. PANGAEA, https://doi.org/10.1594/PANGAEA.509839",
+        "source_url": "https://doi.pangaea.de/10.1594/PANGAEA.509839",
+        "retrieved": "2026-12-13"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          55.3,
+          26.2
+        ]
+      }
     }
   ]
 }

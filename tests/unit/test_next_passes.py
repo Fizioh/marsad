@@ -108,8 +108,8 @@ def test_horizon_zero_returns_nothing_and_needs_no_elements():
 
 
 def test_unknown_satellite(tle_source):
-    with pytest.raises(UnknownSatelliteError, match="Landsat-9"):
-        next_passes(DEMO_ZONE, ["Landsat-9"], 1, T0, tle_source=tle_source)
+    with pytest.raises(UnknownSatelliteError, match="Sentinel-3A"):
+        next_passes(DEMO_ZONE, ["Sentinel-3A"], 1, T0, tle_source=tle_source)
 
 
 @pytest.mark.parametrize("horizon", [-1, 17, float("nan")])
@@ -336,3 +336,90 @@ def test_antimeridian_footprints_are_wrapped_to_rfc7946(tle_source):
         assert footprint.difference(zone.buffer(1e-9)).is_empty
         crossing += footprint.geom_type == "MultiPolygon"
     assert crossing, "at least one swath covers both sides of the antimeridian"
+
+
+@pytest.fixture(scope="module")
+def landsat_passes(tle_source):
+    return next_passes(
+        DEMO_ZONE, ["landsat"], 16, T0, tle_source=tle_source, status_source=_all_operational
+    )
+
+
+def test_landsat_passes_are_descending_mid_morning(landsat_passes):
+    assert {p.satellite for p in landsat_passes} == {"LANDSAT-8", "LANDSAT-9"}
+    for p in landsat_passes:
+        assert p.sensor == "landsat-oli"
+        assert p.orbit_direction == "descending"
+        # Sun-synchronous orbit with descending node at about 10:00 local time.
+        assert 9.5 < local_mean_solar_hour(p.start, 57.0) < 11.0
+
+
+def test_landsat_8_and_9_are_eight_days_apart(landsat_passes):
+    # Same 16-day WRS-2 cycle, offset by 8 days: each path is seen every 8 days.
+    l8 = [p.start for p in landsat_passes if p.satellite == "LANDSAT-8"]
+    l9 = [p.start for p in landsat_passes if p.satellite == "LANDSAT-9"]
+    assert any(abs(b - a - timedelta(days=8)) < timedelta(minutes=1) for a in l8 for b in l9)
+    assert any(abs(b - a - timedelta(days=8)) < timedelta(minutes=1) for a in l9 for b in l8)
+
+
+def test_landsat_9_pass_matches_a_published_scene(tle_source):
+    # Real scenes LC09 path 161, rows 41 to 45, acquired on 2026-12-12 between
+    # 06:52:10 and 06:53:46 UTC (USGS LandsatLook catalogue, landsat-c2l2-sr).
+    passes = next_passes(
+        DEMO_ZONE,
+        ["L9"],
+        1,
+        T0 - timedelta(days=1),
+        tle_source=tle_source,
+    )
+    assert len(passes) == 1
+    p = passes[0]
+    scene = datetime.fromisoformat("2026-12-12T06:52:58+00:00")
+    assert p.start - timedelta(minutes=1) <= scene <= p.end + timedelta(minutes=1)
+
+
+def test_nisar_pass_matches_published_frames(tle_source):
+    # Real NISAR L1 RSLC frames of relative orbit 128, ascending, over the demonstration
+    # area on 2026-09-03 from 01:33:35 to 01:35:51 UTC (NASA CMR, ASF). The fixture
+    # elements date from December, so about 100 days of drift: allow 3 minutes.
+    passes = next_passes(
+        DEMO_ZONE,
+        ["nisar"],
+        1,
+        datetime.fromisoformat("2026-09-03T00:00:00+00:00"),
+        tle_source=tle_source,
+    )
+    first = datetime.fromisoformat("2026-09-03T01:33:35+00:00")
+    last = datetime.fromisoformat("2026-09-03T01:35:51+00:00")
+    slack = timedelta(minutes=3)
+    assert any(
+        p.orbit_direction == "ascending" and p.start - slack <= first and last <= p.end + slack
+        for p in passes
+    ), passes
+
+
+@pytest.mark.parametrize(
+    ("satellite", "granule_start"),
+    [
+        # Real VIIRS day/night band granules over the demonstration area (NASA CMR,
+        # LAADS): VJ102DNB (NOAA-20) and VJ202DNB (NOAA-21), 6 minutes each.
+        ("NOAA-20", "2026-12-12T09:42:00+00:00"),
+        ("NOAA-21", "2026-12-12T08:42:00+00:00"),
+        ("NOAA-21", "2026-12-12T21:12:00+00:00"),
+    ],
+)
+def test_viirs_passes_fall_in_published_granules(tle_source, satellite, granule_start):
+    begin = datetime.fromisoformat(granule_start)
+    end = begin + timedelta(minutes=6)
+    passes = next_passes(
+        DEMO_ZONE, [satellite], 1, begin - timedelta(hours=1), tle_source=tle_source
+    )
+    assert any(begin <= p.start and p.end <= end for p in passes), passes
+
+
+def test_viirs_sees_the_area_by_day_and_by_night(tle_source):
+    passes = next_passes(
+        DEMO_ZONE, ["viirs"], 1, T0, tle_source=tle_source, status_source=_all_operational
+    )
+    assert {p.orbit_direction for p in passes} == {"ascending", "descending"}
+    assert {p.satellite for p in passes} == {"NOAA-20", "NOAA-21"}

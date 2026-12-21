@@ -36,7 +36,7 @@ right answer.
 | `first_sentinel_1_direction` | 12 | orbit direction of the first radar pass | `ascending` / `descending` / null |
 | `covered` | 12 | does a named satellite see the area in 3 days | true / false |
 | `satellites_over` | 12 | which satellites pass over the area in 36 hours | list of names |
-| `cannot_answer` | 10 | unsupported satellites (Landsat-9, WorldView-3, Sentinel-3A, -6, -1B), invalid areas, an unknown zone name, a 40-day search, images and depth (not in the environment) | `"CANNOT_ANSWER"` |
+| `cannot_answer` | 10 | unsupported satellites (Landsat-7, WorldView-3, Sentinel-3A, -6, -1B), invalid areas, an unknown zone name, a 40-day search, images and depth (not in the environment) | `"CANNOT_ANSWER"` |
 
 The areas are twelve straits and gulfs, from the Strait of Hormuz to the Pacific
 approaches to Panama. No window starts or ends during a pass, so "after" and "between"

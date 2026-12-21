@@ -193,7 +193,7 @@ def test_command_writes_csv_and_report(tmp_path):
         "--plans",
         str(plan),
         "--tle",
-        str(FIXTURES / "sentinel_tle.txt"),
+        str(FIXTURES / "satellite_tle.txt"),
         "--zone",
         str(REPO / "data/demo/demo_area.geojson"),
         "--satellites",
@@ -214,7 +214,7 @@ def test_command_writes_csv_and_report(tmp_path):
         start=start,
         days=3,
         plan_files=[plan],
-        elements_file=FIXTURES / "sentinel_tle.txt",
+        elements_file=FIXTURES / "satellite_tle.txt",
         zone_file=REPO / "data/demo/demo_area.geojson",
         satellites=["SENTINEL-1C", "SENTINEL-1D"],
     )

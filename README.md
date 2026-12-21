@@ -8,7 +8,7 @@
 Marsad is an open source [MCP](https://modelcontextprotocol.io) server that answers three
 questions about the ocean, using only open data:
 
-1. **When will a satellite next see this sea area?** (Sentinel-1 and Sentinel-2 passes over a zone)
+1. **When will a satellite next see this sea area?** (Sentinel-1, Sentinel-2, Landsat 8/9, NISAR and VIIRS passes over a zone)
 2. **How deep is the water here?** (bathymetry at a point)
 3. **Whose waters are these?** (exclusive economic zone, territorial sea, or high seas)
 
@@ -29,7 +29,7 @@ Data is stored in PostgreSQL + PostGIS.
 | Tool | Input | Output |
 | --- | --- | --- |
 | `next_passes` | a zone (polygon or loaded maritime zone name), satellites, horizon in days | passes sorted by time: satellite, real start and end (also for passes in progress at the window edges), maximum elevation |
-| `available_images` | a zone, a period (at most 31 days, default the last 7), collections, maximum cloud cover | Sentinel-1 and Sentinel-2 images actually acquired over the zone, newest first: id, satellite, time, orbit, cloud cover, catalogue link (Copernicus Data Space STAC, metadata only) |
+| `available_images` | a zone, a period (at most 31 days, default the last 7), collections, maximum cloud cover | Sentinel-1, Sentinel-2, Landsat 8/9, NISAR and VIIRS images actually acquired over the zone, newest first: id, satellite, time, orbit, cloud cover, catalogue link (Copernicus Data Space, USGS LandsatLook and NASA CMR STAC, metadata only) |
 | `depth_at` | longitude, latitude (WGS84) | depth, data source and resolution; handles land and out-of-coverage points |
 | `maritime_zone_at` | longitude, latitude (WGS84) | the EEZ or territorial sea containing the point, "land" or "high seas" |
 
@@ -86,6 +86,24 @@ virtual environment:
 
 For remote clients, `marsad-mcp --transport streamable-http --host 127.0.0.1 --port 8000`
 serves MCP over HTTP at `/mcp` (or use the [Docker image](#run-with-docker)).
+
+### Requiring a token (optional)
+
+Over HTTP the server is open by default, which suits a private network. To require OAuth
+access tokens, as the [MCP authorization specification](https://modelcontextprotocol.io/specification/latest/basic/authorization)
+describes, point it at any authorization server with an RFC 7662 introspection endpoint:
+
+| Variable | Meaning |
+| --- | --- |
+| `MARSAD_AUTH_INTROSPECTION_URL` | introspection endpoint; setting it turns the checks on |
+| `MARSAD_AUTH_ISSUER` | the authorization server, advertised to clients |
+| `MARSAD_AUTH_CLIENT_ID`, `MARSAD_AUTH_CLIENT_SECRET` | this server's client at the authorization server (HTTP Basic) |
+| `MARSAD_AUTH_RESOURCE` | public URL of this server, e.g. `https://marsad.example/mcp`; tokens must be issued for it (RFC 8707) |
+| `MARSAD_AUTH_SCOPES` | scopes every token needs, space separated (default `mcp`) |
+
+Calls without a valid token get `401` with a `WWW-Authenticate` header pointing to
+`/.well-known/oauth-protected-resource/mcp`, from which clients find the authorization
+server. Answers are cached for up to a minute. stdio is never checked.
 
 ### Read-only access and request limits
 
@@ -166,6 +184,12 @@ changing the code with `docker compose up -d --wait --build`. Behind a proxy tha
 intercepts TLS, give pip its CA bundle as a build secret:
 `docker build --secret id=pip_cert,src=/path/to/ca.pem -t marsad-mcp:local .`
 
+To deploy the demonstration on a server (Caddy with HTTPS, published images, deployment on
+a version tag), see [docs/deploy.md](docs/deploy.md).
+
+To back up and restore the database (`db/backup.sh`, `db/restore.sh`, daily timer), see
+[docs/backup.md](docs/backup.md).
+
 ## Satellite passes (Python)
 
 The pass prediction already works as a Python function; the MCP tool will wrap it.
@@ -233,9 +257,10 @@ grading and how to add a provider: [docs/evals.md](docs/evals.md).
 
 ## What Marsad does not do (yet)
 
-- No pass prediction for satellites other than Sentinel-1 and Sentinel-2.
+- No pass prediction for satellites other than Sentinel-1, Sentinel-2, Landsat 8, Landsat 9, NISAR, NOAA-20 and NOAA-21.
 - No guarantee that an image was actually acquired during a predicted pass: Marsad predicts
-  geometry, not acquisition plans. Linking passes to published images is planned (block 2).
+  geometry, not acquisition plans. Past passes can be checked against the published images
+  (`POST /v1/acquisitions`, [docs/concordance.md](docs/concordance.md)).
 - No global coverage at first: the demonstration area is the coast of Sharjah, the Gulf of
   Oman and the approach to the Strait of Hormuz.
 - No legal advice: maritime boundaries come from public datasets and can be disputed.
@@ -246,32 +271,36 @@ grading and how to add a provider: [docs/evals.md](docs/evals.md).
 Work is split into blocks. Each block ends with a review before the next one starts.
 
 **Block 1: MCP server (target v0.1.0)**
-- Repository structure, CI, PostGIS in Docker Compose
-- Demonstration area and depth control points
-- GEBCO bathymetry and Marine Regions zones loaded into PostGIS
-- Orbit propagation from CelesTrak elements, swath model, passes over a polygon
-- The three MCP tools, with input validation and request limits
-- Published validation: measured gap between computed passes and an independent reference
-- Public demo and installation in under 15 minutes from this README
+- Done: repository structure, CI, PostGIS in Docker Compose; demonstration area and depth
+  control points; GEBCO bathymetry and Marine Regions zones in PostGIS; orbit propagation
+  from CelesTrak elements, swath model, passes over a polygon; the MCP tools, with input
+  validation and request limits; optional OAuth tokens over HTTP.
+- Still open: the published validation against ESA acquisition plans
+  ([docs/validation-protocol.md](docs/validation-protocol.md)), the public demo, and the
+  PyPI release ([docs/releasing.md](docs/releasing.md)).
 
 **Block 2: map and image catalogue (target v0.2.0)**
-- Read-only HTTP API on top of the same functions
-- 3D globe (CesiumJS) with bathymetry, orbits, swaths and passes
-- Sentinel images available over a zone and period, via a STAC catalogue
-- Matching predicted passes with published images
+- Done: read-only HTTP API on top of the same functions; 2D MapLibre map with bathymetry,
+  zones, ground tracks, swaths and passes (a 2D map replaced the planned CesiumJS globe);
+  images over a zone and period from STAC catalogues; past passes matched with published
+  images; Landsat 8 and 9, NISAR and VIIRS next to Sentinel-1 and Sentinel-2.
 
-**Block 3: AI layer.** Scope to be decided at the end of block 2.
+**Block 3: AI layer.** Started with an evaluation suite of 100 questions
+([docs/evals.md](docs/evals.md)); the rest of the scope is still to be decided.
 
 ## Data sources
 
 | Source | Used for | Status |
 | --- | --- | --- |
-| [CelesTrak](https://celestrak.org) GP elements | orbits of Sentinel-1 and Sentinel-2 | used by `next_passes`, cached locally |
-| [CelesTrak](https://celestrak.org) SATCAT | operational status of each satellite | used to filter the `sentinel-1` and `sentinel-2` families |
+| [CelesTrak](https://celestrak.org) GP elements | orbits of Sentinel-1, Sentinel-2, Landsat 8/9, NISAR and NOAA-20/21 | used by `next_passes`, cached locally |
+| [CelesTrak](https://celestrak.org) SATCAT | operational status of each satellite | used to filter the `sentinel-1`, `sentinel-2`, `landsat`, `nisar` and `viirs` families |
 | [GEBCO](https://www.gebco.net) | global bathymetry grid | loaded by `marsad-load-bathymetry` |
 | [Marine Regions](https://www.marineregions.org) | EEZs and territorial seas | loaded by `marsad-load-zones` |
 | [ESA acquisition plans](https://sentinels.copernicus.eu/) | reference for the pass validation | read by `marsad-validate-passes` |
 | [Copernicus Data Space STAC](https://documentation.dataspace.copernicus.eu/APIs/STAC.html) | Sentinel images actually acquired | searched by `marsad.images.search_images` (metadata only) |
+| [USGS LandsatLook STAC](https://landsatlook.usgs.gov/stac-server) | Landsat 8/9 images actually acquired (Collection 2 level 2) | searched by `marsad.images.search_images` (metadata only); no restrictions on use |
+| [NASA CMR-STAC (ASF)](https://cmr.earthdata.nasa.gov/stac/ASF) | NISAR L-band frames actually acquired (level 1 RSLC) | searched by `marsad.images.search_images` (metadata only); NASA open data |
+| [NASA CMR-STAC (LAADS)](https://cmr.earthdata.nasa.gov/stac/LAADS) | VIIRS day/night band granules of NOAA-20 and NOAA-21 | searched by `marsad.images.search_images` (metadata only); NASA open data |
 | [EMODnet Bathymetry](https://emodnet.ec.europa.eu/en/bathymetry) | higher resolution bathymetry | not used: it does not cover the demonstration area |
 
 Downloaded data is never committed to this repository. Each source's licence, required
@@ -424,9 +453,10 @@ the point.
 
 ### Checking depths against the control points
 
-`data/demo/control_points.geojson` holds 10 sea points whose depth was measured
+`data/demo/control_points.geojson` holds 15 sea points whose depth was measured
 independently of GEBCO (see [data/demo/README.md](data/demo/README.md) for their sources
-and limits). Once the bathymetry is loaded, compare `depth_at` with them:
+and limits; the latest results on GEBCO_2026 are in [docs/depth-check.md](docs/depth-check.md)).
+Once the bathymetry is loaded, compare `depth_at` with them:
 
 ```bash
 marsad-check-depths                          # Markdown report on stdout
@@ -447,6 +477,9 @@ kilometre on steep slopes, so read large differences there with care.
 
 The design choices, validation and limits of block 1 are summarised in the
 [technical note](docs/technical-note.md) (draft until the validation results are in).
+Block 2 (the map, the HTTP API and the link between predicted passes and published
+images, with the concordance measured on real data) has its own
+[technical note](docs/technical-note-block-2.md).
 Releases follow [docs/releasing.md](docs/releasing.md).
 
 ## Contributing

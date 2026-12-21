@@ -19,6 +19,13 @@ TypeScript, Vite and [MapLibre GL JS](https://maplibre.org/). It shows:
   takes about 20 seconds);
 - on click, the depth and maritime zone at the point, asked to the Marsad
   [HTTP API](../README.md#http-api).
+- a timeline of those passes, one lane per satellite: moving its cursor, or playing it,
+  draws on the map only the swaths within 2 hours of that moment; choosing a mark selects
+  the pass. "Show all" brings every swath back;
+- a shareable view: the day, satellites and list shown are kept in the address
+  (`?day=2026-12-14&sat=sentinel-1,sentinel-2&list=passes`), so a link reopens the same
+  map. "Share this view" gives that link and the MCP call (`next_passes` or
+  `available_images`) that gets the same answer from the Marsad MCP server.
 
 Both layers are drawn from the publishers' own services, so Marsad serves no copy of
 their data (see [DATA_LICENSES.md](../DATA_LICENSES.md)).

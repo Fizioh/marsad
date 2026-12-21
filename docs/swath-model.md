@@ -52,6 +52,70 @@ Sentinel-2 is an optical instrument: it images on the daytime, descending part o
 the orbit. By default `next_passes` therefore returns only descending Sentinel-2
 passes; pass `all_orbit_directions=True` to get the ascending (night-time) ones too.
 
+## Landsat 8 and 9 OLI: `landsat-oli`
+
+| Parameter | Value | Source |
+| --- | --- | --- |
+| Swath width | 185 km (the WRS-2 scene width) | [USGS, Landsat 8](https://www.usgs.gov/landsat-missions/landsat-8), [eoPortal, Landsat 9](https://www.eoportal.org/satellite-missions/landsat-9) |
+| Pointing | nadir, centred on the ground track; TIRS covers the same swath | same |
+| Orbit | sun-synchronous, 705 km, 16-day repeat, descending node at about 10:00 to 10:15 local time; Landsat 9 flies 8 days apart from Landsat 8 | [USGS, Landsat 9](https://www.usgs.gov/landsat-missions/landsat-9) |
+
+Model: a band from 92.5 km left to 92.5 km right of the ground track.
+
+Landsat images on the daytime, descending part of the orbit (WRS-2 rows 1 to 122), so
+`next_passes` returns only descending Landsat passes by default, as for Sentinel-2. The
+catalogue items carry no orbit direction: Marsad derives it from the WRS-2 row (rows 123
+to 248 are on the ascending, night-time half).
+
+Checked against the catalogue: the Landsat 9 scenes of path 161 over the demonstration
+area on 12 December 2026 (rows 41 to 45, 06:52:10 to 06:53:46 UTC) fall within the pass
+predicted from the fixture elements (unit test
+`test_landsat_9_pass_matches_a_published_scene`). Landsat acquires land and coastal
+waters: a pass over open sea far from any coast usually has no image (see
+[concordance.md](concordance.md)).
+
+## NISAR L-SAR: `nisar-lsar`
+
+| Parameter | Value | Source |
+| --- | --- | --- |
+| Swath width | 242 km | [NASA Earthdata, L-SAR](https://www.earthdata.nasa.gov/data/instruments/l-sar) |
+| Incidence angle range | 33° to 47° | [eoPortal, NISAR](https://www.eoportal.org/satellite-missions/nisar), table 3 |
+| Look direction | **left** of the direction of flight | published frames, see below |
+| Orbit | sun-synchronous dawn-dusk, 747 km, 12-day repeat | [eoPortal, NISAR](https://www.eoportal.org/satellite-missions/nisar) |
+
+Model: the ground points seen at 33° and 47° incidence on the left of the track, which at
+747 km is a band from 425 km to 679 km, 254 km wide. NISAR acquires on both ascending and
+descending passes.
+
+Look direction: eoPortal describes the radar as "primarily right looking". The frames
+published by NASA say otherwise. Over the demonstration area, the frames of 1, 3 and 4
+September 2026 (relative orbits 99, 128 and 150) fall within the passes predicted with a
+left-looking swath, about 1.5 minutes early with elements 100 days younger; a right-looking
+swath predicts passes about 45 minutes later, on other orbits, that no frame matches
+(unit test `test_nisar_pass_matches_published_frames`). Over the whole of September 2026,
+22 of the 23 predicted passes have at least one frame, and none of the 106 frames is missed
+by a prediction (live data check, December elements used three months back).
+
+The observation plan favours land, ice and coasts: a pass over the open ocean usually has no
+frame. Frames appear in the catalogue more than a month after acquisition, so the
+concordance check treats NISAR passes of the last 45 days as not yet published.
+
+## VIIRS on NOAA-20 and NOAA-21: `viirs`
+
+| Parameter | Value | Source |
+| --- | --- | --- |
+| Swath width | 3040 km, centred on nadir | [NOAA, About VIIRS](https://ncc.nesdis.noaa.gov/VIIRS/aboutVIIRS.php) |
+| Orbit | sun-synchronous, about 830 km, ascending node at 13:30 local time; NOAA-21 flies half an orbit from NOAA-20 | [NOAA, JPSS](https://www.nesdis.noaa.gov/our-satellites/currently-flying/joint-polar-satellite-system) |
+
+Model: a band from 1520 km left to 1520 km right of the ground track. The day/night band
+images by day and by night (at night it sees the lights of ships, such as fishing fleets),
+so both orbit directions count: each satellite sees a mid-latitude area about twice a day.
+
+Checked against the catalogue: the NOAA-20 and NOAA-21 day/night band granules over the
+demonstration area on 12 December 2026 contain the predicted passes (unit test
+`test_viirs_passes_fall_in_published_granules`). Granule footprints in the catalogue are
+generous, so a granule can list the area when the swath only comes near it.
+
 ## Assumptions and limits
 
 - Spherical Earth for the swath edges (errors of a few km, well below the model

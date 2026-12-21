@@ -232,10 +232,10 @@ def _cannot_answer_questions() -> list[Question]:
     box = AREAS[0].polygon()
     cases = [
         (
-            "landsat",
-            "When will Landsat-9 next pass over the Strait of Hormuz (longitude 55.5 to "
+            "landsat-7",
+            "When will Landsat-7 next pass over the Strait of Hormuz (longitude 55.5 to "
             "57.5, latitude 25.5 to 27) after 13 December 2026 at 00:00 UTC?",
-            {"zone": box, "satellites": ["landsat-9"], "horizon_days": 3, "start": start},
+            {"zone": box, "satellites": ["landsat-7"], "horizon_days": 3, "start": start},
         ),
         (
             "worldview",

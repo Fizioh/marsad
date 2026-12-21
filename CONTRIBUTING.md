@@ -7,6 +7,8 @@ Thanks for your interest in Marsad. This guide explains how to propose a change.
 - For anything larger than a typo, open an issue first so we can agree on the approach.
 - Keep each pull request focused on one change.
 - Be kind and constructive in issues and reviews.
+- If you work with a coding agent, point it at [AGENTS.md](AGENTS.md): it sums up the
+  commands, layout and rules of this guide.
 
 ## Workflow
 

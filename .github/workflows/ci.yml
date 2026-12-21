@@ -62,6 +62,52 @@ jobs:
         working-directory: /tmp
         run: uvx --from "$GITHUB_WORKSPACE"/dist/*.whl marsad-mcp --help
 
+  production-stack:
+    # docker-compose.prod.yml with locally built images: Caddy serves the map and proxies
+    # the API and the MCP server, as on the demonstration server (docs/deploy.md).
+    runs-on: ubuntu-latest
+    env:
+      MARSAD_VERSION: ci
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create .env with throwaway database passwords
+        run: |
+          sed -e "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$(openssl rand -hex 16)/" \
+              -e "s/^MARSAD_READER_PASSWORD=.*/MARSAD_READER_PASSWORD=$(openssl rand -hex 16)/" \
+              .env.example > .env
+          echo "MARSAD_DOMAIN=:80" >> .env
+      - name: Check the Compose configuration
+        run: docker compose -f docker-compose.yml -f docker-compose.prod.yml config --quiet
+      - name: Build the images as the deploy workflow does
+        run: |
+          docker build -t ghcr.io/fizioh/marsad-mcp:ci .
+          docker build -t ghcr.io/fizioh/marsad-web:ci web
+      - name: Validate the Caddyfile
+        run: docker run --rm -e MARSAD_DOMAIN=:80 ghcr.io/fizioh/marsad-web:ci caddy validate --config /etc/caddy/Caddyfile
+      - name: Start the production stack
+        run: docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --wait --pull missing
+      - name: Map, API and MCP server through Caddy
+        run: |
+          set -euo pipefail
+          curl -fsS http://localhost/ | grep -q '<div id="root">'
+          curl -fsS http://localhost/some/client/route | grep -q '<div id="root">'
+          curl -fsS http://localhost/health | tee /dev/stderr | grep -q '"status":"ok"'
+          curl -fsS http://localhost/openapi.json > /dev/null
+          # The MCP endpoint answers an initialize request.
+          curl -fsS -X POST http://localhost/mcp \
+            -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \
+            -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"ci","version":"0"}}}' \
+            | grep -q '"serverInfo"'
+          # The database and the services are not published on the host.
+          ! curl -fsS --max-time 3 http://localhost:8080/health
+          ! nc -z localhost 5432
+      - name: Show container logs
+        if: failure()
+        run: docker compose -f docker-compose.yml -f docker-compose.prod.yml logs
+      - name: Stop the stack
+        if: always()
+        run: docker compose -f docker-compose.yml -f docker-compose.prod.yml down -v
+
   lint-and-test:
     runs-on: ubuntu-latest
     strategy:
