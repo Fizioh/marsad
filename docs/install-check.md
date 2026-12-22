@@ -4,6 +4,25 @@ The README promises an installation in under 15 minutes. This page records a run
 [development setup](../README.md#development-setup) on a clean machine, following only the
 README, and what was changed in the README as a result. Run it again before each release.
 
+## 2026-12-22, commit a75bfb2 (v0.1.0 preparation)
+
+Shorter run, on the cloud sandbox itself (Linux x86_64, Python 3.13.18, Docker 29.10.1), not
+in a fresh container, from a new clone.
+
+| README step | Time | Result |
+| --- | --- | --- |
+| `docker compose up -d --wait db` (includes the PostGIS image if not cached) | 11.5 s | ok |
+| `python -m venv .venv` | 2.2 s | ok |
+| `pip install -e ".[dev]"` (no cache) | 10.8 s | ok |
+| `pytest` with `MARSAD_REQUIRE_DB=1`, in three parallel parts | about 62 s | 482 passed, 6 skipped (HTTP end-to-end tests, which need the `mcp` and `api` services) |
+
+The built wheel, installed alone in a clean environment, starts every command except
+`marsad-api`, which needs the `api` extra. `marsad-eval` and the default input files of
+`marsad-check-depths` and `marsad-validate-passes` need a clone of the repository.
+
+Not checked in this run: the `mcp` and `api` images (built and tested by CI), loading the data
+(done every Monday by the Live data check), macOS and Windows.
+
 ## 2026-12-13, commit 8eb91aa
 
 ### Environment
