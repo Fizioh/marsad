@@ -42,8 +42,9 @@ start the server in one command, from any directory.
 uvx --from git+https://github.com/Fizioh/marsad marsad-mcp
 ```
 
-Once the first version is on PyPI, `uvx marsad-mcp` (or `pipx run marsad-mcp`) will do the
-same. To add it to Claude Code, or to any client that reads a JSON configuration:
+Once the first version is on PyPI, `uvx --from marsad marsad-mcp` (or
+`pipx run --spec marsad marsad-mcp`) will do the same: the package is `marsad`, the command
+`marsad-mcp`. To add it to Claude Code, or to any client that reads a JSON configuration:
 
 ```bash
 claude mcp add marsad -- uvx --from git+https://github.com/Fizioh/marsad marsad-mcp
@@ -192,7 +193,7 @@ To back up and restore the database (`db/backup.sh`, `db/restore.sh`, daily time
 
 ## Satellite passes (Python)
 
-The pass prediction already works as a Python function; the MCP tool will wrap it.
+The pass prediction behind the MCP tool is also a Python function.
 
 ```python
 from datetime import UTC, datetime
@@ -279,7 +280,7 @@ Work is split into blocks. Each block ends with a review before the next one sta
   ([docs/validation-protocol.md](docs/validation-protocol.md)), the public demo, and the
   PyPI release ([docs/releasing.md](docs/releasing.md)).
 
-**Block 2: map and image catalogue (target v0.2.0)**
+**Block 2: map and image catalogue (merged ahead of v0.1.0, which includes it)**
 - Done: read-only HTTP API on top of the same functions; 2D MapLibre map with bathymetry,
   zones, ground tracks, swaths and passes (a 2D map replaced the planned CesiumJS globe);
   images over a zone and period from STAC catalogues; past passes matched with published
@@ -418,7 +419,9 @@ download elsewhere; load them with `marsad-load-zones` (a few seconds):
 docker compose down -v   # the data is restored on an empty volume only
 docker compose -f docker-compose.yml -f docker-compose.demo.yml up -d --wait
 marsad-load-zones
-``` Run any loader with `--help` for its options.
+```
+
+Run any loader with `--help` for its options.
 
 Once loaded, the lookups can be called from Python (they return Pydantic models):
 
@@ -475,12 +478,13 @@ kilometre on steep slopes, so read large differences there with care.
 
 ## Technical note
 
-The design choices, validation and limits of block 1 are summarised in the
-[technical note](docs/technical-note.md) (draft until the validation results are in).
+The design choices, validation and limits of v0.1.0 are summarised in the
+[technical note](docs/technical-note.md) (draft until the ESA timing results are in).
 Block 2 (the map, the HTTP API and the link between predicted passes and published
 images, with the concordance measured on real data) has its own
 [technical note](docs/technical-note-block-2.md).
-Releases follow [docs/releasing.md](docs/releasing.md).
+Releases follow [docs/releasing.md](docs/releasing.md); the notes of the first one are drafted in
+[docs/release-notes/v0.1.0.md](docs/release-notes/v0.1.0.md).
 
 ## Contributing
 

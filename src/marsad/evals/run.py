@@ -22,7 +22,7 @@ from typing import Any
 from mcp import Client
 
 from marsad.evals.agents import Agent, AnthropicAgent, OracleAgent, Transcript
-from marsad.evals.environment import QUESTIONS_FILE, create_eval_server
+from marsad.evals.environment import EVALS_DIR, QUESTIONS_FILE, create_eval_server
 from marsad.evals.questions import Question, dump_questions, extract_answer, grade, load_questions
 
 DEFAULT_MODEL = "claude-opus-5-5"
@@ -146,6 +146,11 @@ def main(argv: list[str] | None = None) -> None:
     )
     args = parser.parse_args(argv)
 
+    if not EVALS_DIR.is_dir():
+        parser.error(
+            "the evaluation suite is not part of the installed package: run marsad-eval from "
+            "a clone of https://github.com/Fizioh/marsad installed with pip install -e '.[eval]'"
+        )
     if args.command == "build":
         from marsad.evals.build import build_questions
 

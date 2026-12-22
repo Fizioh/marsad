@@ -22,7 +22,6 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `L9`, 185 km swath, daytime descending passes only), images from the USGS LandsatLook
   STAC catalogue (`landsat` collection, Collection 2 level 2), pass and image concordance,
   and a Landsat layer on the map. Landsat data has no restrictions on use.
-
 - MCP server: optional OAuth bearer token checks over HTTP by RFC 7662 introspection
   (`MARSAD_AUTH_*`, off by default), with the protected resource metadata (RFC 9728)
   that MCP clients use to find the authorization server.
@@ -45,7 +44,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   environment, `marsad-eval` (oracle and Anthropic API agents, scores per category) and
   a manual **Agent evaluation** workflow. See `docs/evals.md`.
 - One command to try the server: `uvx --from git+https://github.com/Fizioh/marsad
-  marsad-mcp` (and `uvx marsad-mcp` after the first PyPI release). Orbital elements are
+  marsad-mcp` (and `uvx --from marsad marsad-mcp` after the first PyPI release). Orbital elements are
   cached in `~/.cache/marsad` when no `data/` directory exists.
 - CI `package` job (build, `twine check`, the installed wheel tested over stdio) and a
   `Release` workflow that publishes version tags to PyPI with trusted publishing.
@@ -125,30 +124,28 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `data/demo/control_points.geojson` and writes a Markdown report (per-point differences,
   grid source and resolution, summary statistics, date and Marsad version) to stdout or a
   file (OP-26).
-
 - `marsad-validate-passes`: measures predicted passes against ESA acquisition plans
   (KML) following the validation protocol, and writes the results table and report.
 - Technical note on block 1 (draft until the validation results are in) and release
   procedure (`docs/technical-note.md`, `docs/releasing.md`).
-
 - Live data check workflow: loaders, CelesTrak elements and SATCAT against the real
   services, by hand, weekly and on pull requests that change the download code.
-
 - `marsad-load-bathymetry --remote` reads only the requested area from the remote GEBCO
   archive with HTTP range requests (falls back to the full download), and `--save-clip`
   keeps the clipped grid to reload it with `--file`.
 - Database image `ghcr.io/fizioh/marsad-db:demo` with the GEBCO bathymetry of the
   demonstration area (not the Marine Regions zones, which their publisher asks not to
   redistribute), and `docker-compose.demo.yml` to use it.
-
 - `marsad.images.search_images`: Sentinel-1 and Sentinel-2 images acquired over a bounding
   box and period, from the Copernicus Data Space Ecosystem STAC catalogue (metadata only)
   (OP-51).
-
 - MCP tool `available_images`: Sentinel images acquired over a zone in a period, from the
   Copernicus Data Space STAC catalogue (OP-52).
+- Release notes of v0.1.0 (draft, `docs/release-notes/v0.1.0.md`).
 
 ### Changed
+
+- The technical note covers Landsat, NISAR and VIIRS and the second monthly concordance.
 
 - The bathymetry loader streams tiles with `COPY` (raster WKB) and creates the indexes
   after the import, instead of one `INSERT` per tile.
@@ -170,6 +167,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- The README's relative links work on the PyPI page: they are made absolute at build time.
+- `marsad-eval` run outside a clone of the repository says that it needs one instead of
+  failing with a traceback, and the **Agent evaluation** workflow says when the
+  `ANTHROPIC_API_KEY` secret is missing.
+- The source distribution contains the evaluation suite and the demonstration area that its
+  tests read.
 - `marsad-load-bathymetry` downloads GEBCO_2026 from its CEDA address; the former
   bodc.ac.uk address answers 404 (#6).
 - `depth_at` treats the outer east and south edges of a grid as inside it instead of

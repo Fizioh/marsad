@@ -17,7 +17,7 @@ from marsad.evals.questions import (
     load_questions,
     normalise_satellite,
 )
-from marsad.evals.run import run_agent, score, summarise
+from marsad.evals.run import main, run_agent, score, summarise
 
 
 @pytest.fixture
@@ -160,3 +160,11 @@ def test_anthropic_agent_loop(monkeypatch, frozen_db):
     # The history is shared between requests: user, assistant tool call, tool result.
     tool_result = second["messages"][2]["content"][0]
     assert tool_result["type"] == "tool_result" and not tool_result["is_error"]
+
+
+def test_command_outside_a_clone_says_so(monkeypatch, tmp_path, capsys):
+    monkeypatch.setattr("marsad.evals.run.EVALS_DIR", tmp_path / "evals")
+    with pytest.raises(SystemExit) as stop:
+        main(["run"])
+    assert stop.value.code == 2
+    assert "clone" in capsys.readouterr().err

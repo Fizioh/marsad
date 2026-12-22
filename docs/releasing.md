@@ -11,6 +11,7 @@ Marsad follows [Semantic Versioning](https://semver.org/) and keeps a
    - the pass validation has run and its results are in `validation/` (OP-38), linked from
      the README and the [technical note](technical-note.md), whatever the verdict;
    - the public demo is reachable and its link is in the README (OP-40);
+   - the open points at the top of the [release notes](release-notes/v0.1.0.md) are settled;
    - the installation check of [install-check.md](install-check.md) is up to date.
 3. No open issue labelled as a blocker for the version.
 
@@ -42,9 +43,13 @@ Once, before the first release:
    ```
 
    The `Release` workflow checks that the tag matches `__version__`, builds, and uploads
-   to PyPI. Then check `uvx marsad-mcp --help` from a clean machine.
-4. Create the GitHub release from the tag, with the changelog section of the version as
-   notes and the link to the validation results.
+   to PyPI. Then check `uvx --from marsad marsad-mcp --help` from a clean machine.
+   The same tag starts the `Deploy` workflow, which publishes the `marsad-mcp` and
+   `marsad-web` images to GHCR, then updates the server. Until the `production` environment
+   is set up ([deploy.md](deploy.md)), its `deploy` job fails; the PyPI upload does not
+   depend on it.
+4. Create the GitHub release from the tag, with `docs/release-notes/vx.y.z.md` as notes
+   (or the changelog section of the version) and the link to the validation results.
 
 ## After the release
 
