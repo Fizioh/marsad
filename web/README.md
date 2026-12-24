@@ -18,7 +18,7 @@ TypeScript, Vite and [MapLibre GL JS](https://maplibre.org/). It shows:
   yet" after a check against the catalogue (asked only when that list is opened, as it
   takes about 20 seconds);
 - on click, the depth and maritime zone at the point, asked to the Marsad
-  [HTTP API](../README.md#http-api).
+  [HTTP API](../docs/http-api.md).
 - a timeline of those passes, one lane per satellite: moving its cursor, or playing it,
   draws on the map only the swaths within 2 hours of that moment; choosing a mark selects
   the pass. "Show all" brings every swath back;

@@ -31,7 +31,8 @@ Once, before the first release:
    - set `__version__` in `src/marsad/__init__.py`, and check the versions in `server.json`;
    - in `CHANGELOG.md`, rename `[Unreleased]` to `[x.y.z] - YYYY-MM-DD`, add an empty
      `[Unreleased]` section above it and the comparison links at the bottom.
-2. Open a pull request titled `chore(release): x.y.z`, wait for CI, squash merge.
+2. Open a pull request titled `chore(release): release vx.y.z` (the title check refuses a
+   subject that starts with a digit), wait for CI, squash merge.
 3. Tag the merge commit and push the tag:
 
    ```bash

@@ -4,7 +4,7 @@ This is the output of `marsad-check-depths` on the GEBCO_2026 grid loaded by the
 **Live data check** workflow, run
 [51587820372](https://github.com/Fizioh/marsad/actions/runs/51587820372) of
 24 December 2026. Reproduce it with `marsad-check-depths` once the
-bathymetry is loaded (README, "Checking depths against the control points"). The
+bathymetry is loaded ([measuring.md](measuring.md#checking-depths-against-the-control-points)). The
 points, their sources and their limits are described in
 [data/demo/README.md](../data/demo/README.md).
 
