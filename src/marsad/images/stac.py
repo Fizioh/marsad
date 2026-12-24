@@ -286,7 +286,7 @@ def search_images(
         start, end: timezone-aware bounds of the acquisition time.
         collections: Marsad names (``sentinel-1``, ``sentinel-2``, ``landsat``,
             ``nisar``, ``viirs``) or catalogue ids.
-        limit: most images returned, at most ``PAGE_SIZE * MAX_PAGES``.
+        limit: most images returned, at most ``PAGE_SIZE * MAX_PAGES``; the newest are kept.
         max_cloud_cover: keep optical images with at most this cloud cover (percent);
             images without cloud cover (radar) are kept.
         root: STAC API root of the Copernicus Data Space catalogue (Sentinel).
@@ -324,6 +324,7 @@ def search_images(
                 "bbox": [west, south, east, north],
                 "datetime": f"{_iso(start)}/{_iso(end)}",
                 "limit": min(PAGE_SIZE, limit),
+                "sortby": [{"field": "properties.datetime", "direction": "desc"}],
             }
             images += _search_catalogue(
                 http, roots[catalogue], CATALOGUE_NAMES[catalogue], body, limit
@@ -335,4 +336,4 @@ def search_images(
     if max_cloud_cover is not None:
         images = [i for i in images if i.cloud_cover is None or i.cloud_cover <= max_cloud_cover]
     images.sort(key=lambda i: (i.acquired, i.id))
-    return images[:limit]
+    return images[-limit:]

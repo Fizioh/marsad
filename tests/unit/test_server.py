@@ -366,6 +366,44 @@ def test_available_images_accepts_landsat_with_the_sentinel_collections(tle_sour
     assert calls[0]["collections"] == collections
 
 
+def test_available_images_searches_both_sides_of_the_antimeridian(tle_source):
+    from marsad.images import Image
+
+    boxes = []
+
+    def search(bbox, start, end, collections, *, limit, max_cloud_cover):
+        boxes.append(bbox)
+        # Both sides return the image that straddles 180 degrees; each has one far away.
+        west = {**_image(1, 0), "id": "ACROSS"}
+        west["footprint"] = {
+            "type": "MultiPolygon",
+            "coordinates": [
+                [[[179, -18], [180, -18], [180, -17], [179, -17], [179, -18]]],
+                [[[-180, -18], [-179, -18], [-179, -17], [-180, -17], [-180, -18]]],
+            ],
+        }
+        return [Image(**west), Image(**_image(2, 0))]
+
+    server = create_server(tle_source=tle_source, image_source=search)
+    one_polygon = {
+        "type": "Polygon",
+        "coordinates": [[[177, -20], [183, -20], [183, -15], [177, -15], [177, -20]]],
+    }
+    split = {
+        "type": "MultiPolygon",
+        "coordinates": [
+            [[[177, -20], [180, -20], [180, -15], [177, -15], [177, -20]]],
+            [[[-180, -20], [-177, -20], [-177, -15], [-180, -15], [-180, -20]]],
+        ],
+    }
+    for zone in (one_polygon, split):
+        boxes.clear()
+        result = call(server, "available_images", {"zone": zone})
+        assert not result.is_error, result.content[0].text
+        assert boxes == [(177.0, -20.0, 180.0, -15.0), (-180.0, -20.0, -177.0, -15.0)]
+        assert [i["id"] for i in result.structured_content["result"]] == ["ACROSS"]
+
+
 def test_past_passes_pairs_each_pass_with_its_images(tle_source):
     server = _image_server(tle_source, [])
     result = call(

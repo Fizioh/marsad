@@ -379,3 +379,22 @@ def test_viirs_searches_both_noaa_collections_in_laads():
     ((method, url, content),) = seen
     assert url == "https://cmr.test/stac/LAADS/search"
     assert json.loads(content)["collections"] == ["VJ102DNB_2.1", "VJ202DNB_2.1"]
+
+
+def test_the_newest_images_are_asked_for_and_kept():
+    page = {"features": [_item(3), _item(2)], "links": []}
+    landsat = {"features": [_item(1, collection="landsat-c2l2-sr")], "links": []}
+    seen = []
+    images = search_images(
+        BBOX,
+        START,
+        END,
+        ["sentinel-2", "landsat"],
+        limit=2,
+        root="https://stac.test",
+        usgs_root="https://usgs.test",
+        client=_client([page, landsat], seen),
+    )
+    assert [i.id for i in images] == ["S2B_2", "S2B_3"]  # the oldest of the three is dropped
+    for _, _, body in seen:
+        assert json.loads(body)["sortby"] == [{"field": "properties.datetime", "direction": "desc"}]

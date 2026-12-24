@@ -18,6 +18,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- `available_images` keeps the newest images when more than 200 match, not the oldest, and
+  accepts zones that cross the antimeridian.
 - Two requests that arrive together with an empty cache download the elements and status of
   a satellite from CelesTrak once, not twice.
 - Map: the timeline no longer covers the edge of the panel, and the panel no longer covers the
