@@ -55,13 +55,16 @@ to `~deploy/.ssh/authorized_keys`. If the GHCR packages are private, log in once
 server as `deploy` with a token that can read them (`docker login ghcr.io`).
 
 The first deployment starts with an empty database. Load the data once with the loaders
-(see the README), or restore a dump with `db/restore.sh`, and enable the daily backup
+([data-loading.md](data-loading.md)), or restore a dump with `db/restore.sh`, and enable the daily backup
 timer ([backup.md](backup.md)).
 
 ### GitHub
 
 1. *Settings > Actions > General > Workflow permissions*: "Read and write", so the
    workflow can push to GHCR.
+   The first push of a new image name is refused (`error from registry: denied`): GHCR
+   creates the package but not the tag. Re-run the failed job, once per new image. Seen
+   for both images of v0.1.0.
 2. *Settings > Environments*: create `production` (optionally with a required reviewer,
    so that each deployment waits for an approval), with:
 

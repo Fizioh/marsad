@@ -13,6 +13,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   recording begins or ends over the area, needs at least 10 uncut starts and ends for a
   verdict, and compares planned and real Sentinel-2 data take starts (`--images`).
 
+### Changed
+
+- The README is a short overview with a real example answer; the reference sections moved to
+  `docs/` (MCP server, HTTP API, Python, Docker, data loading, measurements, tests).
+
 ## [0.1.0] - 2026-12-24
 
 ### Added
