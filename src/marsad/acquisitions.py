@@ -14,7 +14,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
-from marsad.images import Image
+from marsad.images import Image, search_images
 from marsad.images.stac import MAX_PAGES, PAGE_SIZE
 from marsad.orbits.satcat import StatusSource
 from marsad.passes import MAX_HORIZON_DAYS, InvalidZoneError, Pass
@@ -129,6 +129,41 @@ def _predicted_passes(zone, start, end, satellites, tle_source, status_source) -
     return passes
 
 
+def _search_all(source: ImageSource) -> ImageSource:
+    """``source`` without its limit: a full answer is continued before its oldest image.
+
+    A search returns the newest images up to its limit. Without the older ones, passes at
+    the beginning of the period would wrongly be said to have no image.
+    """
+
+    def search(
+        bbox: Sequence[float],
+        start: datetime,
+        end: datetime,
+        collections: Sequence[str],
+        *,
+        limit: int,
+        max_cloud_cover: float | None = None,
+    ) -> list[Image]:
+        found: dict[str, Image] = {}
+        while True:
+            page = source(
+                bbox, start, end, collections, limit=limit, max_cloud_cover=max_cloud_cover
+            )
+            known = len(found)
+            found.update((image.id, image) for image in page)
+            if len(page) < limit or len(found) == known:
+                break
+            # Images of the same instant can be on both sides of the cut: search it again.
+            oldest = min(image.acquired for image in page)
+            if not start < oldest:
+                break
+            end = oldest
+        return list(found.values())
+
+    return search
+
+
 def _check_period(start: datetime, end: datetime, now: datetime) -> None:
     if end <= start:
         raise InvalidZoneError("end must be after start")
@@ -166,6 +201,7 @@ def concordance(
     families = sorted({family(p.sensor) for p in passes})
     # One search per family, so that a family with many images (VIIRS granules) cannot
     # push the images of another out of the result.
+    search = _search_all(image_source or search_images)
     images = [
         image
         for name in families
@@ -174,8 +210,8 @@ def concordance(
             start - S2_DATATAKE_LOOKBACK,
             end + MATCH_TOLERANCE,
             [name],
-            limit=PAGE_SIZE * MAX_PAGES,
-            image_source=image_source,
+            limit=None,
+            image_source=search,
             search_limit=PAGE_SIZE * MAX_PAGES,
         )
     ]
