@@ -25,7 +25,7 @@ A GeoJSON FeatureCollection of 20 sea points inside the demonstration area whose
 was measured independently of the bathymetry grids Marsad loads. It is the reference for
 validating `depth_at` (OP-26): for each point, the depth returned by Marsad is compared with
 `depth_m`. The latest results are in [docs/depth-check.md](../../docs/depth-check.md). Run the comparison with `marsad-check-depths` once the bathymetry is loaded
-(see the [README](../../README.md#checking-depths-against-the-control-points)).
+(see [Measuring Marsad](../../docs/measuring.md#checking-depths-against-the-control-points)).
 
 Properties of each Point:
 
