@@ -1,3 +1,5 @@
+import { readFile } from "node:fs/promises";
+
 import { expect, test } from "@playwright/test";
 
 // 1x1 transparent PNG, served for every map tile.
@@ -129,6 +131,16 @@ test("the map loads with its passes, and a pass can be chosen", async ({ page })
   await expect(page.getByText("Omani EEZ")).toBeVisible();
 
   expect(errors).toEqual([]);
+});
+
+test("the listed passes can be saved as a calendar file", async ({ page }) => {
+  await page.goto("/");
+  const saved = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Add these passes to a calendar" }).click();
+  const file = await saved;
+  expect(file.suggestedFilename()).toMatch(/^marsad-passes-\d{4}-\d{2}-\d{2}\.ics$/);
+  const text = await readFile(await file.path(), "utf8");
+  expect(text).toContain("SUMMARY:SENTINEL-2B over the Gulf of Oman");
 });
 
 test("on a phone, the map, its timeline and its panel do not overlap", async ({ page }) => {

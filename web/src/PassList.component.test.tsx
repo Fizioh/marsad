@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -23,7 +23,7 @@ const pass = (n: number, sensor: string): Pass => ({
 describe("PassList", () => {
   it("lists the passes with their satellite, time and orbit", () => {
     render(<PassList passes={[pass(4, "s1-iw"), pass(5, "s2-msi")]} selected={1} onSelect={vi.fn()} />);
-    const buttons = screen.getAllByRole("button");
+    const buttons = within(screen.getByRole("list")).getAllByRole("button");
     expect(buttons).toHaveLength(2);
     expect(buttons[0]).toHaveTextContent("SENTINEL-1C");
     expect(buttons[0]).toHaveTextContent("Mon 14 Dec, 06:52–06:53 UTC");
