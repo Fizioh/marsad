@@ -1,9 +1,6 @@
 # Which satellite sees which sea area, and when: technical note on Marsad v0.1.0
 
-> **Draft.** The comparison with the ESA acquisition plans waits for its first measurement.
-> The checks against published images and against depth soundings below are measured on
-> real data. This note is published with v0.1.0 and linked from the README; until then it
-> may change.
+> **Draft** until v0.1.0 is released. Every figure below is measured on real data.
 
 ## The problem
 
@@ -62,12 +59,17 @@ take over the zone is derived from its footprint (dated along the fitted orbit p
 on synthetic data takes this agrees with the pass search within 5 s, which bounds the
 error the method itself adds.
 
-*Results: to be filled in from `validation/passes-<start>.md` once the measurement has
-run, whatever they are.*
+The first measurement, over 14 to 28 December 2026, **fails** the acceptance criteria
+([report](validation/2026-12-pass-timing.md)). All 31 planned data takes were predicted, and the
+median difference is 4.6 s at the start and 7.6 s at the end, but the 95th percentile is 32.8 s
+for a threshold of 30 s. Two effects explain the large differences. Sentinel-2C passes are 30 s
+ahead of their plan every time; three catalogue images suggest that the plan is offset, not
+the prediction. Sentinel-1 often starts or stops recording inside the area, where the plan gives
+the switching time and Marsad the geometry. On the edges free of both effects the 95th percentile
+is 7.2 s. That last figure was worked out after the result and does not change the verdict.
 
-**Against the images actually published.** While the timing measurement waits for a full
-planning period, the predictions were checked against the Copernicus Data Space catalogue
-over the 30 days before 13 December 2026 ([concordance.md](concordance.md)): 71 of the 85
+**Against the images actually published.** The predictions were also checked against
+the Copernicus Data Space catalogue over the 30 days before 13 December 2026 ([concordance.md](concordance.md)): 71 of the 85
 predicted passes (84 %) produced at least one image, and none of the 838 catalogue images
 of the demonstration area falls outside a predicted pass. Sentinel-1 images are matched to
 their pass within 2 minutes. This checks the orbit and swath models against real

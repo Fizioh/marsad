@@ -147,6 +147,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `server.json` and a manual **MCP registry** workflow to list the package in the official MCP
   registry, `uvx marsad` as a second name of `marsad-mcp`, and ready entries for the other
   directories (`docs/distribution.md`).
+- First timing validation against the ESA acquisition plans, 14 to 28 December 2026: all 31 data
+  takes predicted, 95th percentile of 33 s for a threshold of 30 s
+  (`docs/validation/2026-12-pass-timing.md`, `validation/`).
 
 ### Changed
 

@@ -21,9 +21,10 @@ Data is stored in PostgreSQL + PostGIS.
 > **Status: pre-alpha, checked against real acquisitions.** Over the 30 days to
 > 13 December 2026, every one of the 838 Sentinel-1 and Sentinel-2 images published over the
 > demonstration area falls within a predicted pass of its satellite, and 71 of 85 predicted
-> passes (84 %) produced at least one image ([report and method](docs/concordance.md)). The
-> timing accuracy against ESA acquisition plans is still to be measured
-> ([protocol](docs/validation-protocol.md)). The data loaders run weekly against the live
+> passes (84 %) produced at least one image ([report and method](docs/concordance.md)). Against
+> the ESA acquisition plans of 14 to 28 December, all 31 planned data takes were predicted, with
+> a median difference under 8 s, but the 95th percentile (33 s) misses the 30 s target
+> ([report](docs/validation/2026-12-pass-timing.md)). The data loaders run weekly against the live
 > services in CI. Not for navigation or legal use.
 
 ## MCP tools
@@ -280,8 +281,9 @@ Work is split into blocks. Each block ends with a review before the next one sta
   control points; GEBCO bathymetry and Marine Regions zones in PostGIS; orbit propagation
   from CelesTrak elements, swath model, passes over a polygon; the MCP tools, with input
   validation and request limits; optional OAuth tokens over HTTP.
-- Still open: the published validation against ESA acquisition plans
-  ([docs/validation-protocol.md](docs/validation-protocol.md)) and the PyPI release
+- Measured: pass timing against ESA acquisition plans, one threshold missed
+  ([report](docs/validation/2026-12-pass-timing.md)).
+- Still open: the PyPI release
   ([docs/releasing.md](docs/releasing.md)).
 
 **Block 2: map and image catalogue (merged ahead of v0.1.0, which includes it)**
@@ -483,7 +485,7 @@ kilometre on steep slopes, so read large differences there with care.
 ## Technical note
 
 The design choices, validation and limits of v0.1.0 are summarised in the
-[technical note](docs/technical-note.md) (draft until the ESA timing results are in).
+[technical note](docs/technical-note.md) (draft until v0.1.0 is released).
 Block 2 (the map, the HTTP API and the link between predicted passes and published
 images, with the concordance measured on real data) has its own
 [technical note](docs/technical-note-block-2.md).
