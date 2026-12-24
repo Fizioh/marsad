@@ -23,6 +23,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
 from pathlib import Path
+from statistics import median
 
 from shapely.geometry import shape
 
@@ -96,6 +97,7 @@ class Measurement:
     epochs: dict[str, datetime]
     takes_by_mode: dict[str, int]
     skipped_takes: int
+    catalogue: dict[str, list[float]]
 
 
 def measure(
@@ -107,6 +109,7 @@ def measure(
     zone_file: Path = DEFAULT_ZONE,
     satellites: Sequence[str] = DEFAULT_SATELLITES,
     modes: Sequence[str] = DEFAULT_MODES,
+    image_names: Sequence[str] = (),
 ) -> Measurement:
     end = start + timedelta(days=days)
     zone = read_zone(zone_file)
@@ -133,7 +136,15 @@ def measure(
             continue
         if interval is None or interval[1] <= start or interval[0] >= end:
             continue
-        reference.append(compare.Interval(take.satellite, *interval, label=take.datatake_id))
+        reference.append(
+            compare.Interval(
+                take.satellite,
+                *interval,
+                label=take.datatake_id,
+                recording_start=take.start,
+                recording_end=take.stop,
+            )
+        )
 
     passes = next_passes(
         zone,
@@ -162,6 +173,7 @@ def measure(
         epochs=epochs,
         takes_by_mode=takes_by_mode,
         skipped_takes=skipped,
+        catalogue=compare.catalogue_offsets(reference, image_names),
     )
 
 
@@ -190,6 +202,8 @@ def write_csv(m: Measurement, path: Path) -> None:
                 "match",
                 "delta_start_s",
                 "delta_end_s",
+                "cut_start",
+                "cut_end",
             ]
         )
         for row in m.rows:
@@ -206,6 +220,8 @@ def write_csv(m: Measurement, path: Path) -> None:
                     "matched" if row.matched else ("unplanned" if r is None else "missed"),
                     _seconds(row.delta_start_s),
                     _seconds(row.delta_end_s),
+                    r.cut_start if r else "",
+                    r.cut_end if r else "",
                 ]
             )
 
@@ -220,7 +236,7 @@ def render_markdown(m: Measurement, csv_name: str) -> str:
         f"# Pass validation, {m.start.date().isoformat()} to {m.end.date().isoformat()}",
         "",
         "Measured with [docs/validation-protocol.md](../docs/validation-protocol.md), "
-        f"version 1.2. Rows: `{csv_name}`, written next to this file but not published: it "
+        f"version 2.0. Rows: `{csv_name}`, written next to this file but not published: it "
         "holds times taken from the ESA plans.",
         "",
         f"**Result: {'PASS' if v.passed else 'FAIL'}**"
@@ -228,10 +244,13 @@ def render_markdown(m: Measurement, csv_name: str) -> str:
         "",
         "## Timing of matched passes (seconds)",
         "",
-        "| Group | Matched | Planned over zone | Recall | Unplanned passes "
+        "Edges where the recording begins or ends over the area are left out here and given "
+        "in the next table.",
+        "",
+        "| Group | Matched | Planned over zone | Recall | Unplanned passes | Starts | Ends "
         "| Median abs Δstart | P95 abs Δstart | Max abs Δstart "
         "| Median abs Δend | P95 abs Δend | Max abs Δend |",
-        "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
+        "| --- |" + " ---: |" * 12,
     ]
     for s in [*m.satellites, m.overall]:
         recall = "n/a" if s.recall is None else f"{s.recall:.0%}"
@@ -241,10 +260,39 @@ def render_markdown(m: Measurement, csv_name: str) -> str:
             str(s.reference),
             recall,
             str(s.unplanned),
+            str(len(s.abs_start)),
+            str(len(s.abs_end)),
             *_summary_cells(s.start_summary),
             *_summary_cells(s.end_summary),
         ]
         lines.append("| " + " | ".join(cells) + " |")
+    lines += [
+        "",
+        "## Edges where the recording begins or ends (seconds, not in the verdict)",
+        "",
+        "| Group | Edges | Median abs Δ | P95 abs Δ | Max abs Δ |",
+        "| --- | ---: | ---: | ---: | ---: |",
+    ]
+    for s in [*m.satellites, m.overall]:
+        lines.append(
+            "| " + " | ".join([s.name, str(len(s.abs_cut)), *_summary_cells(s.cut_summary)]) + " |"
+        )
+    if m.catalogue:
+        lines += [
+            "",
+            "## Planned recording start against the catalogue (not in the verdict)",
+            "",
+            "Sentinel-2 image names give the start of their data take. Positive: later than "
+            "planned.",
+            "",
+            "| Satellite | Data takes with an image | Median Δ | Smallest | Largest |",
+            "| --- | ---: | ---: | ---: | ---: |",
+        ]
+        for name, deltas in sorted(m.catalogue.items()):
+            lines.append(
+                f"| {name} | {len(deltas)} | {median(deltas):.1f} "
+                f"| {min(deltas):.1f} | {max(deltas):.1f} |"
+            )
     lines += [
         "",
         "## Thresholds",
@@ -254,6 +302,7 @@ def render_markdown(m: Measurement, csv_name: str) -> str:
         f"| Median abs Δstart and abs Δend, overall | ≤ {compare.MEDIAN_MAX_S:g} s |",
         f"| 95th percentile abs Δstart and abs Δend, overall | ≤ {compare.P95_MAX_S:g} s |",
         f"| Recall, per satellite | ≥ {compare.RECALL_MIN:.0%} |",
+        f"| Uncut starts, and uncut ends | ≥ {compare.MIN_EDGES} |",
         "",
         "## Configuration",
         "",
@@ -300,6 +349,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument(
         "--satellites", nargs="+", default=list(DEFAULT_SATELLITES), help="satellite names"
     )
+    parser.add_argument(
+        "--images", type=Path, help="Sentinel-2 image names of the period, one per line"
+    )
     parser.add_argument("--out", type=Path, default=Path("validation"), help="output folder")
     args = parser.parse_args(argv)
 
@@ -310,6 +362,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         elements_file=args.tle,
         zone_file=args.zone,
         satellites=args.satellites,
+        image_names=args.images.read_text().split() if args.images else (),
     )
     args.out.mkdir(parents=True, exist_ok=True)
     stem = f"passes-{args.start.date().isoformat()}"

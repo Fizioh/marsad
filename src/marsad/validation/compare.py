@@ -2,19 +2,27 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import UTC, datetime
 
 import numpy as np
 
 #: Largest gap between a predicted pass and a data take that still matches (protocol).
 MATCH_GAP_S = 120.0
 
-#: Acceptance thresholds of docs/validation-protocol.md, version 1.0.
+#: A data take that begins (or ends) this close to its first (or last) instant over the
+#: zone is cut there: its edge dates the recording, not the arrival of the swath (protocol
+#: 2.0, Cut edges).
+CUT_EDGE_S = 10.0
+
+#: Acceptance thresholds of docs/validation-protocol.md, unchanged since version 1.0.
 MEDIAN_MAX_S = 10.0
 P95_MAX_S = 30.0
 RECALL_MIN = 0.95
+#: Uncut starts, and uncut ends, needed for a verdict (protocol 2.0).
+MIN_EDGES = 10
 
 
 @dataclass(frozen=True)
@@ -25,6 +33,20 @@ class Interval:
     start: datetime
     end: datetime
     label: str = ""  # data take id, or orbit direction for a predicted pass
+    recording_start: datetime | None = None  # of the whole data take, for a planned one
+    recording_end: datetime | None = None
+
+    @property
+    def cut_start(self) -> bool:
+        """True when the recording begins inside the zone, or just before it."""
+        begin = self.recording_start
+        return begin is not None and (self.start - begin).total_seconds() < CUT_EDGE_S
+
+    @property
+    def cut_end(self) -> bool:
+        """True when the recording ends inside the zone, or just after it."""
+        stop = self.recording_end
+        return stop is not None and (stop - self.end).total_seconds() < CUT_EDGE_S
 
 
 @dataclass(frozen=True)
@@ -96,7 +118,11 @@ def match(predicted: Iterable[Interval], reference: Iterable[Interval]) -> list[
 
 @dataclass(frozen=True)
 class Stats:
-    """Absolute time differences of matched pairs, and coverage, for one group."""
+    """Absolute time differences of matched pairs, and coverage, for one group.
+
+    ``abs_start`` and ``abs_end`` hold the uncut edges, which the verdict uses; the edges
+    where the recording begins or ends are in ``abs_cut``.
+    """
 
     name: str
     matched: int
@@ -104,6 +130,7 @@ class Stats:
     unplanned: int
     abs_start: Sequence[float] = field(repr=False)
     abs_end: Sequence[float] = field(repr=False)
+    abs_cut: Sequence[float] = field(repr=False, default=())
 
     @property
     def recall(self) -> float | None:
@@ -130,17 +157,52 @@ class Stats:
         """Median, 95th percentile and maximum of ``|Δend|``."""
         return self._summary(self.abs_end)
 
+    @property
+    def cut_summary(self) -> tuple[float, float, float] | None:
+        """Median, 95th percentile and maximum over the cut edges, reported only."""
+        return self._summary(self.abs_cut)
+
 
 def stats(rows: Sequence[Row], name: str) -> Stats:
     pairs = [r for r in rows if r.matched]
+    starts = [(r.reference.cut_start, abs(r.delta_start_s)) for r in pairs]  # type: ignore[union-attr, arg-type]
+    ends = [(r.reference.cut_end, abs(r.delta_end_s)) for r in pairs]  # type: ignore[union-attr, arg-type]
     return Stats(
         name=name,
         matched=len(pairs),
         reference=sum(1 for r in rows if r.reference is not None),
         unplanned=sum(1 for r in rows if r.reference is None),
-        abs_start=[abs(r.delta_start_s or 0.0) for r in pairs],
-        abs_end=[abs(r.delta_end_s or 0.0) for r in pairs],
+        abs_start=[delta for cut, delta in starts if not cut],
+        abs_end=[delta for cut, delta in ends if not cut],
+        abs_cut=[delta for cut, delta in starts + ends if cut],
     )
+
+
+#: Sentinel-2 product name: satellite, then the start of the data take (sensing time).
+_S2_NAME = re.compile(r"^S2([A-D])_MSI\w+?_(\d{8}T\d{6})_")
+
+
+def catalogue_offsets(
+    reference: Iterable[Interval], image_names: Iterable[str]
+) -> dict[str, list[float]]:
+    """Real minus planned start of the Sentinel-2 data takes that have an image, by satellite.
+
+    A data take has many images with the same start in their names: it counts once. An image
+    more than 120 s from every planned start is left out.
+    """
+    starts = {
+        (f"SENTINEL-2{m[1]}", datetime.strptime(m[2], "%Y%m%dT%H%M%S").replace(tzinfo=UTC))
+        for m in map(_S2_NAME.match, image_names)
+        if m
+    }
+    planned = {(r.satellite, r.recording_start) for r in reference if r.recording_start}
+    offsets: dict[str, list[float]] = {}
+    for satellite, start in sorted(starts):
+        deltas = [(start - p).total_seconds() for s, p in planned if s == satellite]
+        nearest = min(deltas, key=abs, default=None)
+        if nearest is not None and abs(nearest) <= MATCH_GAP_S:
+            offsets.setdefault(satellite, []).append(nearest)
+    return offsets
 
 
 def per_satellite(rows: Sequence[Row]) -> list[Stats]:
@@ -158,9 +220,10 @@ def verdict(overall: Stats, satellites: Sequence[Stats]) -> Verdict:
     """Apply the acceptance thresholds; every failed rule is listed."""
     reasons = []
     start, end = overall.start_summary, overall.end_summary
-    if start is None or end is None:
-        reasons.append("no matched pass: timing cannot be measured")
-    else:
+    edges = min(len(overall.abs_start), len(overall.abs_end))
+    if edges < MIN_EDGES:
+        reasons.append(f"fewer than {MIN_EDGES} uncut starts or ends: timing not measured")
+    if start is not None and end is not None:
         if max(start[0], end[0]) > MEDIAN_MAX_S:
             reasons.append(f"median |Δ| above {MEDIAN_MAX_S:g} s")
         if max(start[1], end[1]) > P95_MAX_S:

@@ -7,6 +7,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Pass validation protocol 2.0: `marsad-validate-passes` measures apart the edges where the
+  recording begins or ends over the area, needs at least 10 uncut starts and ends for a
+  verdict, and compares planned and real Sentinel-2 data take starts (`--images`).
+
 ### Changed
 
 - The README is a short overview with a real example answer; the reference sections moved to

@@ -71,13 +71,15 @@ observations point to the plan rather than to the prediction:
 - Sentinel-2B and 2C fly the same tracks five days apart. Of the 873 data takes of the
   Sentinel-2C plan, 707 start within 40 s of a Sentinel-2B one five days before or after, and
   519 of those start exactly 30.000 s later than it.
-- In the Copernicus catalogue, the names of the Sentinel-2C images of 13 and 23 December
-  (relative orbit 20) give data take starts at 06:53:01 and 06:53:11, 25 s and 22 s *before* the
-  planned starts. For the one Sentinel-2B take looked at, 21 December, the catalogue is 13 s
-  *after* the plan.
+- In the Copernicus catalogue, the names of the images give the real start of their data take.
+  All five Sentinel-2C data takes with an image over the area between 13 and 23 December began
+  22 to 28 s *before* their planned start (median 24.7 s). The six Sentinel-2B ones, between 11
+  and 22 December, began 3 to 13 s *after* it (median 8.9 s).
 
-That is three images, and why the plan would carry such an offset is unknown. Fresher elements
-(21 December) move the Sentinel-2C predictions by only 2 to 4 s, so old elements are not the cause.
+So Sentinel-2C really flies ahead of its plan, by about what Marsad predicts. Why the plan would
+carry such an offset is unknown. Fresher elements (21 December) move the Sentinel-2C predictions
+by only 2 to 4 s, so old elements are not the cause. (Updated on 24 December 2026: the first
+version of this report had looked at three images.)
 
 **Sentinel-1 often starts or stops recording inside the area.** The plan then gives the time
 the radar is switched on or off, while Marsad gives the time the swath reaches or leaves the

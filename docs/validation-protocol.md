@@ -1,9 +1,10 @@
 # Validation protocol for satellite passes
 
-- **Version:** 1.2
+- **Version:** 2.0
 - **Written:** 2026-12-13, before any measurement (OP-37). The measurement itself is OP-38.
 - **Changed:** 2026-12-24, version 1.1 before any measurement, once the real plans could be
-  read, then 1.2 after the first one, about publication only. See [Changes](#changes).
+  read, then 1.2 after the first one, about publication only. Version 2.0, the same day, is for
+  the next period. See [Changes](#changes).
 - **Rule:** this protocol is fixed before the first run. Any change after a run is a new
   version of this file, with its date and the reason, and results are published for every
   version, including disappointing ones.
@@ -34,8 +35,10 @@ the **last plan published before the start of the period**, and records its file
 that plan ends before the period does, the next published plan is used from the end of the
 first one. Each moment is read from one plan only.
 
-A secondary check, reported but not used for the pass/fail decision: acquisition times of
-images actually published in the Copernicus catalogue over the same period (STAC, OP-51).
+A secondary check, reported but not used for the pass/fail decision: the names of the
+Sentinel-2 images published in the Copernicus catalogue give the real start of their data
+take, which is compared with the planned start. It tells whether a difference comes from the
+plan or from the prediction.
 
 ## Scope
 
@@ -43,7 +46,7 @@ images actually published in the Copernicus catalogue over the same period (STAC
 | --- | --- |
 | Zone | `data/demo/demo_area.geojson` (lon 54 to 60 E, lat 22 to 27 N) |
 | Satellites | Sentinel-1C, Sentinel-1D (IW mode); Sentinel-2B, Sentinel-2C (MSI). Sentinel-2A is left out: its extended campaign ends on 2026-12-31 |
-| Period | 14 days, starting on the first Monday 00:00 UTC after the measurement script is merged |
+| Period | 14 days, starting on the first Monday 00:00 UTC after this version is merged |
 | Marsad version | the commit the measurement runs on, recorded with the results |
 | Orbital elements | Public GP elements (CelesTrak, or a mirror of the same Space-Track sets) saved once, at most 24 h before the start of the period, and stored with the results |
 | Marsad call | `next_passes(zone, satellites, 14, start)` with default options (Sentinel-2 descending passes only) |
@@ -58,9 +61,20 @@ images actually published in the Copernicus catalogue over the same period (STAC
 3. Each pass matches at most one data take and the reverse: when several are possible, keep
    the pair with the smallest start-time difference.
 
+### Cut edges
+
+An operator can switch the instrument on or off while the swath is over the zone. The plan
+then dates the switch, and Marsad dates the arrival or departure of the swath: the difference
+measures the operator's choice, not the prediction.
+
+An edge is **cut** when the data take begins less than 10 s before its first instant over the
+zone, or ends less than 10 s after its last one. This reads the plan alone, never the
+prediction, so a bad prediction cannot remove itself from the measurement. Cut edges are left
+out of the timing metrics and reported in their own table. The pass still counts for recall.
+
 ## Metrics
 
-For matched pairs:
+For matched pairs, on the edges that are not cut:
 
 - `Δstart = predicted start - reference start`, `Δend = predicted end - reference end`, in
   seconds, signed.
@@ -84,6 +98,7 @@ The validation passes when all of these hold:
 | Median `|Δstart|` and median `|Δend|`, overall | ≤ 10 s |
 | 95th percentile of `|Δstart|` and `|Δend|`, overall | ≤ 30 s |
 | Recall, per satellite | ≥ 95 % |
+| Uncut starts, and uncut ends, overall | ≥ 10 each, otherwise the timing is not measured and the validation fails |
 
 Why these values: Sentinel ground speed is about 7 km/s, so 10 s is about 70 km along
 track, which is still well inside one swath crossing of the area; SGP4 with fresh elements
@@ -107,6 +122,21 @@ produced by one command (OP-38); the Markdown report is committed, the CSV file 
 - Results hold for this zone and period only.
 
 ## Changes
+
+**2.0, 24 December 2026, after the first measurement and before the next period.** The first
+measurement failed on the 95th percentile, and its
+[error analysis](validation/2026-12-pass-timing.md#error-analysis) gave the reasons for these
+changes. They were chosen knowing that result, so version 2.0 only counts for periods that
+start after it is merged: the period of 14 to 28 December keeps its verdict, FAIL. Read again
+with version 2.0 it would still fail, because of Sentinel-2C.
+
+- **Cut edges** are measured apart.
+- **Catalogue check.** The comparison with real Sentinel-2 acquisition times, announced since
+  version 1.0, is defined and done by the command (`--images`).
+- **Minimum sample** of 10 uncut starts and 10 uncut ends.
+- **Unchanged:** the time and recall thresholds, the zone, the satellites and the matching.
+  Sentinel-2C stays in, although it was 30 s away from its plan: if that happens again, the
+  validation can fail again.
 
 **1.2, 24 December 2026, after the first measurement.** The measurement is unchanged. The CSV
 file is no longer committed: ESA's

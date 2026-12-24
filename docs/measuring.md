@@ -19,6 +19,10 @@ marsad-validate-passes --start 2026-12-14 --days 14 \
 
 The command exits with 1 when a threshold is not met; the results are published either way.
 
+With `--images names.txt` (Sentinel-2 image names, one per line), the report also compares the
+planned start of each data take with the real one, which is in the names. It does not change
+the verdict.
+
 `marsad-check-concordance --days 30` makes a quicker check that needs no plan file: it pairs
 the predicted passes of the last 30 days with the images actually published in the
 Copernicus catalogue, both ways, and writes a Markdown report. See

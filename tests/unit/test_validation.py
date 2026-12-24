@@ -197,10 +197,50 @@ def test_match_allows_a_gap_up_to_120_s_only():
     assert not compare.match([_iv("A", 0, 10)], [_iv("A", 131, 140)])[0].matched
 
 
+def test_edges_where_the_recording_begins_or_ends_are_kept_apart():
+    # Recording from 0 to 300 s; the zone is crossed from 9 to 280 s: only the start is cut.
+    planned = compare.Interval(
+        "A",
+        T0 + timedelta(seconds=9),
+        T0 + timedelta(seconds=280),
+        recording_start=T0,
+        recording_end=T0 + timedelta(seconds=300),
+    )
+    assert planned.cut_start and not planned.cut_end
+    s = compare.stats([compare.Row("A", _iv("A", -21, 284), planned)], "all")
+    assert (s.abs_start, s.abs_end, s.abs_cut) == ([], [4.0], [30.0])
+    assert s.matched == 1 and s.recall == 1.0  # the pass itself still counts
+
+
+def test_an_edge_10_s_from_the_recording_is_not_cut():
+    planned = compare.Interval("A", T0 + timedelta(seconds=10), T0, recording_start=T0)
+    assert not planned.cut_start
+
+
+def test_no_verdict_with_too_few_uncut_edges():
+    few = compare.stats([compare.Row("A", _iv("A", 0, 60), _iv("A", 0, 60))] * 9, "all")
+    assert any("fewer than 10" in r for r in compare.verdict(few, [few]).reasons)
+
+
+def test_catalogue_offsets_count_each_data_take_once():
+    def planned(sat, seconds):
+        begin = datetime(2026, 12, 23, 6, 53, 33, tzinfo=UTC) + timedelta(seconds=seconds)
+        return compare.Interval(sat, begin, begin, recording_start=begin)
+
+    names = [
+        "S2C_MSIL2A_20261223T065311_N0512_R020_T40RCP_20261223T091500",
+        "S2C_MSIL2A_20261223T065311_N0512_R020_T40RCQ_20261223T091500.SAFE",
+        "S2B_MSIL1C_20261223T080000_N0512_R020_T40RCP_20261223T091500",  # far from any plan
+        "S1C_IW_GRDH_1SDV_20261223T021415_20261223T021440_006000_00C0A1_1234",
+    ]
+    reference = [planned("SENTINEL-2C", 0), planned("SENTINEL-2B", 0)]
+    assert compare.catalogue_offsets(reference, names) == {"SENTINEL-2C": [-22.0]}
+
+
 def test_verdict_applies_the_thresholds():
-    ok = compare.stats([compare.Row("A", _iv("A", 2, 62), _iv("A", 0, 60))], "all")
+    ok = compare.stats([compare.Row("A", _iv("A", 2, 62), _iv("A", 0, 60))] * 10, "all")
     assert compare.verdict(ok, [ok]).passed
-    late = compare.stats([compare.Row("A", _iv("A", 40, 100), _iv("A", 0, 60))], "all")
+    late = compare.stats([compare.Row("A", _iv("A", 40, 100), _iv("A", 0, 60))] * 10, "all")
     reasons = compare.verdict(late, [late]).reasons
     assert any("median" in r for r in reasons)
     assert any("95th" in r for r in reasons)
@@ -214,7 +254,8 @@ def test_verdict_applies_the_thresholds():
     assert any("recall" in r for r in compare.verdict(missed, [missed]).reasons)
 
 
-def test_command_writes_csv_and_report(tmp_path):
+def test_command_writes_csv_and_report(tmp_path, monkeypatch):
+    monkeypatch.setattr(compare, "MIN_EDGES", 3)  # 3 days hold too few passes for a verdict
     start = datetime(2026, 12, 13, tzinfo=UTC)
     takes = []
     for norad_id, key, name in [(S1C, "s1-iw", "SENTINEL-1C"), (S2B, "s2-msi", "SENTINEL-2B")]:
