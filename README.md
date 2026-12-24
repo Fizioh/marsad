@@ -27,6 +27,12 @@ Data is stored in PostgreSQL + PostGIS.
 > ([report](docs/validation/2026-12-pass-timing.md)). The data loaders run weekly against the live
 > services in CI. Not for navigation or legal use.
 
+![The Marsad map: a Sentinel-2C swath over the Strait of Hormuz on 23 December 2026, with the list and the timeline of the next passes](https://raw.githubusercontent.com/Fizioh/marsad/main/docs/images/map.webp)
+
+*The [map](web/README.md) that comes with Marsad, on real data: the Sentinel-2C pass of
+23 December 2026 at 07:01 UTC. Background: GEBCO_2026 Grid; boundaries: Flanders Marine
+Institute, Maritime Boundaries v12, with no legal value.*
+
 ## MCP tools
 
 | Tool | Input | Output |
