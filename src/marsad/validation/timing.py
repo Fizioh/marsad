@@ -30,6 +30,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 
 import numpy as np
+from shapely.affinity import translate
 from shapely.geometry.base import BaseGeometry
 
 from marsad.validation.plans import DataTake
@@ -138,8 +139,10 @@ def along_track(take: DataTake) -> AlongTrack:
 
 def interval_over_zone(take: DataTake, zone: BaseGeometry) -> tuple[datetime, datetime] | None:
     """First and last time the data take's footprint touches ``zone``, or None."""
-    part = take.footprint.intersection(zone)
-    if part.is_empty:
+    # Footprint longitudes may go past ±180°: look for the zone one turn away too.
+    parts = (take.footprint.intersection(translate(zone, turn)) for turn in (0.0, -360.0, 360.0))
+    part = next((p for p in parts if not p.is_empty), None)
+    if part is None:
         return None
     polygons = [g for g in getattr(part, "geoms", [part]) if g.geom_type == "Polygon"]
     if not polygons:
