@@ -1,4 +1,6 @@
 import json
+import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -184,4 +186,19 @@ def test_corrupt_cache_is_ignored(tmp_path):
     path.write_text("{not json")
     recorder = Recorder()
     fetch_tle(42063, client=recorder.client(), root=tmp_path, now=NOW)
+    assert len(recorder.requests) == 1
+
+
+def test_concurrent_requests_download_once(tmp_path):
+    class Slow(Recorder):
+        def __call__(self, request):
+            time.sleep(0.05)
+            return super().__call__(request)
+
+    recorder = Slow()
+    with recorder.client() as client, ThreadPoolExecutor(4) as pool:
+        futures = [
+            pool.submit(fetch_tle, 42063, client=client, root=tmp_path, now=NOW) for _ in range(4)
+        ]
+        assert {f.result().norad_id for f in futures} == {42063}
     assert len(recorder.requests) == 1
