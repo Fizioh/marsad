@@ -64,7 +64,7 @@ Updated at each release. Numbers are measured, not estimated; TBD until measured
 
 | Release | Period | Merged PRs | PRs reworked or rejected in review | Defects found by verification | Human hours | Agent cost |
 | --- | --- | --- | --- | --- | --- | --- |
-| 0.1.0 | TBD | TBD | TBD | TBD | TBD | TBD |
+| 0.1.0 | 13 to 24 December 2026 | 69 | not recorded (none closed without merging) | not recorded | not recorded | not recorded |
 
 ## AI assistance policy for contributors
 
