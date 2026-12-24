@@ -212,3 +212,4 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   wait for every background tile to load.
 - Map: satellites that pass many times (VIIRS sees the whole area about four times a day) no
   longer add up to a veil that hides the sea.
+- Map: the outlines of the catalogue images show with their list only, not over the passes.

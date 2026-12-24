@@ -123,8 +123,12 @@ describe("App", () => {
   it("switches to catalogue images and shows the chosen image's footprint", async () => {
     render(<App />);
     await screen.findByRole("list", { name: PASS_LIST });
-    expect(fake.sources.get("images")).toMatchObject({ features: [{ geometry: footprint }] });
+    // Not drawn over the passes.
+    expect(fake.sources.get("images")).toMatchObject({ features: [] });
     await userEvent.click(screen.getByLabelText("Catalogue images"));
+    await waitFor(() =>
+      expect(fake.sources.get("images")).toMatchObject({ features: [{ geometry: footprint }] }),
+    );
     expect(screen.getByText(/1 images in the 7 days up to/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: /SENTINEL-2B/ }));
     expect(screen.getByText("S2B_MSIL2A_20261212")).toBeInTheDocument();
