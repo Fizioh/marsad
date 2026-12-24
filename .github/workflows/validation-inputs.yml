@@ -1,0 +1,66 @@
+name: Validation inputs
+
+# Prints what a pass validation needs and cannot be fetched later: the orbital elements of
+# the eve of a period (docs/validation-protocol.md: saved at most 24 h before a Monday
+# 00:00 UTC), and the Sentinel-2 image names of the 14 days before, for `--images`. Copy
+# them from the job log into files; nothing is committed.
+
+on:
+  schedule:
+    - cron: "17 18 * * 0"
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/validation-inputs.yml
+
+permissions:
+  contents: read
+
+jobs:
+  inputs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Install
+        run: python -m pip install -e .
+      - name: Orbital elements (validation/elements-<Monday>.txt)
+        env:
+          MARSAD_DATA_DIR: ${{ runner.temp }}/marsad-data
+        run: |
+          python - <<'PY'
+          from datetime import UTC, datetime
+          from marsad.orbits.catalog import resolve_satellites
+          from marsad.orbits.celestrak import fetch_tle
+          from marsad.validation.run import DEFAULT_SATELLITES
+
+          print(f"# GP elements from CelesTrak, saved {datetime.now(UTC):%Y-%m-%dT%H:%MZ}")
+          for sat in resolve_satellites(list(DEFAULT_SATELLITES), status_source=None):
+              tle = fetch_tle(sat.norad_id)
+              print(sat.name, tle.line1, tle.line2, sep="\n")
+          PY
+      - name: Sentinel-2 image names, one per data take (--images)
+        if: always()
+        run: |
+          python - <<'PY'
+          from datetime import UTC, datetime, timedelta
+          from marsad.config import DEMO_BBOX
+          from marsad.images import search_images
+
+          end = datetime.now(UTC)
+          names = {}
+          # Day by day: one search returns at most 200 images.
+          for day in range(14):
+              stop = end - timedelta(days=day)
+              found = search_images(
+                  tuple(DEMO_BBOX), stop - timedelta(days=1), stop, ["sentinel-2"]
+              )
+              for image in found:
+                  satellite, _, start = image.id.split("_")[:3]
+                  names.setdefault((start, satellite), image.id)
+          assert names, "no Sentinel-2 image found: the catalogue query is probably wrong"
+          print("\n".join(names[key] for key in sorted(names)))
+          PY
