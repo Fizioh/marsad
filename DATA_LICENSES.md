@@ -25,6 +25,7 @@ None of these datasets is fit for navigation or for any purpose involving safety
 | [USGS LandsatLook catalogue](#usgs-landsatlook-stac-catalogue) | STAC API, Collection 2 level 2, live metadata | No restrictions (US public domain) | Allowed | Allowed; source statement requested | None stated; Marsad paces requests |
 | [NASA CMR-STAC (ASF), NISAR](#nasa-cmr-stac-alaska-satellite-facility-nisar) | `NISAR_L1_RSLC_PROVISIONAL_V1_1`, live metadata | NASA open data, without restriction | Allowed | Allowed | None stated; Marsad paces requests |
 | [NASA CMR-STAC (LAADS), VIIRS](#nasa-cmr-stac-laads-viirs) | `VJ102DNB_2.1`, `VJ202DNB_2.1`, live metadata | NASA open data, without restriction | Allowed | Allowed | None stated; Marsad paces requests |
+| [ESA acquisition plans](#esa-acquisition-plans) | KML files, for the pass validation only | ESA website terms | **Not allowed** | **Not allowed** | None stated |
 
 ## GEBCO Grid
 
@@ -237,6 +238,17 @@ None of these datasets is fit for navigation or for any purpose involving safety
 - **Note:** Suomi NPP is not supported: NOAA began deorbiting it on 1 December 2026.
 - **Official terms:** <https://earthdata.nasa.gov/learn/articles/nasa-earth-science-data-yours-use-fully-and-without-restrictions>
 - **Suomi NPP end:** <https://www.nesdis.noaa.gov/news/noaa-deorbit-the-suomi-npp-satellite-after-more-15-years-service>
+
+## ESA acquisition plans
+
+- **What:** the Sentinel-1 and Sentinel-2 acquisition plans (KML) of Sentinel Online, read by
+  `marsad-validate-passes` to check pass timing. No tool, API or map uses them.
+- **Terms:** the website's contents are for non-commercial use and may not be resold,
+  redistributed or used for derivative works without written authorisation. Read on
+  24 December 2026: <https://sentinels.copernicus.eu/web/sentinel/terms-conditions>
+- **In this repository:** no plan file and no planned time, only the statistics of the
+  comparison. Users download the plans from ESA themselves.
+- **Credit:** European Space Agency - ESA.
 
 ## Demonstration data in this repository
 

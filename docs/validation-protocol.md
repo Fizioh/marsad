@@ -1,9 +1,9 @@
 # Validation protocol for satellite passes
 
-- **Version:** 1.1
+- **Version:** 1.2
 - **Written:** 2026-12-13, before any measurement (OP-37). The measurement itself is OP-38.
-- **Changed:** 2026-12-24, still before any measurement, once the real plans could be read.
-  See [Changes](#changes).
+- **Changed:** 2026-12-24, version 1.1 before any measurement, once the real plans could be
+  read, then 1.2 after the first one, about publication only. See [Changes](#changes).
 - **Rule:** this protocol is fixed before the first run. Any change after a run is a new
   version of this file, with its date and the reason, and results are published for every
   version, including disappointing ones.
@@ -96,7 +96,7 @@ known bias of a few seconds at the Sentinel-1 near edge (issue #9).
 predicted start and end, reference start and end, match, deltas), and
 `validation/passes-<period start>.md` with the metrics table, the thresholds, pass/fail,
 the reference file names, the element epochs, the Marsad commit and the machine. Both are
-produced by one command (OP-38) and committed.
+produced by one command (OP-38); the Markdown report is committed, the CSV file is not.
 
 ## Known limits
 
@@ -107,6 +107,12 @@ produced by one command (OP-38) and committed.
 - Results hold for this zone and period only.
 
 ## Changes
+
+**1.2, 24 December 2026, after the first measurement.** The measurement is unchanged. The CSV
+file is no longer committed: ESA's
+[terms](https://sentinels.copernicus.eu/web/sentinel/terms-conditions) do not allow material
+from its website to be redistributed, and the rows hold planned times. Anyone can produce the
+file again with the command of the report.
 
 **1.1, 24 December 2026, before any measurement.** No threshold, metric, zone, satellite or
 period changed.

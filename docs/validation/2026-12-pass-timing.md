@@ -18,7 +18,7 @@ that from what ESA planned?
 ## Protocol
 
 [validation-protocol.md](../validation-protocol.md), version 1.1, committed before the first
-measurement. Its thresholds are those of version 1.0.
+measurement, with the thresholds of version 1.0. Version 1.2 only stops publishing the CSV file.
 
 - Reference: ESA acquisition plans, which come from mission planning and share none of
   Marsad's inputs
@@ -31,8 +31,10 @@ measurement. Its thresholds are those of version 1.0.
 
 | Source | Version or access date | Licence |
 | --- | --- | --- |
-| Sentinel-1 and Sentinel-2 acquisition plans, ESA | 5 files, downloaded on 2026-12-24; names and checksums in the [raw report](../../validation/passes-2026-12-14.md) | not redistributed here; download them from ESA |
+| Sentinel-1 and Sentinel-2 acquisition plans, ESA | 5 files, downloaded on 2026-12-24; names and checksums in the [raw report](../../validation/passes-2026-12-14.md) | ESA website terms: non-commercial use, no redistribution. Source: European Space Agency - ESA |
 | Orbital elements, Space-Track sets from public mirrors | saved on 2026-12-13, epochs 10 to 13 December: [elements-2026-12-14.txt](../../validation/elements-2026-12-14.txt) | see [DATA_LICENSES.md](../../DATA_LICENSES.md) |
+
+The per-pass rows hold planned times, so they are not published: the command writes them.
 
 Download the five files named in the raw report from the
 [Sentinel-1](https://sentinels.copernicus.eu/copernicus/sentinel-1/acquisition-plans) and
