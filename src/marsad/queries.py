@@ -126,7 +126,7 @@ def images_over(
     end: datetime | None = None,
     collections: Sequence[str] = ("sentinel-1", "sentinel-2"),
     max_cloud_cover: float | None = None,
-    limit: int = 50,
+    limit: int | None = 50,
     include_footprint: bool = False,
     *,
     image_source: ImageSource | None = None,

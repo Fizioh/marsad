@@ -18,6 +18,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Past passes over a large zone are checked against every image of the period, beyond the first
+  1000, instead of being listed as "no image" when their images were left out.
 - `available_images` keeps the newest images when more than 200 match, not the oldest, and
   accepts zones that cross the antimeridian.
 - Two requests that arrive together with an empty cache download the elements and status of

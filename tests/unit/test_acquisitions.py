@@ -202,3 +202,37 @@ def test_each_family_is_searched_on_its_own(tle_source):
         image_source=image_source,
     )
     assert seen == [["sentinel-1"], ["viirs"]]
+
+
+def test_every_image_is_found_beyond_the_limit_of_one_search(tle_source, monkeypatch):
+    monkeypatch.setattr("marsad.acquisitions.MAX_PAGES", 1)
+    monkeypatch.setattr("marsad.acquisitions.PAGE_SIZE", 3)
+    start, end = T0, T0 + timedelta(days=5)
+    arguments = {
+        "now": end + timedelta(days=10),
+        "tle_source": tle_source,
+        "status_source": _all_operational,
+    }
+    passes = check_passes(
+        DEMO_ZONE, start, end, ["sentinel-2"], image_source=lambda *a, **k: [], **arguments
+    )
+    # Two tiles for each pass, with the same time, as in a real catalogue.
+    catalogue = [
+        _image(p.passage.start, p.passage.satellite, f"{i}_{tile}")
+        for i, p in enumerate(passes)
+        for tile in "AB"
+    ]
+    assert len(catalogue) > 6
+    searches = []
+
+    def image_source(bbox, begin, stop, collections, *, limit, max_cloud_cover):
+        searches.append(stop)
+        found = [i for i in catalogue if begin <= i.acquired <= stop]
+        return sorted(found, key=lambda i: i.acquired)[-limit:]
+
+    results = check_passes(
+        DEMO_ZONE, start, end, ["sentinel-2"], image_source=image_source, **arguments
+    )
+    assert {r.status for r in results} == {"image_found"}
+    assert all(len(r.image_ids) == 2 for r in results)
+    assert len(searches) > 2
