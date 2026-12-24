@@ -44,7 +44,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   environment, `marsad-eval` (oracle and Anthropic API agents, scores per category) and
   a manual **Agent evaluation** workflow. See `docs/evals.md`.
 - One command to try the server: `uvx --from git+https://github.com/Fizioh/marsad
-  marsad-mcp` (and `uvx --from marsad marsad-mcp` after the first PyPI release). Orbital elements are
+  marsad-mcp` (and `uvx marsad` after the first PyPI release). Orbital elements are
   cached in `~/.cache/marsad` when no `data/` directory exists.
 - CI `package` job (build, `twine check`, the installed wheel tested over stdio) and a
   `Release` workflow that publishes version tags to PyPI with trusted publishing.
@@ -142,11 +142,15 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - MCP tool `available_images`: Sentinel images acquired over a zone in a period, from the
   Copernicus Data Space STAC catalogue (OP-52).
 - Release notes of v0.1.0 (draft, `docs/release-notes/v0.1.0.md`).
+- `server.json` and a manual **MCP registry** workflow to list the package in the official MCP
+  registry, `uvx marsad` as a second name of `marsad-mcp`, and ready entries for the other
+  directories (`docs/distribution.md`).
 
 ### Changed
 
 - The technical note covers Landsat, NISAR and VIIRS and the second monthly concordance.
-
+- Pushing a version tag publishes the Docker images but no longer updates a server: run the
+  **Deploy** workflow by hand for that.
 - The bathymetry loader streams tiles with `COPY` (raster WKB) and creates the indexes
   after the import, instead of one `INSERT` per tile.
 - Families (`sentinel-1`, `sentinel-2`) also leave out satellites that the CelesTrak

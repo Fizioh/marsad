@@ -56,6 +56,8 @@ dev = [
 ]
 
 [project.scripts]
+# Same name as the package, so that "uvx marsad" (what MCP registry clients run) works.
+marsad = "marsad.server:main"
 marsad-mcp = "marsad.server:main"
 marsad-api = "marsad.api:main"
 marsad-load-bathymetry = "marsad.loaders.bathymetry:main"

@@ -30,7 +30,7 @@ Once, before the first release:
 ## Cut the release
 
 1. On a branch `chore/release-x.y.z`:
-   - set `__version__` in `src/marsad/__init__.py`;
+   - set `__version__` in `src/marsad/__init__.py`, and check the versions in `server.json`;
    - in `CHANGELOG.md`, rename `[Unreleased]` to `[x.y.z] - YYYY-MM-DD`, add an empty
      `[Unreleased]` section above it and the comparison links at the bottom.
 2. Open a pull request titled `chore(release): x.y.z`, wait for CI, squash merge.
@@ -43,12 +43,14 @@ Once, before the first release:
    ```
 
    The `Release` workflow checks that the tag matches `__version__`, builds, and uploads
-   to PyPI. Then check `uvx --from marsad marsad-mcp --help` from a clean machine.
+   to PyPI. Then check `uvx marsad --help` from a clean machine.
    The same tag starts the `Deploy` workflow, which publishes the `marsad-mcp` and
-   `marsad-web` images to GHCR, then updates the server. Until the `production` environment
-   is set up ([deploy.md](deploy.md)), its `deploy` job fails; the PyPI upload does not
-   depend on it.
-4. Create the GitHub release from the tag, with `docs/release-notes/vx.y.z.md` as notes
+   `marsad-web` images to GHCR. It does not update a server: run `Deploy` by hand with the
+   version for that ([deploy.md](deploy.md)).
+4. Once the package is on PyPI, run the `MCP registry` workflow on the tag to list the
+   version in the official registry ([distribution.md](distribution.md)). A published
+   version cannot be changed there.
+5. Create the GitHub release from the tag, with `docs/release-notes/vx.y.z.md` as notes
    (or the changelog section of the version) and the link to the validation results.
 
 ## After the release
