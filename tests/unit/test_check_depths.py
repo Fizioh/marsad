@@ -44,7 +44,7 @@ def write_points(path, points):
 
 def test_reads_the_repository_control_points():
     points = read_control_points(REPO_POINTS)
-    assert len(points) == 15
+    assert len(points) == 20
     assert points[0] == ControlPoint("GIK01054", 58.103, 24.75, 1525.0)
 
 

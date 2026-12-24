@@ -21,7 +21,7 @@ and to scope the demonstration.
 
 ## `control_points.geojson`
 
-A GeoJSON FeatureCollection of 15 sea points inside the demonstration area whose water depth
+A GeoJSON FeatureCollection of 20 sea points inside the demonstration area whose water depth
 was measured independently of the bathymetry grids Marsad loads. It is the reference for
 validating `depth_at` (OP-26): for each point, the depth returned by Marsad is compared with
 `depth_m`. The latest results are in [docs/depth-check.md](../../docs/depth-check.md). Run the comparison with `marsad-check-depths` once the bathymetry is loaded
@@ -40,7 +40,7 @@ Properties of each Point:
 
 ### Provenance
 
-All points come from datasets published on [PANGAEA](https://www.pangaea.de), the
+Fifteen points come from datasets published on [PANGAEA](https://www.pangaea.de), the
 World Data Center for marine and environmental data. Each dataset gives the position
 (latitude, longitude) and the elevation of the sampling event (a negative number, here
 stored as a positive depth):
@@ -58,7 +58,14 @@ stored as a positive depth):
   area (M74/1b_943-4, PANGAEA.884084, about 500 m away) reports 789 m against 774 m, which
   gives an idea of the local variability.
 
-Every value was read on the PANGAEA dataset page on the `retrieved` date.
+Five points, `UAE coast 1` to `UAE coast 5`, are close to the shore of Sharjah, Ajman and Umm
+al Quwain. They are the water sampling sites of a phytoplankton survey made from 2020 to
+2022, published with their position and maximum depth in Table 1 of Solovieva et al. (2025),
+[doi:10.3389/fmars.2025.1638235](https://doi.org/10.3389/fmars.2025.1638235), an open access
+article under the Creative Commons Attribution License (CC BY). The four other sites of the
+table have no published depth and are left out.
+
+Every value was read on the dataset or article page on the `retrieved` date.
 
 ### Known limits
 
@@ -72,14 +79,16 @@ Every value was read on the PANGAEA dataset page on the `retrieved` date.
 - **Independence.** These soundings are independent measurements, but old cruise data can
   be among the inputs compiled into GEBCO. A close match therefore shows that Marsad reads
   the grid correctly, not that GEBCO is accurate.
-- **Coverage gaps.** The Persian Gulf points are 40 to 80 km offshore, in the open Gulf
-  west of Musandam. We could not verify any point with a citable published depth close to
-  the Sharjah coast itself, nor any port authority or chart depth with an exact position.
-  Near-shore points should be added when a citable source is found.
+- **Near-shore points.** The article behind the `UAE coast` points does not say how the depth
+  was measured, nor correct it for the tide, and gives one maximum depth over several visits.
+  At 4 to 14 m of water, a metre or two is a large relative difference: read these points in
+  metres, not in percent.
+- **Coverage gaps.** The other Persian Gulf points are 40 to 80 km offshore, in the open Gulf
+  west of Musandam. No port authority or chart depth with an exact position was found.
 
 ## Licence
 
 `demo_area.geojson` and this README are released under the repository licence
 (Apache 2.0). The positions and depths in `control_points.geojson` are facts taken from the
-cited PANGAEA datasets (CC BY 3.0 / CC BY 4.0); keep the citations when reusing them. See
+cited PANGAEA datasets (CC BY 3.0 / CC BY 4.0) and from Solovieva et al. (2025, CC BY); keep the citations when reusing them. See
 [DATA_LICENSES.md](../../DATA_LICENSES.md).

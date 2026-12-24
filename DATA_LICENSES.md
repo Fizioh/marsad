@@ -241,5 +241,5 @@ None of these datasets is fit for navigation or for any purpose involving safety
 ## Demonstration data in this repository
 
 `data/demo/` is the only data versioned here. It contains a polygon drawn for Marsad and a
-list of depth control points taken from published PANGAEA datasets, each licensed under
-CC BY 3.0 or CC BY 4.0 and cited point by point. See [data/demo/README.md](data/demo/README.md).
+list of depth control points taken from published PANGAEA datasets (CC BY 3.0 or CC BY 4.0)
+and from one open access article (Solovieva et al. 2025, CC BY), each cited point by point. See [data/demo/README.md](data/demo/README.md).
