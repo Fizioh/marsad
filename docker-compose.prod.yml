@@ -26,10 +26,11 @@ services:
     image: ghcr.io/fizioh/marsad-web:${MARSAD_VERSION:?set MARSAD_VERSION}
     environment:
       MARSAD_DOMAIN: ${MARSAD_DOMAIN:?set MARSAD_DOMAIN in .env}
+    # Host ports; the CI job moves them off 80/443, which the runner may already use.
     ports:
-      - "80:80"
-      - "443:443"
-      - "443:443/udp"
+      - "${MARSAD_HTTP_PORT:-80}:80"
+      - "${MARSAD_HTTPS_PORT:-443}:443"
+      - "${MARSAD_HTTPS_PORT:-443}:443/udp"
     volumes:
       - caddy-data:/data
       - caddy-config:/config

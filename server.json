@@ -1,0 +1,40 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.Fizioh/marsad",
+  "title": "Marsad",
+  "description": "Which satellite sees which sea area, and when: passes, images, depths and maritime zones.",
+  "repository": {
+    "url": "https://github.com/Fizioh/marsad",
+    "source": "github"
+  },
+  "websiteUrl": "https://github.com/Fizioh/marsad",
+  "version": "0.1.0",
+  "packages": [
+    {
+      "registryType": "pypi",
+      "identifier": "marsad",
+      "version": "0.1.0",
+      "runtimeHint": "uvx",
+      "transport": { "type": "stdio" },
+      "environmentVariables": [
+        {
+          "name": "MARSAD_DATA_DIR",
+          "description": "Where orbital elements are cached (default: ~/.cache/marsad)"
+        },
+        {
+          "name": "POSTGRES_HOST",
+          "description": "PostGIS server with the loaded depths and maritime zones; passes and images work without it"
+        },
+        {
+          "name": "POSTGRES_PORT",
+          "description": "Port of that server (default: 5432)"
+        },
+        {
+          "name": "MARSAD_READER_PASSWORD",
+          "description": "Password of its read-only account, marsad_reader",
+          "isSecret": true
+        }
+      ]
+    }
+  ]
+}

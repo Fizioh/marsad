@@ -1,5 +1,7 @@
 # Marsad
 
+<!-- mcp-name: io.github.Fizioh/marsad -->
+
 [![CI](https://github.com/Fizioh/marsad/actions/workflows/ci.yml/badge.svg)](https://github.com/Fizioh/marsad/actions/workflows/ci.yml)
 [![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 
@@ -184,8 +186,8 @@ changing the code with `docker compose up -d --wait --build`. Behind a proxy tha
 intercepts TLS, give pip its CA bundle as a build secret:
 `docker build --secret id=pip_cert,src=/path/to/ca.pem -t marsad-mcp:local .`
 
-To deploy the demonstration on a server (Caddy with HTTPS, published images, deployment on
-a version tag), see [docs/deploy.md](docs/deploy.md).
+To deploy the demonstration on a server (Caddy with HTTPS, published images, deployment by
+hand), see [docs/deploy.md](docs/deploy.md).
 
 To back up and restore the database (`db/backup.sh`, `db/restore.sh`, daily timer), see
 [docs/backup.md](docs/backup.md).

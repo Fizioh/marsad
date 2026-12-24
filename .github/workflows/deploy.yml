@@ -1,8 +1,8 @@
 name: Deploy
 
-# Builds the images of a version, publishes them to GHCR and updates the demonstration
-# server. Runs when a version tag (vX.Y.Z) is pushed, or by hand for a given version (to
-# roll back, run it with the previous one). The server and its credentials live in the
+# Builds the images of a version and publishes them to GHCR when a version tag (vX.Y.Z) is
+# pushed. Run by hand for a given version, it also updates the server (to roll back, run it
+# with the previous one). The server and its credentials live in the
 # "production" environment's secrets, never in the repository: see docs/deploy.md.
 
 on:
@@ -59,6 +59,8 @@ jobs:
           docker push "ghcr.io/fizioh/marsad-web:$VERSION"
 
   deploy:
+    # By hand only: a release must not put the open API online by itself (issue #20).
+    if: github.event_name == 'workflow_dispatch'
     needs: images
     runs-on: ubuntu-latest
     environment:
