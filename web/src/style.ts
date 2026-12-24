@@ -87,15 +87,31 @@ export function bboxPolygon([west, south, east, north]: [number, number, number,
   };
 }
 
-/** Footprints of passes as a FeatureCollection, with the sensor as a property. */
+/**
+ * Opacity of a swath: at most ``alone``, less when its sensor passes many times. VIIRS sees
+ * the whole area at each of its dozen passes in 3 days: added up, they would hide the sea.
+ */
+function swathOpacity(alone: number): ExpressionSpecification {
+  return ["min", alone, ["/", 0.3, ["get", "passes"]]];
+}
+
+/** Footprints of passes as a FeatureCollection, with their sensor and how often it passes. */
 export function footprintFeatures(
   passes: { sensor: string; footprint: GeoJSON.Polygon | GeoJSON.MultiPolygon | null }[],
 ): GeoJSON.FeatureCollection {
+  const count = new Map<string, number>();
+  for (const { sensor } of passes) count.set(sensor, (count.get(sensor) ?? 0) + 1);
   return {
     type: "FeatureCollection",
     features: passes.flatMap((pass) =>
       pass.footprint
-        ? [{ type: "Feature" as const, geometry: pass.footprint, properties: { sensor: pass.sensor } }]
+        ? [
+            {
+              type: "Feature" as const,
+              geometry: pass.footprint,
+              properties: { sensor: pass.sensor, passes: count.get(pass.sensor) ?? 1 },
+            },
+          ]
         : [],
     ),
   };
@@ -150,7 +166,7 @@ export function mapStyle(): StyleSpecification {
         id: "swaths",
         type: "fill",
         source: "footprints",
-        paint: { "fill-color": "#ffffff", "fill-opacity": 0.08 },
+        paint: { "fill-color": "#ffffff", "fill-opacity": swathOpacity(0.08) },
       },
       {
         id: "image-footprints",

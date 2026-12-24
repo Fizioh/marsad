@@ -210,3 +210,5 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Map on a phone: the map, the timeline and the panel sit one under the other; the panels used
   to cover the area shown. On a wide screen the map is fitted beside them. The passes no longer
   wait for every background tile to load.
+- Map: satellites that pass many times (VIIRS sees the whole area about four times a day) no
+  longer add up to a veil that hides the sea.

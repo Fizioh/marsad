@@ -55,7 +55,7 @@ describe("mapStyle", () => {
 });
 
 describe("footprintFeatures", () => {
-  it("keeps passes with a footprint and tags them with the sensor", () => {
+  it("keeps passes with a footprint and tags them with the sensor and its number of passes", () => {
     const square: GeoJSON.Polygon = {
       type: "Polygon",
       coordinates: [
@@ -70,9 +70,13 @@ describe("footprintFeatures", () => {
     const collection = footprintFeatures([
       { sensor: "s1-iw", footprint: square },
       { sensor: "s2-msi", footprint: null },
+      { sensor: "viirs", footprint: square },
+      { sensor: "viirs", footprint: square },
     ]);
-    expect(collection.features).toHaveLength(1);
-    expect(collection.features[0]?.properties).toEqual({ sensor: "s1-iw" });
+    expect(collection.features).toHaveLength(3);
+    expect(collection.features[0]?.properties).toEqual({ sensor: "s1-iw", passes: 1 });
+    // Frequent passes are drawn lighter, so that together they do not hide the map.
+    expect(collection.features[1]?.properties).toEqual({ sensor: "viirs", passes: 2 });
   });
 });
 
