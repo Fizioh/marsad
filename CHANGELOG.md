@@ -173,6 +173,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Map: a point south of the equator or west of Greenwich is written with S and W instead of a
+  minus sign before N and E.
 - The README's relative links work on the PyPI page: they are made absolute at build time.
 - `marsad-eval` run outside a clone of the repository says that it needs one instead of
   failing with a traceback, and the **Agent evaluation** workflow says when the
