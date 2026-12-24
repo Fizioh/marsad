@@ -33,11 +33,11 @@ describe("SharePanel", () => {
   it("says why there is no MCP call", () => {
     render(
       <SharePanel
-        view={{ day: "2026-12-14", satellites: ["sentinel-2"], list: "checks" }}
+        view={{ day: "2026-12-14", satellites: [], list: "checks" }}
         location={PAGE}
       />,
     );
     expect(screen.queryByLabelText("MCP call")).not.toBeInTheDocument();
-    expect(screen.getByText(/no MCP tool yet/)).toBeInTheDocument();
+    expect(screen.getByText(/Choose a satellite/)).toBeInTheDocument();
   });
 });

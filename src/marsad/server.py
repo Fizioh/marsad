@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import logging
 from collections.abc import Callable
+from datetime import UTC, datetime
 from typing import Annotated, Any
 
 import psycopg
@@ -20,6 +21,7 @@ from mcp.types import ToolAnnotations
 from pydantic import AwareDatetime, Field
 
 from marsad import __version__, db
+from marsad.acquisitions import MAX_CHECK_DAYS, PassAcquisition, check_passes
 from marsad.auth import AuthConfig, AuthConfigError, IntrospectionTokenVerifier
 from marsad.bathymetry import DepthResult, depth_at
 from marsad.images import Image
@@ -27,6 +29,7 @@ from marsad.orbits.satcat import StatusSource
 from marsad.passes import MAX_HORIZON_DAYS, Pass
 from marsad.passes.api import TLESource
 from marsad.queries import (
+    DEFAULT_IMAGE_PERIOD,
     EXPECTED_ERRORS,
     MAX_IMAGES,
     MAX_SATELLITES,
@@ -41,11 +44,12 @@ from marsad.zones import ZoneResult, maritime_zone_at
 logger = logging.getLogger(__name__)
 
 INSTRUCTIONS = """\
-Marsad answers four questions about the ocean from open data:
+Marsad answers five questions about the ocean from open data:
 - next_passes: when Sentinel-1 or NISAR (radar), Sentinel-2 or Landsat 8/9 (optical), or
   VIIRS on NOAA-20/21 (day and night, sees ship lights) swaths will cover a sea area.
 - available_images: which Sentinel, Landsat, NISAR or VIIRS images were actually acquired
   over a sea area (Copernicus Data Space, USGS LandsatLook and NASA CMR catalogues).
+- past_passes: which past passes over a sea area produced an image, and which did not.
 - depth_at: water depth at a point (GEBCO bathymetry).
 - maritime_zone_at: the EEZ or territorial sea containing a point, land, or high seas.
 Coordinates are WGS84 longitude and latitude in degrees. Times are UTC.
@@ -246,6 +250,65 @@ def create_server(
             return _call(run)
         except ValueError as exc:
             raise ToolError(str(exc)) from exc
+
+    @server.tool(name="past_passes", title="Past passes and their images", annotations=READ_ONLY)
+    def past_passes_tool(
+        zone: Annotated[
+            dict[str, Any] | Annotated[str, Field(max_length=MAX_ZONE_NAME_LENGTH)],
+            Field(
+                description=(
+                    "Sea area: a GeoJSON Polygon or MultiPolygon (geometry or Feature) in "
+                    "WGS84 lon/lat, or the name of a loaded maritime zone. "
+                    f"At most {MAX_ZONE_AREA_DEG2:.0f} square degrees."
+                )
+            ),
+        ],
+        satellites: Annotated[
+            list[str],
+            Field(
+                min_length=1,
+                max_length=MAX_SATELLITES,
+                description="Satellites or families, as for next_passes.",
+            ),
+        ] = ["sentinel-1", "sentinel-2"],  # noqa: B006 - copied by pydantic per call
+        start: Annotated[
+            AwareDatetime | None,
+            Field(
+                description=(
+                    "Start of the period, ISO 8601 with a time zone; default 7 days before "
+                    f"its end. At most {MAX_CHECK_DAYS} days."
+                )
+            ),
+        ] = None,
+        end: Annotated[
+            AwareDatetime | None,
+            Field(description="End of the period, not in the future; default now."),
+        ] = None,
+    ) -> list[PassAcquisition]:
+        """List the past passes over a sea area, each with the images taken during it.
+
+        Answers 'was the area really imaged?': next_passes only gives opportunities, and a
+        satellite does not record all of them. ``status`` is 'image_found' (the catalogue
+        ids are in ``image_ids``), 'no_image', or 'not_yet_published' when the pass is too
+        recent for its images to be in the catalogue (48 hours, 45 days for NISAR). Use
+        available_images for the details of the images. Sorted by start time.
+        """
+
+        def run() -> list[PassAcquisition]:
+            now = datetime.now(UTC)
+            stop = end or now
+            return check_passes(
+                zone,
+                start or stop - DEFAULT_IMAGE_PERIOD,
+                stop,
+                satellites,
+                now=now,
+                tle_source=tle_source,
+                status_source=status_source,
+                image_source=image_source,
+            )
+
+        return _call(run)
 
     @server.tool(name="depth_at", title="Depth at a point", annotations=READ_ONLY)
     def depth_at_tool(longitude: Longitude, latitude: Latitude) -> DepthResult:

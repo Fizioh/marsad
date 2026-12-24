@@ -25,7 +25,7 @@ TypeScript, Vite and [MapLibre GL JS](https://maplibre.org/). It shows:
 - a shareable view: the day, satellites and list shown are kept in the address
   (`?day=2026-12-14&sat=sentinel-1,sentinel-2&list=passes`), so a link reopens the same
   map. "Share this view" gives that link and the MCP call (`next_passes` or
-  `available_images`) that gets the same answer from the Marsad MCP server.
+  `available_images` or `past_passes`) that gets the same answer from the Marsad MCP server.
 
 Both layers are drawn from the publishers' own services, so Marsad serves no copy of
 their data (see [DATA_LICENSES.md](../DATA_LICENSES.md)).

@@ -69,6 +69,7 @@ def test_stdio_server_lists_tools_and_answers(server_params):
     assert {t.name for t in tools.tools} == {
         "next_passes",
         "available_images",
+        "past_passes",
         "depth_at",
         "maritime_zone_at",
     }
