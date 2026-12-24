@@ -26,9 +26,7 @@ vi.mock("maplibre-gl", () => {
     remove() {}
   }
   class Control {}
-  return {
-    default: { Map: FakeMap, NavigationControl: Control, ScaleControl: Control },
-  };
+  return { Map: FakeMap, NavigationControl: Control, ScaleControl: Control };
 });
 
 import App from "./App";

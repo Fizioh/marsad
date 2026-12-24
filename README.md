@@ -135,6 +135,9 @@ the `api` extra (`pip install -e ".[api]"`), then `marsad-api --host 127.0.0.1 -
 (or the `api` service of [Docker Compose](#run-with-docker)). The OpenAPI description is at
 `/openapi.json`, browsable at `/docs`.
 
+The API has no authentication: keep it on a private network, or behind a proxy that adds
+authentication and rate limiting ([ADR-0003](docs/adr/0003-keep-the-open-api-private.md)).
+
 | Endpoint | Answer |
 | --- | --- |
 | `GET /v1/depth?lon=56.5&lat=25.5` | as `depth_at` |
@@ -278,8 +281,8 @@ Work is split into blocks. Each block ends with a review before the next one sta
   from CelesTrak elements, swath model, passes over a polygon; the MCP tools, with input
   validation and request limits; optional OAuth tokens over HTTP.
 - Still open: the published validation against ESA acquisition plans
-  ([docs/validation-protocol.md](docs/validation-protocol.md)), the public demo, and the
-  PyPI release ([docs/releasing.md](docs/releasing.md)).
+  ([docs/validation-protocol.md](docs/validation-protocol.md)) and the PyPI release
+  ([docs/releasing.md](docs/releasing.md)).
 
 **Block 2: map and image catalogue (merged ahead of v0.1.0, which includes it)**
 - Done: read-only HTTP API on top of the same functions; 2D MapLibre map with bathymetry,
@@ -355,7 +358,7 @@ to end tests:
 | Unit | `tests/unit/`, `tests/test_*.py` | nothing: HTTP is mocked, orbital elements come from `tests/fixtures/`, SATCAT status from a pre-filled cache | `pytest -m "not integration"` |
 | Integration | `tests/integration/` | PostGIS from Docker Compose | `pytest -m integration` |
 | End to end | `tests/e2e/` | PostGIS from Docker Compose for the loader tests; nothing for the MCP server over stdio; the `mcp` and `api` Compose services with `MARSAD_MCP_URL` and `MARSAD_API_URL` for the MCP server and the API over HTTP | `pytest -m e2e` |
-| Map (unit and component) | `web/src/*.test.ts(x)` | Node.js 20+: map style, API client and React components with a fake map, `fetch` is faked | `cd web && npm test` |
+| Map (unit and component) | `web/src/*.test.ts(x)` | Node.js 20.19+ or 22.13+: map style, API client and React components with a fake map, `fetch` is faked | `cd web && npm test` |
 | Map (end to end) | `web/e2e/` | Chromium from Playwright: the built map in a real browser, the API and map services answered by the test | `cd web && npm run test:e2e` |
 
 Integration tests load small synthetic rasters and polygons and call the lookups, directly
@@ -457,7 +460,7 @@ the point.
 
 ### Checking depths against the control points
 
-`data/demo/control_points.geojson` holds 15 sea points whose depth was measured
+`data/demo/control_points.geojson` holds 20 sea points whose depth was measured
 independently of GEBCO (see [data/demo/README.md](data/demo/README.md) for their sources
 and limits; the latest results on GEBCO_2026 are in [docs/depth-check.md](docs/depth-check.md)).
 Once the bathymetry is loaded, compare `depth_at` with them:

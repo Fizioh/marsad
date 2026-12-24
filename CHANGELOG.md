@@ -35,7 +35,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   this view" gives the link and the equivalent MCP call (`next_passes` or
   `available_images`).
 - Five depth control points in the Persian Gulf, west of Musandam (R.V. Meteor 1965,
-  PANGAEA.509839), for 15 in all.
+  PANGAEA.509839).
+- Five depth control points close to the shore of Sharjah, Ajman and Umm al Quwain (Solovieva
+  et al. 2025), for 20 in all.
 - `db/backup.sh` and `db/restore.sh`: dated dumps of the `marsad` schema with a
   checksum and retention, restore in one transaction with the read-only grants, a daily
   systemd timer, and the whole procedure replayed on real data by the live data check.

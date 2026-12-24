@@ -100,8 +100,9 @@ Playwright test of the built map in Chromium. All of them run on every pull requ
   requests are paced.
 - **Projection.** Web Mercator stretches swaths at high latitudes. This is acceptable on
   the demonstration area, less so elsewhere.
-- **Open HTTP endpoints.** The API and the MCP server over HTTP have no authentication
-  yet. The demonstration stays offline until that decision is taken (issue #20).
+- **Open HTTP endpoints.** The API has no authentication, and the MCP server over HTTP only
+  checks tokens when told to. The stack is meant for private networks
+  ([ADR-0003](adr/0003-keep-the-open-api-private.md)).
 
 ## Where to go next
 

@@ -270,6 +270,96 @@
           26.2
         ]
       }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "UAE coast 1",
+        "depth_m": 4.5,
+        "description": "Water sampling site \"Location 1\" of a seasonal phytoplankton survey of the UAE coast, close to the shore, sampled 2020-2022; the depth is the maximum depth published for the site.",
+        "source": "Solovieva, N., Medhat, D., Samara, F., Saburova, M. (2025): Inter-seasonal phytoplankton dynamics in the UAE coastal waters (Table 1). Frontiers in Marine Science 12, https://doi.org/10.3389/fmars.2025.1638235",
+        "source_url": "https://doi.org/10.3389/fmars.2025.1638235",
+        "retrieved": "2026-12-24"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          55.51778,
+          25.519
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "UAE coast 2",
+        "depth_m": 13.9,
+        "description": "Water sampling site \"Location 2\" of a seasonal phytoplankton survey of the UAE coast, farthest offshore site, sampled 2020-2022; the depth is the maximum depth published for the site.",
+        "source": "Solovieva, N., Medhat, D., Samara, F., Saburova, M. (2025): Inter-seasonal phytoplankton dynamics in the UAE coastal waters (Table 1). Frontiers in Marine Science 12, https://doi.org/10.3389/fmars.2025.1638235",
+        "source_url": "https://doi.org/10.3389/fmars.2025.1638235",
+        "retrieved": "2026-12-24"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          55.47389,
+          25.51983
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "UAE coast 3",
+        "depth_m": 9.6,
+        "description": "Water sampling site \"Location 3\" of a seasonal phytoplankton survey of the UAE coast, close to Hamriyah Port, Sharjah, sampled 2020-2022; the depth is the maximum depth published for the site.",
+        "source": "Solovieva, N., Medhat, D., Samara, F., Saburova, M. (2025): Inter-seasonal phytoplankton dynamics in the UAE coastal waters (Table 1). Frontiers in Marine Science 12, https://doi.org/10.3389/fmars.2025.1638235",
+        "source_url": "https://doi.org/10.3389/fmars.2025.1638235",
+        "retrieved": "2026-12-24"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          55.48342,
+          25.48561
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "UAE coast 4",
+        "depth_m": 9.8,
+        "description": "Water sampling site \"Location 4\" of a seasonal phytoplankton survey of the UAE coast, off Ajman and Sharjah, sampled 2020-2022; the depth is the maximum depth published for the site.",
+        "source": "Solovieva, N., Medhat, D., Samara, F., Saburova, M. (2025): Inter-seasonal phytoplankton dynamics in the UAE coastal waters (Table 1). Frontiers in Marine Science 12, https://doi.org/10.3389/fmars.2025.1638235",
+        "source_url": "https://doi.org/10.3389/fmars.2025.1638235",
+        "retrieved": "2026-12-24"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          55.38253,
+          25.429
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "UAE coast 5",
+        "depth_m": 13.2,
+        "description": "Water sampling site \"Location 5\" of a seasonal phytoplankton survey of the UAE coast, near the port of Sharjah, sampled 2020-2022; the depth is the maximum depth published for the site.",
+        "source": "Solovieva, N., Medhat, D., Samara, F., Saburova, M. (2025): Inter-seasonal phytoplankton dynamics in the UAE coastal waters (Table 1). Frontiers in Marine Science 12, https://doi.org/10.3389/fmars.2025.1638235",
+        "source_url": "https://doi.org/10.3389/fmars.2025.1638235",
+        "retrieved": "2026-12-24"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          55.35886,
+          25.37333
+        ]
+      }
     }
   ]
 }
