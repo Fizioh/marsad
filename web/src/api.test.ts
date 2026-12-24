@@ -4,6 +4,7 @@ import {
   ApiError,
   describeDepth,
   describeZone,
+  describeImages,
   fetchImages,
   fetchPasses,
   fetchTracks,
@@ -116,6 +117,19 @@ describe("fetchPasses", () => {
     const fetcher = (async () => json({ detail: "unknown satellite 'x'" }, 422)) as typeof fetch;
     await expect(fetchPasses(zone, "2026-12-14", ["x"], 3, fetcher)).rejects.toThrow(
       "unknown satellite",
+    );
+  });
+});
+
+describe("describeImages", () => {
+  it("counts the images", () => {
+    expect(describeImages(0, "2026-12-14")).toBe("0 images in the 7 days up to 2026-12-14");
+    expect(describeImages(1, "2026-12-14")).toBe("1 image in the 7 days up to 2026-12-14");
+  });
+
+  it("says when older images are left out", () => {
+    expect(describeImages(100, "2026-12-14")).toMatch(
+      /^The newest 100 images of the 7 days up to 2026-12-14\. Older ones are not listed/,
     );
   });
 });

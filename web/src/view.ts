@@ -2,7 +2,7 @@
  * What the map shows, as a link anyone can open and as the MCP call an agent can make to get
  * the same answer. Kept apart from the components so it is tested without a browser.
  */
-import { CHECK_DAYS, IMAGE_DAYS, utcToday } from "./api";
+import { CHECK_DAYS, IMAGE_DAYS, IMAGE_LIMIT, utcToday } from "./api";
 import { DEMO_BBOX } from "./config";
 import { bboxPolygon } from "./style";
 
@@ -111,7 +111,7 @@ export function mcpCall(view: ViewState, now = new Date()): McpCall | null {
         start: start.toISOString().replace(".000Z", "Z"),
         end: end.toISOString().replace(".000Z", "Z"),
         collections: view.satellites,
-        limit: 100,
+        limit: IMAGE_LIMIT,
       },
     };
   }

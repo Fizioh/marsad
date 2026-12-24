@@ -129,7 +129,7 @@ describe("App", () => {
     await waitFor(() =>
       expect(fake.sources.get("images")).toMatchObject({ features: [{ geometry: footprint }] }),
     );
-    expect(screen.getByText(/1 images in the 7 days up to/)).toBeInTheDocument();
+    expect(screen.getByText(/1 image in the 7 days up to/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: /SENTINEL-2B/ }));
     expect(screen.getByText("S2B_MSIL2A_20261212")).toBeInTheDocument();
     await waitFor(() => expect(fake.fitBounds).toEqual([[55, 23, 57, 25]]));
