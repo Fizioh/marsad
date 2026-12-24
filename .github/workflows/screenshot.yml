@@ -1,0 +1,51 @@
+name: Screenshot (temporary branch, never merged)
+on:
+  push:
+    branches: [chore/readme-screenshot]
+permissions:
+  contents: read
+jobs:
+  shot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: { python-version: "3.13" }
+      - uses: actions/setup-node@v7
+        with: { node-version: "22", cache: npm, cache-dependency-path: web/package-lock.json }
+      - run: pip install -e ".[api]" pillow
+      - run: cd web && npm ci && npx playwright install --with-deps chromium && npm run build
+      - name: Shoot
+        env:
+          MARSAD_CORS_ORIGINS: http://127.0.0.1:4173
+        run: |
+          marsad-api --host 127.0.0.1 --port 8080 > api.log 2>&1 &
+          cd web
+          npx vite preview --host 127.0.0.1 --port 4173 --strictPort > /dev/null 2>&1 &
+          sleep 5
+          cat > shot.mjs <<'JS'
+          import { chromium } from "@playwright/test";
+          const browser = await chromium.launch();
+          const page = await browser.newPage({ viewport: { width: 1360, height: 820 }, deviceScaleFactor: 1.5 });
+          page.on("console", (m) => m.type() === "error" && console.log("console:", m.text()));
+          await page.goto("http://127.0.0.1:4173/?day=2026-12-23&sat=sentinel-1,sentinel-2&list=passes");
+          await page.waitForTimeout(25000);
+          await page.screenshot({ path: "a.png" });
+          const items = page.locator("aside li button, section li button, li button");
+          console.log("items", await items.count());
+          if (await items.count()) { await items.nth(1).click(); await page.waitForTimeout(12000); }
+          await page.screenshot({ path: "b.png" });
+          await browser.close();
+          JS
+          node shot.mjs
+          python - <<'PY'
+          import base64
+          from PIL import Image
+          for n in "ab":
+              Image.open(f"{n}.png").convert("RGB").save(f"{n}.webp", quality=82, method=6)
+              data = base64.b64encode(open(f"{n}.webp", "rb").read()).decode()
+              for i in range(0, len(data), 1000):
+                  print(f"IMG{n} {data[i:i+1000]}")
+          PY
+          tail -20 ../api.log
