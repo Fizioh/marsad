@@ -1,4 +1,4 @@
-# Deploying the demonstration
+# Deploying the stack on a server
 
 A deployment is the Docker Compose stack of the repository on one server, with
 `docker-compose.prod.yml` on top:
@@ -13,8 +13,10 @@ A deployment is the Docker Compose stack of the repository on one server, with
 
 The map calls the API on the same origin, so no cross-origin access is allowed.
 
-> The demonstration is not to be put online before the decision on access to the HTTP
-> endpoints (issue #20): as it stands, anyone can call the API and the MCP server.
+> **Private networks only.** As it stands, anyone who reaches this server can call the API
+> and the MCP server. Keep it behind a VPN or a firewall, or put a proxy with authentication
+> and rate limiting in front. The public service is the hosted version, not this stack
+> ([ADR-0003](adr/0003-keep-the-open-api-private.md)).
 
 ## Deploy a version
 

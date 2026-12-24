@@ -135,6 +135,9 @@ the `api` extra (`pip install -e ".[api]"`), then `marsad-api --host 127.0.0.1 -
 (or the `api` service of [Docker Compose](#run-with-docker)). The OpenAPI description is at
 `/openapi.json`, browsable at `/docs`.
 
+The API has no authentication: keep it on a private network, or behind a proxy that adds
+authentication and rate limiting ([ADR-0003](docs/adr/0003-keep-the-open-api-private.md)).
+
 | Endpoint | Answer |
 | --- | --- |
 | `GET /v1/depth?lon=56.5&lat=25.5` | as `depth_at` |
@@ -278,8 +281,8 @@ Work is split into blocks. Each block ends with a review before the next one sta
   from CelesTrak elements, swath model, passes over a polygon; the MCP tools, with input
   validation and request limits; optional OAuth tokens over HTTP.
 - Still open: the published validation against ESA acquisition plans
-  ([docs/validation-protocol.md](docs/validation-protocol.md)), the public demo, and the
-  PyPI release ([docs/releasing.md](docs/releasing.md)).
+  ([docs/validation-protocol.md](docs/validation-protocol.md)) and the PyPI release
+  ([docs/releasing.md](docs/releasing.md)).
 
 **Block 2: map and image catalogue (target v0.2.0)**
 - Done: read-only HTTP API on top of the same functions; 2D MapLibre map with bathymetry,
