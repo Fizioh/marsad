@@ -9,6 +9,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Map: the listed passes can be saved as a calendar file (`.ics`).
 - MCP tool `past_passes`: the past passes over a sea area, each with the images taken during it,
   as the HTTP API already gave. The map's "Share this view" offers this call for its
   last-30-days list.

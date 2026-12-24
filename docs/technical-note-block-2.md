@@ -19,7 +19,7 @@ On top of them:
   antimeridian (`GET /v1/tracks`).
 - **Passes** over the area for three days from that day, in a list with their swath
   drawn on the map. Selecting a pass highlights it and zooms to it (`POST /v1/passes`
-  with footprints).
+  with footprints). The list can be saved as a calendar file (`.ics`).
 - **Catalogue images** of the 7 days up to the chosen day: their footprints, filtered by
   satellite, with the image id and its link in the Copernicus Data Space catalogue
   (`POST /v1/images`).
