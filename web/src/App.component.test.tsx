@@ -189,9 +189,12 @@ describe("App", () => {
     render(<App />);
     await screen.findByRole("list", { name: PASS_LIST });
     const timeline = screen.getByRole("region", { name: "Timeline" });
-    expect(fake.sources.get("footprints")).toMatchObject({
-      features: [{ geometry: footprint }],
-    });
+    // The map gets the swaths in an effect, which may run just after the list shows.
+    await waitFor(() =>
+      expect(fake.sources.get("footprints")).toMatchObject({
+        features: [{ geometry: footprint }],
+      }),
+    );
 
     // 12:00 on the first day: the 06:52 pass is more than two hours away.
     fireEvent.change(within(timeline).getByRole("slider"), { target: { value: "12" } });
