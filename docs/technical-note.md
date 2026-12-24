@@ -84,12 +84,13 @@ That explanation is likely, not verified granule by granule. NISAR frames are pu
 than a month late; over September 2026, 22 of 23 predicted passes have a frame and none of the
 106 frames is unexplained.
 
-**Depths.** `marsad-check-depths` compares `depth_at` with 15 independent soundings from
-R.V. Meteor stations (1965) and a 2007 core, in the Gulf of Oman, the Strait of Hormuz and
-the Persian Gulf west of Musandam ([results](depth-check.md)). On GEBCO_2026, twelve of the
-fifteen are within about 12 % of the published depth and ten within 25 m. Two of the large
-differences are on the steep slope of the Gulf of Oman, where a 1965 position uncertainty
-of about a kilometre is worth hundreds of metres. One Persian Gulf point
+**Depths.** `marsad-check-depths` compares `depth_at` with 20 independent points: soundings
+from R.V. Meteor stations (1965) and a 2007 core in the Gulf of Oman, the Strait of Hormuz and
+the Persian Gulf west of Musandam, and five near-shore points off Sharjah, Ajman and Umm al
+Quwain ([results](depth-check.md)). On GEBCO_2026, sixteen of the twenty are within about 12 %
+of the published depth and fifteen within 25 m; the near-shore points agree within 3.2 m. Two of
+the large differences are on the steep slope of the Gulf of Oman, where a 1965 position
+uncertainty of about a kilometre is worth hundreds of metres. One Persian Gulf point
 (GIK01195, -127 m, a position rounded to 0.1 degree next to Greater Tunb) is unexplained and
 listed as such.
 
