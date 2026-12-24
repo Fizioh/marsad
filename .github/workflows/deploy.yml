@@ -40,7 +40,7 @@ jobs:
             echo "::error::not a version: $version"; exit 1
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: v${{ steps.version.outputs.version }}
       - name: Log in to GHCR
@@ -70,7 +70,7 @@ jobs:
       VERSION: ${{ needs.images.outputs.version }}
       DEPLOY_DIR: ${{ vars.DEPLOY_DIR || '/opt/marsad' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: v${{ needs.images.outputs.version }}
       - name: Check the deployment settings
