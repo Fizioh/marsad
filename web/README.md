@@ -32,7 +32,7 @@ their data (see [DATA_LICENSES.md](../DATA_LICENSES.md)).
 
 ## Run it
 
-Needs Node.js 20 or later, and the HTTP API for the click lookups (`docker compose up -d
+Needs Node.js 20.19+ or 22.13+, and the HTTP API for the click lookups (`docker compose up -d
 --wait` at the repository root starts it on port 8080, with this map's origin allowed).
 
 ```bash

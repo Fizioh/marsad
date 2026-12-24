@@ -358,7 +358,7 @@ to end tests:
 | Unit | `tests/unit/`, `tests/test_*.py` | nothing: HTTP is mocked, orbital elements come from `tests/fixtures/`, SATCAT status from a pre-filled cache | `pytest -m "not integration"` |
 | Integration | `tests/integration/` | PostGIS from Docker Compose | `pytest -m integration` |
 | End to end | `tests/e2e/` | PostGIS from Docker Compose for the loader tests; nothing for the MCP server over stdio; the `mcp` and `api` Compose services with `MARSAD_MCP_URL` and `MARSAD_API_URL` for the MCP server and the API over HTTP | `pytest -m e2e` |
-| Map (unit and component) | `web/src/*.test.ts(x)` | Node.js 20+: map style, API client and React components with a fake map, `fetch` is faked | `cd web && npm test` |
+| Map (unit and component) | `web/src/*.test.ts(x)` | Node.js 20.19+ or 22.13+: map style, API client and React components with a fake map, `fetch` is faked | `cd web && npm test` |
 | Map (end to end) | `web/e2e/` | Chromium from Playwright: the built map in a real browser, the API and map services answered by the test | `cd web && npm run test:e2e` |
 
 Integration tests load small synthetic rasters and polygons and call the lookups, directly

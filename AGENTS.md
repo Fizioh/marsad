@@ -31,7 +31,7 @@ HTTP API and drawn on a web map. Data lives in PostgreSQL + PostGIS.
 
 ## Setup
 
-Python 3.11 or later, Docker with Compose v2, Node.js 20+ for `web/`.
+Python 3.11 or later, Docker with Compose v2, Node.js 20.19+ or 22.13+ for `web/`.
 
 ```bash
 python -m venv .venv && source .venv/bin/activate
