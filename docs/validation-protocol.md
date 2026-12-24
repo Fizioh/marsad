@@ -105,6 +105,13 @@ track, which is still well inside one swath crossing of the area; SGP4 with fres
 is expected to be much better than that, and the swath model (`docs/swath-model.md`) adds a
 known bias of a few seconds at the Sentinel-1 near edge (issue #9).
 
+## Inputs to save in time
+
+Elements are only published for now, not for a past date. The `Validation inputs` workflow
+prints them every Sunday evening, with the Sentinel-2 image names of the 14 days before: copy
+the elements to `validation/elements-<period start>.txt` the evening before the period, and the
+names to a file for `--images` once it is over.
+
 ## Output
 
 `validation/passes-<period start>.csv` with one row per pass or data take (satellite,
