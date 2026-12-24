@@ -17,6 +17,7 @@ import {
   lookupPoint,
 } from "./api";
 import { DEMO_BBOX } from "./config";
+import { formatPoint } from "./coordinates";
 import AcquisitionList from "./AcquisitionList";
 import ImageList from "./ImageList";
 import PassList from "./PassList";
@@ -276,7 +277,7 @@ export default function App() {
           <dl aria-live="polite">
             <dt>Point</dt>
             <dd>
-              {lookup.lat.toFixed(4)}° N, {lookup.lon.toFixed(4)}° E
+              {formatPoint(lookup.lon, lookup.lat)}
             </dd>
             <dt>Depth</dt>
             <dd>{lookup.depth}</dd>
