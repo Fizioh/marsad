@@ -42,14 +42,14 @@ The pass and image tools need no database: [uv](https://docs.astral.sh/uv/) can 
 start the server in one command, from any directory.
 
 ```bash
-uvx --from git+https://github.com/Fizioh/marsad marsad-mcp
+uvx marsad
 ```
 
-Once the first version is on PyPI, `uvx marsad` (or `pipx run marsad`) will do the same.
-To add it to Claude Code, or to any client that reads a JSON configuration:
+`pipx run marsad` does the same, and `uvx --from git+https://github.com/Fizioh/marsad marsad`
+runs the development version. To add it to Claude Code, or to any client that reads a JSON configuration:
 
 ```bash
-claude mcp add marsad -- uvx --from git+https://github.com/Fizioh/marsad marsad-mcp
+claude mcp add marsad -- uvx marsad
 ```
 
 ```json
@@ -57,7 +57,7 @@ claude mcp add marsad -- uvx --from git+https://github.com/Fizioh/marsad marsad-
   "mcpServers": {
     "marsad": {
       "command": "uvx",
-      "args": ["--from", "git+https://github.com/Fizioh/marsad", "marsad-mcp"]
+      "args": ["marsad"]
     }
   }
 }
@@ -276,15 +276,13 @@ grading and how to add a provider: [docs/evals.md](docs/evals.md).
 
 Work is split into blocks. Each block ends with a review before the next one starts.
 
-**Block 1: MCP server (target v0.1.0)**
+**Block 1: MCP server (v0.1.0)**
 - Done: repository structure, CI, PostGIS in Docker Compose; demonstration area and depth
   control points; GEBCO bathymetry and Marine Regions zones in PostGIS; orbit propagation
   from CelesTrak elements, swath model, passes over a polygon; the MCP tools, with input
   validation and request limits; optional OAuth tokens over HTTP.
 - Measured: pass timing against ESA acquisition plans, one threshold missed
   ([report](docs/validation/2026-12-pass-timing.md)).
-- Still open: the PyPI release
-  ([docs/releasing.md](docs/releasing.md)).
 
 **Block 2: map and image catalogue (merged ahead of v0.1.0, which includes it)**
 - Done: read-only HTTP API on top of the same functions; 2D MapLibre map with bathymetry,
@@ -485,11 +483,11 @@ kilometre on steep slopes, so read large differences there with care.
 ## Technical note
 
 The design choices, validation and limits of v0.1.0 are summarised in the
-[technical note](docs/technical-note.md) (draft until v0.1.0 is released).
+[technical note](docs/technical-note.md).
 Block 2 (the map, the HTTP API and the link between predicted passes and published
 images, with the concordance measured on real data) has its own
 [technical note](docs/technical-note-block-2.md).
-Releases follow [docs/releasing.md](docs/releasing.md); the notes of the first one are drafted in
+Releases follow [docs/releasing.md](docs/releasing.md); the notes of the first one are in
 [docs/release-notes/v0.1.0.md](docs/release-notes/v0.1.0.md).
 
 ## Contributing

@@ -7,6 +7,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-24
+
 ### Added
 
 - VIIRS on NOAA-20 and NOAA-21: pass predictions (`viirs`, 3040 km swath, day and night
@@ -143,7 +145,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   (OP-51).
 - MCP tool `available_images`: Sentinel images acquired over a zone in a period, from the
   Copernicus Data Space STAC catalogue (OP-52).
-- Release notes of v0.1.0 (draft, `docs/release-notes/v0.1.0.md`).
+- Release notes of v0.1.0 (`docs/release-notes/v0.1.0.md`).
 - `server.json` and a manual **MCP registry** workflow to list the package in the official MCP
   registry, `uvx marsad` as a second name of `marsad-mcp`, and ready entries for the other
   directories (`docs/distribution.md`).
@@ -221,3 +223,6 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Map: satellites that pass many times (VIIRS sees the whole area about four times a day) no
   longer add up to a veil that hides the sea.
 - Map: the outlines of the catalogue images show with their list only, not over the passes.
+
+[Unreleased]: https://github.com/Fizioh/marsad/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/Fizioh/marsad/releases/tag/v0.1.0

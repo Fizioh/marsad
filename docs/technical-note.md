@@ -1,6 +1,6 @@
 # Which satellite sees which sea area, and when: technical note on Marsad v0.1.0
 
-> **Draft** until v0.1.0 is released. Every figure below is measured on real data.
+> Published with v0.1.0. Every figure below is measured on real data.
 
 ## The problem
 
