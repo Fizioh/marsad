@@ -5,12 +5,12 @@ import { useEffect, useRef, useState } from "react";
 import {
   type Acquisition,
   CHECK_DAYS,
-  IMAGE_DAYS,
   type Image,
   type Pass,
   describeDepth,
   describeZone,
   fetchAcquisitions,
+  describeImages,
   fetchImages,
   fetchPasses,
   fetchTracks,
@@ -183,7 +183,7 @@ export default function App() {
       .then((found) => {
         if (cancelled) return;
         setImages(found);
-        setImageStatus(`${found.length} images in the ${IMAGE_DAYS} days up to ${day}`);
+        setImageStatus(describeImages(found.length, day));
       })
       .catch((error: unknown) => {
         if (!cancelled) setImageStatus(message(error));

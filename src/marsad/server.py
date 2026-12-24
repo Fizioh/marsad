@@ -226,7 +226,9 @@ def create_server(
         orbit direction and relative orbit (WRS-2 path for Landsat), cloud cover for optical
         images and a link to the catalogue item. Sentinel-2 images are cut in 110 km
         tiles and Landsat images in 185 km scenes, so one acquisition can appear as
-        several images. Metadata only: no image is downloaded. Sources: Copernicus Data
+        several images. At most ``limit`` images are returned, the newest: when the answer has
+        that many, older ones may be missing, so raise ``limit`` or shorten the period.
+        Metadata only: no image is downloaded. Sources: Copernicus Data
         Space Ecosystem catalogue, credit "Copernicus Sentinel data [year]"; USGS
         LandsatLook catalogue, credit "Landsat imagery courtesy of the U.S. Geological
         Survey"; NASA CMR (Alaska Satellite Facility) for NISAR, NASA open data. NISAR

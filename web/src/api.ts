@@ -166,6 +166,16 @@ export interface Image {
 /** Days of catalogue images listed, ending with the chosen day. */
 export const IMAGE_DAYS = 7;
 
+/** Most images listed; the API returns the newest ones. */
+export const IMAGE_LIMIT = 100;
+
+/** "12 images in the 7 days up to 2026-12-14", or that older ones are left out. */
+export function describeImages(count: number, day: string): string {
+  const period = `the ${IMAGE_DAYS} days up to ${day}`;
+  if (count < IMAGE_LIMIT) return `${count} ${count === 1 ? "image" : "images"} in ${period}`;
+  return `The newest ${count} images of ${period}. Older ones are not listed: choose an earlier day or fewer satellites`;
+}
+
 /** Images acquired over ``zone`` in the ``IMAGE_DAYS`` UTC days ending with ``day``. */
 export async function fetchImages(
   zone: GeoJSON.Polygon,
@@ -186,7 +196,7 @@ export async function fetchImages(
       end: end.toISOString(),
       collections: satellites,
       include_footprint: true,
-      limit: 100,
+      limit: IMAGE_LIMIT,
     }),
   });
   if (!response.ok) throw await apiError(response);
