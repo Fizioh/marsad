@@ -43,11 +43,7 @@ export default function SharePanel({ view, location = window.location }: Props) 
           </button>
         </>
       ) : (
-        <p className="hint">
-          {view.satellites.length === 0
-            ? "Choose a satellite to get an MCP call."
-            : "This list has no MCP tool yet: the HTTP API answers it."}
-        </p>
+        <p className="hint">Choose a satellite to get an MCP call.</p>
       )}
       <p className="hint" aria-live="polite">
         {copied}

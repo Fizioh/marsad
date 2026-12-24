@@ -15,7 +15,7 @@ The reference answers come from Marsad's own tools, run in a **frozen environmen
 - orbital elements from [`evals/elements.tle`](../evals/elements.tle), real element
   sets of 10 to 13 December 2026, instead of CelesTrak;
 - satellite status from the built-in mission dates, instead of SATCAT;
-- no image catalogue and no database: `available_images`, `depth_at` and
+- no image catalogue and no database: `available_images`, `past_passes`, `depth_at` and
   `maritime_zone_at` answer with an error.
 
 So the suite measures the **agent**, not the accuracy of Marsad's predictions: an agent
@@ -71,7 +71,7 @@ marsad-eval run --agent anthropic --model claude-opus-5-5 \
 ```
 
 The `anthropic` agent reads its credentials from the environment (`ANTHROPIC_API_KEY`).
-It gets the four MCP tools, the server's instructions and a short system prompt
+It gets the five MCP tools, the server's instructions and a short system prompt
 ([`agents.py`](../src/marsad/evals/agents.py)), and may make up to 12 tool calls per
 question. A declined request counts as a wrong answer: no fallback to another model, so
 the score is the model's own. `--category` and `--limit` run part of the suite.

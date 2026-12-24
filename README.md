@@ -39,6 +39,7 @@ Institute, Maritime Boundaries v12, with no legal value.*
 | --- | --- | --- |
 | `next_passes` | a zone (polygon or loaded maritime zone name), satellites, horizon in days | passes sorted by time: satellite, real start and end (also for passes in progress at the window edges), maximum elevation |
 | `available_images` | a zone, a period (at most 31 days, default the last 7), collections, maximum cloud cover | Sentinel-1, Sentinel-2, Landsat 8/9, NISAR and VIIRS images actually acquired over the zone, newest first: id, satellite, time, orbit, cloud cover, catalogue link (Copernicus Data Space, USGS LandsatLook and NASA CMR STAC, metadata only) |
+| `past_passes` | a zone, a past period (at most 30 days, default the last 7), satellites | the passes of the period, each with the ids of the images taken during it and a status: `image_found`, `no_image` or `not_yet_published` |
 | `depth_at` | longitude, latitude (WGS84) | depth, data source and resolution; handles land and out-of-coverage points |
 | `maritime_zone_at` | longitude, latitude (WGS84) | the EEZ or territorial sea containing the point, "land" or "high seas" |
 
@@ -91,8 +92,8 @@ real orbital elements of 10 to 13 December):
 | Sentinel-2B | optical | 15 Dec 06:52:05 | 06:52:30 | 73° | descending |
 | Sentinel-2A | optical | 15 Dec 07:02:00 | 07:02:30 | 88° | descending |
 
-Each one is an opportunity, not a promise of an image: `available_images` says which passes
-were really recorded.
+Each one is an opportunity, not a promise of an image: once they are over, `past_passes` says
+which ones were really recorded.
 
 ## Guides
 
@@ -130,7 +131,7 @@ HTTP API have [their own](docs/technical-note-block-2.md).
 - No pass prediction for satellites other than Sentinel-1, Sentinel-2, Landsat 8, Landsat 9, NISAR, NOAA-20 and NOAA-21.
 - No guarantee that an image was actually acquired during a predicted pass: Marsad predicts
   geometry, not acquisition plans. Past passes can be checked against the published images
-  (`POST /v1/acquisitions`, [docs/concordance.md](docs/concordance.md)).
+  (`past_passes`, [docs/concordance.md](docs/concordance.md)).
 - No global coverage at first: the demonstration area is the coast of Sharjah, the Gulf of
   Oman and the approach to the Strait of Hormuz.
 - No legal advice: maritime boundaries come from public datasets and can be disputed.

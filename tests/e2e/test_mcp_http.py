@@ -46,6 +46,7 @@ def test_http_server_lists_the_tools_and_reaches_the_database(url):
     assert {t.name for t in tools.tools} == {
         "next_passes",
         "available_images",
+        "past_passes",
         "depth_at",
         "maritime_zone_at",
     }
