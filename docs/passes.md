@@ -36,7 +36,7 @@ A zone that crosses the antimeridian (±180° longitude) can be given in two way
 - as one polygon whose longitudes go past 180°, for example 175° to 185° (or -185° to
   -175°). Longitudes from -360° to 360° are accepted.
 
-Both forms give the same passes. Internally, the parts of the zone are shifted by 360° so
+Both forms give the same passes, and the image search accepts them too. Internally, the parts of the zone are shifted by 360° so
 that the zone is continuous (here 175° to 185°), and parts that touch along the
 antimeridian are merged; the satellite tracks are expressed around the zone centroid in
 the same frame. The `footprint` of a pass is returned with longitudes in [-180°, 180°],

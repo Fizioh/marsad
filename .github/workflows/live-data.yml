@@ -126,6 +126,18 @@ jobs:
               print(f"- {i.acquired:%Y-%m-%d %H:%M} {i.satellite} {i.orbit_direction} "
                     f"orbit {i.relative_orbit} cloud {i.cloud_cover} `{i.id}`")
           assert images, "no image found: the catalogue query is probably wrong"
+
+          # The newest are kept when there are more than the limit, and a zone across the
+          # antimeridian (Fiji) is searched on both sides.
+          from marsad.queries import images_over
+
+          few = search_images(tuple(DEMO_BBOX), end - timedelta(days=14), end, limit=5)
+          assert few[-1].acquired == images[-1].acquired, "not the newest images"
+          fiji = {"type": "Polygon", "coordinates": [
+              [[177, -19], [183, -19], [183, -15], [177, -15], [177, -19]]]}
+          found = images_over(fiji, end - timedelta(days=14), end, limit=200)
+          print(f"\n{len(found)} images over Fiji, across the antimeridian.")
+          assert found, "no image across the antimeridian"
           PY
       - name: Landsat images of the last 16 days over the demonstration area
         run: |
