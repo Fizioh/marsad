@@ -32,7 +32,7 @@ from marsad.orbits.celestrak import TLE, parse_tle
 from marsad.orbits.propagation import to_satellite
 from marsad.passes import next_passes
 from marsad.validation import compare
-from marsad.validation.plans import DataTake, read_plan
+from marsad.validation.plans import read_plans
 from marsad.validation.timing import interval_over_zone
 
 DEFAULT_SATELLITES = ("SENTINEL-1C", "SENTINEL-1D", "SENTINEL-2B", "SENTINEL-2C")
@@ -114,7 +114,7 @@ def measure(
     sats = resolve_satellites(list(satellites), on=start, status_source=None)
     names = {s.name for s in sats}
 
-    takes: list[DataTake] = [t for path in plan_files for t in read_plan(path)]
+    takes = read_plans(plan_files)
     takes_by_mode: dict[str, int] = {}
     reference: list[compare.Interval] = []
     skipped = 0
@@ -220,7 +220,8 @@ def render_markdown(m: Measurement, csv_name: str) -> str:
         f"# Pass validation, {m.start.date().isoformat()} to {m.end.date().isoformat()}",
         "",
         "Measured with [docs/validation-protocol.md](../docs/validation-protocol.md), "
-        f"version 1.0. Rows: [{csv_name}]({csv_name}).",
+        f"version 1.2. Rows: `{csv_name}`, written next to this file but not published: it "
+        "holds times taken from the ESA plans.",
         "",
         f"**Result: {'PASS' if v.passed else 'FAIL'}**"
         + ("" if v.passed else " (" + "; ".join(v.reasons) + ")"),

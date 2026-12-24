@@ -147,6 +147,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `server.json` and a manual **MCP registry** workflow to list the package in the official MCP
   registry, `uvx marsad` as a second name of `marsad-mcp`, and ready entries for the other
   directories (`docs/distribution.md`).
+- First timing validation against the ESA acquisition plans, 14 to 28 December 2026: all 31 data
+  takes predicted, 95th percentile of 33 s for a threshold of 30 s
+  (`docs/validation/2026-12-pass-timing.md`, `validation/`).
 
 ### Changed
 
@@ -173,6 +176,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- `marsad-validate-passes` reads the footprints of the real Sentinel-1 plans (bare rings) and
+  footprints that cross the antimeridian, and reads each moment from one plan only when
+  successive plans overlap (validation protocol 1.1).
 - Map: a point south of the equator or west of Greenwich is written with S and W instead of a
   minus sign before N and E.
 - The README's relative links work on the PyPI page: they are made absolute at build time.

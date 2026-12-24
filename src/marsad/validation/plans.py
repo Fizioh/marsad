@@ -2,7 +2,8 @@
 
 The plans are KML files with one ``Placemark`` per planned data take: its times are in
 ``ExtendedData`` (``ObservationTimeStart`` / ``ObservationTimeStop``) or in a
-``TimeSpan``, its footprint in one or more ``Polygon`` elements. The reader does not
+``TimeSpan``, its footprint in one or more ``Polygon`` elements (Sentinel-2) or in a bare
+``LinearRing`` (Sentinel-1). The reader does not
 depend on the namespace or on the exact field names, which differ between the
 Sentinel-1 and Sentinel-2 plans and between plan versions.
 """
@@ -11,14 +12,18 @@ from __future__ import annotations
 
 import re
 import xml.etree.ElementTree as ET
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
+from shapely.affinity import translate
 from shapely.geometry import MultiPolygon, Polygon
 from shapely.ops import unary_union
 
 _SATELLITE = re.compile(r"\bS(?:ENTINEL)?[-_ ]?([12])([A-D])\b", re.IGNORECASE)
+#: Planning period in a plan's file name: ..._20261203T120000_20261221T150000.kml
+_PERIOD = re.compile(r"(\d{8}T\d{6})_(\d{8}T\d{6})", re.IGNORECASE)
 _START_KEYS = ("observationtimestart", "starttime", "start", "begin")
 _STOP_KEYS = ("observationtimestop", "stoptime", "stop", "end")
 _ID_KEYS = ("datatakeid", "datatake", "id")
@@ -103,8 +108,26 @@ def _ring(text: str) -> list[tuple[float, float]]:
     return points
 
 
+def _polygon(ring: list[tuple[float, float]]) -> Polygon | None:
+    """A ring as a polygon with continuous longitudes, which may go past ±180°.
+
+    Without this, a footprint that crosses the antimeridian would cover every longitude.
+    None for a ring around a pole, whose longitudes do not come back to their start.
+    """
+    if len(ring) < 3:
+        return None
+    unwrapped = [ring[0]]
+    for lon, lat in ring[1:]:
+        previous = unwrapped[-1][0]
+        unwrapped.append((lon - 360.0 * round((lon - previous) / 360.0), lat))
+    closing = ring[0][0] - unwrapped[-1][0]
+    if abs(closing) > 180.0:
+        return None
+    return Polygon(unwrapped).buffer(0)
+
+
 def _footprint(placemark: ET.Element) -> Polygon | MultiPolygon | None:
-    polygons = []
+    rings = []
     for polygon in _children(placemark, "Polygon"):
         outer = [
             c
@@ -113,11 +136,20 @@ def _footprint(placemark: ET.Element) -> Polygon | MultiPolygon | None:
             for c in _children(b, "coordinates")
         ]
         if outer and outer[0].text:
-            ring = _ring(outer[0].text)
-            if len(ring) >= 3:
-                polygons.append(Polygon(ring).buffer(0))
+            rings.append(_ring(outer[0].text))
+    if not rings:
+        rings = [
+            _ring(coordinates.text)
+            for ring in _children(placemark, "LinearRing")
+            for coordinates in _children(ring, "coordinates")
+            if coordinates.text
+        ]
+    polygons = [p for p in map(_polygon, rings) if p is not None and not p.is_empty]
     if not polygons:
         return None
+    # Pieces on both sides of the antimeridian go next to the first one.
+    first = polygons[0].centroid.x
+    polygons = [translate(p, -360.0 * round((p.centroid.x - first) / 360.0)) for p in polygons]
     merged = unary_union(polygons)
     return merged if isinstance(merged, Polygon | MultiPolygon) else None
 
@@ -156,4 +188,42 @@ def read_plan(path: Path | str) -> list[DataTake]:
                 source=path.name,
             )
         )
+    return takes
+
+
+def plan_period(name: str) -> tuple[datetime, datetime] | None:
+    """The planning period in a plan's file name, or None."""
+    match = _PERIOD.search(name)
+    if match is None:
+        return None
+    start, end = (
+        datetime.strptime(text.upper(), "%Y%m%dT%H%M%S").replace(tzinfo=UTC)
+        for text in match.groups()
+    )
+    return start, end
+
+
+def read_plans(paths: Iterable[Path | str]) -> list[DataTake]:
+    """The data takes of several plans, each moment of a satellite read from one plan only.
+
+    Successive plans of a satellite overlap. The plan that starts first is used until the
+    end of its period, then the next one (docs/validation-protocol.md, Reference). A plan
+    whose file name has no period is read whole.
+    """
+    takes: list[DataTake] = []
+    dated = []
+    for path in map(Path, paths):
+        period = plan_period(path.name)
+        if period is None:
+            takes += read_plan(path)
+        else:
+            dated.append((period, path.name, read_plan(path)))
+    dated.sort(key=lambda plan: plan[:2])
+    for satellite in sorted({t.satellite for *_, plan in dated for t in plan}):
+        covered: datetime | None = None
+        for (_, end), _, plan in dated:
+            own = [t for t in plan if t.satellite == satellite]
+            takes += [t for t in own if covered is None or t.start >= covered]
+            if own:
+                covered = end if covered is None else max(covered, end)
     return takes

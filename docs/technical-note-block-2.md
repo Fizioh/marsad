@@ -78,7 +78,8 @@ every Monday.
 What this does not measure is the **timing** of each pass to the second. That is the
 subject of the comparison with the ESA acquisition plans
 ([validation-protocol.md](validation-protocol.md)),
-which needs a full planning period and has not run yet.
+measured over 14 to 28 December 2026: the median difference is under 8 s, but the 95th
+percentile misses its threshold ([report](validation/2026-12-pass-timing.md)).
 
 **Tests.** Unit tests mock every HTTP call. Integration and end-to-end tests run on the
 Docker Compose stack (PostGIS, MCP server, API). The map has component tests and a

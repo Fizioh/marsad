@@ -1,7 +1,9 @@
 # Validation protocol for satellite passes
 
-- **Version:** 1.0
+- **Version:** 1.2
 - **Written:** 2026-12-13, before any measurement (OP-37). The measurement itself is OP-38.
+- **Changed:** 2026-12-24, version 1.1 before any measurement, once the real plans could be
+  read, then 1.2 after the first one, about publication only. See [Changes](#changes).
 - **Rule:** this protocol is fixed before the first run. Any change after a run is a new
   version of this file, with its date and the reason, and results are published for every
   version, including disappointing ones.
@@ -28,7 +30,9 @@ times and the ground footprint.
 Why this reference: it comes from the operator's mission planning, not from public orbital
 elements, so it does not share Marsad's inputs (CelesTrak GP elements, SGP4) or its swath
 model. The plans are published before the acquisitions and can change; the protocol uses
-the **last plan published before the start of the period**, and records its file name.
+the **last plan published before the start of the period**, and records its file name. When
+that plan ends before the period does, the next published plan is used from the end of the
+first one. Each moment is read from one plan only.
 
 A secondary check, reported but not used for the pass/fail decision: acquisition times of
 images actually published in the Copernicus catalogue over the same period (STAC, OP-51).
@@ -41,7 +45,7 @@ images actually published in the Copernicus catalogue over the same period (STAC
 | Satellites | Sentinel-1C, Sentinel-1D (IW mode); Sentinel-2B, Sentinel-2C (MSI). Sentinel-2A is left out: its extended campaign ends on 2026-12-31 |
 | Period | 14 days, starting on the first Monday 00:00 UTC after the measurement script is merged |
 | Marsad version | the commit the measurement runs on, recorded with the results |
-| Orbital elements | CelesTrak GP elements downloaded once, at most 24 h before the start of the period, and stored with the results |
+| Orbital elements | Public GP elements (CelesTrak, or a mirror of the same Space-Track sets) saved once, at most 24 h before the start of the period, and stored with the results |
 | Marsad call | `next_passes(zone, satellites, 14, start)` with default options (Sentinel-2 descending passes only) |
 
 ## Matching
@@ -92,7 +96,7 @@ known bias of a few seconds at the Sentinel-1 near edge (issue #9).
 predicted start and end, reference start and end, match, deltas), and
 `validation/passes-<period start>.md` with the metrics table, the thresholds, pass/fail,
 the reference file names, the element epochs, the Marsad commit and the machine. Both are
-produced by one command (OP-38) and committed.
+produced by one command (OP-38); the Markdown report is committed, the CSV file is not.
 
 ## Known limits
 
@@ -101,3 +105,23 @@ produced by one command (OP-38) and committed.
 - The reference footprint is the operator's, the predicted one is Marsad's simplified
   swath; footprint shape is not compared, only timing over the zone.
 - Results hold for this zone and period only.
+
+## Changes
+
+**1.2, 24 December 2026, after the first measurement.** The measurement is unchanged. The CSV
+file is no longer committed: ESA's
+[terms](https://sentinels.copernicus.eu/web/sentinel/terms-conditions) do not allow material
+from its website to be redistributed, and the rows hold planned times. Anyone can produce the
+file again with the command of the report.
+
+**1.1, 24 December 2026, before any measurement.** No threshold, metric, zone, satellite or
+period changed.
+
+- **Plans that end early.** The last Sentinel-2B plan published before 14 December 2026 stops on
+  21 December at 15:00 UTC, so no single plan covers the period. The next plan takes over from
+  there. It was published on 16 December, after the start of the period.
+- **Source of the elements.** The sets saved in the 24 hours before the period come from public
+  mirrors of the Space-Track catalogue (`evals/elements.tle`), not from CelesTrak directly.
+- **Reading the plans.** Sentinel-1 plans give footprints as bare rings, which the reader did not
+  accept, and footprints that cross the antimeridian were read as covering every longitude. Both
+  are fixed in the code.

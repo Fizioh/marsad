@@ -18,7 +18,7 @@ from marsad.orbits.propagation import subpoints, to_satellite
 from marsad.orbits.swath import get_swath_model, swath_polygon_from_track
 from marsad.passes.compute import find_passes
 from marsad.validation import compare
-from marsad.validation.plans import DataTake, read_plan, satellite_name
+from marsad.validation.plans import DataTake, plan_period, read_plan, read_plans, satellite_name
 from marsad.validation.run import main, measure
 from marsad.validation.timing import interval_over_zone, is_ascending
 from tle_samples import FIXTURES, T0, load_fixture_tles
@@ -113,6 +113,57 @@ def test_read_plan_reads_times_satellite_mode_and_footprint(tmp_path, timespan):
     assert read.start.tzinfo is not None
     assert isinstance(read.footprint, Polygon)
     assert read.footprint.symmetric_difference(take.footprint).area < 1e-4 * take.footprint.area
+
+
+def _bare_ring_kml(ring):
+    coordinates = " ".join(f"{lon},{lat},0" for lon, lat in ring)
+    return (
+        '<kml xmlns="http://www.opengis.net/kml/2.2"><Placemark><ExtendedData>'
+        '<Data name="SatelliteId"><value>S1C</value></Data>'
+        '<Data name="Mode"><value>IW</value></Data></ExtendedData>'
+        "<TimeSpan><begin>2026-12-14T02:00:00</begin><end>2026-12-14T02:05:00</end></TimeSpan>"
+        f"<LinearRing><coordinates>{coordinates}</coordinates></LinearRing></Placemark></kml>"
+    )
+
+
+def test_read_plan_reads_the_bare_rings_of_sentinel_1_plans(tmp_path):
+    ring = [(54, 22), (57, 22), (56, 27), (53, 27), (54, 22)]
+    path = tmp_path / "S1C.kml"
+    path.write_text(_bare_ring_kml(ring))
+    (take,) = read_plan(path)
+    assert take.satellite == "SENTINEL-1C"
+    assert take.footprint.equals(Polygon(ring))
+
+
+def test_footprint_across_the_antimeridian_stays_there(tmp_path):
+    path = tmp_path / "S1C.kml"
+    path.write_text(_bare_ring_kml([(179, 22), (-178, 22), (-179, 27), (178, 27), (179, 22)]))
+    (take,) = read_plan(path)
+    assert take.footprint.area == pytest.approx(15)
+    assert interval_over_zone(take, ZONE) is None
+    assert interval_over_zone(take, box(-180, 23, -179, 25)) is not None
+    assert interval_over_zone(take, box(179, 23, 180, 25)) is not None
+
+
+def test_overlapping_plans_are_read_one_at_a_time(tmp_path):
+    passes = _passes(S2B, "s2-msi", days=12)
+    takes = [_take(S2B, "s2-msi", p, 100, 100, satellite="SENTINEL-2B") for p in passes]
+    first = tmp_path / "S2B_MP_ACQ__KML_20261203T120000_20261218T000000.kml"
+    second = tmp_path / "S2B_MP_ACQ__KML_20261216T120000_20270104T150000.kml"
+    first.write_text(_kml([t for t in takes if t.start < datetime(2026, 12, 18, tzinfo=UTC)]))
+    second.write_text(_kml([t for t in takes if t.start > datetime(2026, 12, 16, 12, tzinfo=UTC)]))
+    read = read_plans([second, first])
+    assert sorted(t.start for t in read) == sorted(t.start for t in takes)
+    boundary = datetime(2026, 12, 18, tzinfo=UTC)
+    assert all((t.source == first.name) == (t.start < boundary) for t in read)
+
+
+def test_plan_period():
+    assert plan_period("s1c_mp_user_20261211t173841_20270102t200600.kml") == (
+        datetime(2026, 12, 11, 17, 38, 41, tzinfo=UTC),
+        datetime(2027, 1, 2, 20, 6, tzinfo=UTC),
+    )
+    assert plan_period("plan.kml") is None
 
 
 def test_satellite_names():

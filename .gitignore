@@ -29,3 +29,6 @@ data/cache/
 
 # Database dumps from db/backup.sh
 backups/
+
+# Rows of marsad-validate-passes hold planned times that ESA does not let us republish
+validation/*.csv
