@@ -64,8 +64,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
       - name: Install
@@ -99,8 +99,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
       - name: Install
@@ -253,8 +253,8 @@ jobs:
     env:
       MARSAD_DATA_DIR: ${{ github.workspace }}/data/raw
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
       - name: Create .env with throwaway database passwords
@@ -272,7 +272,7 @@ jobs:
           marsad-load-zones
           echo "ZONES_S=$(( $(date +%s) - start ))" >> "$GITHUB_ENV"
       - name: Restore the clipped GEBCO grid
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           # A few MB for the demonstration area, instead of the 4 GB global archive.
           path: data/raw/gebco_2026_demo.tif
@@ -405,7 +405,7 @@ jobs:
           docker push "$image:demo-$(date -u +%Y-%m-%d)"
       - name: Keep the reports
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: live-data-reports
           path: depth-check.md

@@ -20,7 +20,7 @@ jobs:
     env:
       MCP_PUBLISHER_VERSION: v1.8.28
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Version of the package, which must be on PyPI
         run: |
           version=$(grep -Po '__version__ = "\K[^"]+' src/marsad/__init__.py)
