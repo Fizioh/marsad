@@ -220,7 +220,7 @@ def render_markdown(m: Measurement, csv_name: str) -> str:
         f"# Pass validation, {m.start.date().isoformat()} to {m.end.date().isoformat()}",
         "",
         "Measured with [docs/validation-protocol.md](../docs/validation-protocol.md), "
-        ff"version 1.2. Rows: `{csv_name}`, written next to this file but not published: it "
+        f"version 1.2. Rows: `{csv_name}`, written next to this file but not published: it "
         "holds times taken from the ESA plans.",
         "",
         f"**Result: {'PASS' if v.passed else 'FAIL'}**"
