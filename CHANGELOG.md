@@ -9,6 +9,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- MCP tool `past_passes`: the past passes over a sea area, each with the images taken during it,
+  as the HTTP API already gave. The map's "Share this view" offers this call for its
+  last-30-days list.
 - Pass validation protocol 2.0: `marsad-validate-passes` measures apart the edges where the
   recording begins or ends over the area, needs at least 10 uncut starts and ends for a
   verdict, and compares planned and real Sentinel-2 data take starts (`--images`).

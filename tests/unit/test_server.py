@@ -35,7 +35,13 @@ def server(tle_source):
 
 def test_server_lists_the_four_read_only_tools(server):
     tools = {tool.name: tool for tool in list_tools(server)}
-    assert set(tools) == {"next_passes", "available_images", "depth_at", "maritime_zone_at"}
+    assert set(tools) == {
+        "next_passes",
+        "available_images",
+        "past_passes",
+        "depth_at",
+        "maritime_zone_at",
+    }
     for tool in tools.values():
         assert tool.description
         assert tool.output_schema is not None
@@ -396,3 +402,44 @@ def test_available_images_searches_both_sides_of_the_antimeridian(tle_source):
         assert not result.is_error, result.content[0].text
         assert boxes == [(177.0, -20.0, 180.0, -15.0), (-180.0, -20.0, -177.0, -15.0)]
         assert [i["id"] for i in result.structured_content["result"]] == ["ACROSS"]
+
+
+def test_past_passes_pairs_each_pass_with_its_images(tle_source):
+    server = _image_server(tle_source, [])
+    result = call(
+        server,
+        "past_passes",
+        {
+            "zone": DEMO_ZONE,
+            "satellites": ["sentinel-2"],
+            "start": "2026-12-01T00:00:00Z",
+            "end": "2026-12-08T00:00:00Z",
+        },
+    )
+    assert not result.is_error, result.content[0].text
+    rows = result.structured_content["result"]
+    assert [r["pass"]["start"] for r in rows] == sorted(r["pass"]["start"] for r in rows)
+    found = [r for r in rows if r["status"] == "image_found"]
+    assert found and all(r["pass"]["satellite"] == "SENTINEL-2B" for r in found)
+    assert {i for r in found for i in r["image_ids"]} <= {"IMG_1", "IMG_3"}
+    assert any(r["status"] == "no_image" for r in rows)
+
+
+def test_past_passes_defaults_to_the_last_seven_days(tle_source):
+    calls = []
+    result = call(_image_server(tle_source, calls), "past_passes", {"zone": DEMO_ZONE})
+    assert not result.is_error, result.content[0].text
+    # The search starts an hour early, for Sentinel-2 data takes.
+    assert all((c["end"] - c["start"]).days == 7 for c in calls) and calls
+
+
+@pytest.mark.parametrize(
+    ("period", "message"),
+    [
+        ({"start": "2026-11-01T00:00:00Z", "end": "2026-12-08T00:00:00Z"}, "longer than 30 days"),
+        ({"start": "2026-12-08T00:00:00Z", "end": "2099-01-01T00:00:00Z"}, "in the past"),
+    ],
+)
+def test_past_passes_refuses_a_bad_period(tle_source, period, message):
+    result = call(_image_server(tle_source, []), "past_passes", {"zone": DEMO_ZONE, **period})
+    assert result.is_error and message in result.content[0].text

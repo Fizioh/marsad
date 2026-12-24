@@ -2,7 +2,7 @@
  * What the map shows, as a link anyone can open and as the MCP call an agent can make to get
  * the same answer. Kept apart from the components so it is tested without a browser.
  */
-import { IMAGE_DAYS, utcToday } from "./api";
+import { CHECK_DAYS, IMAGE_DAYS, utcToday } from "./api";
 import { DEMO_BBOX } from "./config";
 import { bboxPolygon } from "./style";
 
@@ -12,6 +12,8 @@ export type List = (typeof LISTS)[number];
 
 /** Days of passes listed from the chosen day. */
 export const PASS_DAYS = 3;
+
+const HOUR_MS = 3_600_000;
 
 /** The state of the map that a link carries. */
 export interface ViewState {
@@ -74,15 +76,16 @@ export function viewLink(view: ViewState, location: { origin: string; pathname: 
 
 /** A call to one of the Marsad MCP server's tools. */
 export interface McpCall {
-  tool: "next_passes" | "available_images";
+  tool: "next_passes" | "available_images" | "past_passes";
   arguments: Record<string, unknown>;
 }
 
 /**
- * The MCP call that answers what the view shows: the passes listed, or the catalogue images.
- * The last-30-days check has no MCP tool yet (the HTTP API answers it), so it gets none.
+ * The MCP call that answers what the view shows: the passes listed, the catalogue images, or
+ * the past passes with their images. The last one ends at the last full hour, so that the
+ * call does not change each time it is shown.
  */
-export function mcpCall(view: ViewState): McpCall | null {
+export function mcpCall(view: ViewState, now = new Date()): McpCall | null {
   if (view.satellites.length === 0) return null;
   const zone = bboxPolygon(DEMO_BBOX).geometry;
   if (view.list === "passes") {
@@ -112,5 +115,15 @@ export function mcpCall(view: ViewState): McpCall | null {
       },
     };
   }
-  return null;
+  const end = new Date(Math.floor(now.getTime() / HOUR_MS) * HOUR_MS);
+  const start = new Date(end.getTime() - CHECK_DAYS * 24 * HOUR_MS);
+  return {
+    tool: "past_passes",
+    arguments: {
+      zone,
+      satellites: view.satellites,
+      start: start.toISOString().replace(".000Z", "Z"),
+      end: end.toISOString().replace(".000Z", "Z"),
+    },
+  };
 }

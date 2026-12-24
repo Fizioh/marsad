@@ -15,7 +15,7 @@ HTTP API and drawn on a web map. Data lives in PostgreSQL + PostGIS.
 
 | Path | What it holds |
 | --- | --- |
-| `src/marsad/server.py` | the MCP server (`marsad-mcp`): tools `next_passes`, `available_images`, `depth_at`, `maritime_zone_at`; stdio or streamable HTTP |
+| `src/marsad/server.py` | the MCP server (`marsad-mcp`): tools `next_passes`, `available_images`, `past_passes`, `depth_at`, `maritime_zone_at`; stdio or streamable HTTP |
 | `src/marsad/api.py` | the HTTP API (`marsad-api`, FastAPI, `api` extra): `/v1/*` and `/health` |
 | `src/marsad/passes/` | pass prediction over a polygon, ground tracks, zone checks and limits |
 | `src/marsad/orbits/` | CelesTrak elements and SATCAT status, propagation (Skyfield), swath model |

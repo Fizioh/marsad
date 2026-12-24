@@ -77,8 +77,19 @@ describe("MCP call of a view", () => {
     });
   });
 
-  it("has no call without a satellite, or for the past check", () => {
+  it("asks past_passes for the 30 days up to the last full hour", () => {
+    const now = new Date("2026-12-24T17:41:12.345Z");
+    expect(mcpCall({ ...FALLBACK, satellites: ["sentinel-1"], list: "checks" }, now)).toMatchObject({
+      tool: "past_passes",
+      arguments: {
+        satellites: ["sentinel-1"],
+        start: "2026-11-24T17:00:00Z",
+        end: "2026-12-24T17:00:00Z",
+      },
+    });
+  });
+
+  it("has no call without a satellite", () => {
     expect(mcpCall({ ...FALLBACK, satellites: [] })).toBeNull();
-    expect(mcpCall({ ...FALLBACK, list: "checks" })).toBeNull();
   });
 });
