@@ -309,8 +309,97 @@ body {
   margin-left: 110px;
 }
 
+/*
+ * Phones: the map, the timeline and the panel one under the other instead of panels over the
+ * map, which hid the area it shows. Only the panel scrolls.
+ */
 @media (width <= 720px) {
+  .app {
+    display: grid;
+    grid-template-rows: minmax(0, 11fr) auto minmax(0, 12fr);
+  }
+
+  .map,
+  .panel,
   .timeline {
-    left: 12px;
+    position: relative;
+    inset: auto;
+  }
+
+  .map {
+    grid-row: 1;
+  }
+
+  .timeline {
+    grid-row: 2;
+    padding: 8px 16px;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .panel {
+    grid-row: 3;
+    max-width: none;
+    max-height: none;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  /* One list to scroll, not a list inside a scrolling panel. */
+  .panel .passes {
+    max-height: none;
+  }
+
+  /* Every satellite on one line: their colours and the list below tell them apart. */
+  .lanes {
+    position: relative;
+    height: 24px;
+  }
+
+  .lane {
+    position: absolute;
+    inset: 0;
+    height: auto;
+    pointer-events: none;
+  }
+
+  .lane-name {
+    display: none;
+  }
+
+  .mark {
+    pointer-events: auto;
+  }
+
+  .timeline input[type="range"] {
+    width: 100%;
+    margin-left: 0;
+  }
+}
+
+/* Fingers: choices far enough apart to hit the right one. */
+@media (pointer: coarse) {
+  .legend label,
+  .views label {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    min-height: 40px;
+  }
+
+  .legend,
+  .views {
+    row-gap: 0;
+  }
+
+  .legend input,
+  .views input {
+    width: 18px;
+    height: 18px;
+  }
+
+  .panel button,
+  .timeline-bar button {
+    min-height: 40px;
   }
 }

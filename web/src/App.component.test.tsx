@@ -15,7 +15,7 @@ vi.mock("maplibre-gl", () => {
     addControl() {}
     on(event: string, handler: (event?: unknown) => void) {
       this.handlers.set(event, handler);
-      if (event === "load") queueMicrotask(() => handler());
+      if (event === "style.load") queueMicrotask(() => handler());
     }
     getSource(id: string) {
       return { setData: (data: unknown) => fake.sources.set(id, data) };
