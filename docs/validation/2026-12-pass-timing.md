@@ -3,7 +3,7 @@
 - Date run: 2026-12-24
 - Commit: `0840cf7a1148` (branch of the pull request that added this report); same rows as the first run, at `f7a8174813ca`
 - Author: Benosmane Yassine, run by a coding agent
-- Status: Draft, waiting for the maintainer's reading
+- Status: Published
 - Reproduce with: the command under [Data](#data)
 
 **Result: FAIL.** Every planned data take over the area was predicted, and the median

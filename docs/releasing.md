@@ -10,7 +10,6 @@ Marsad follows [Semantic Versioning](https://semver.org/) and keeps a
 2. Everything the version promises is merged. For v0.1.0 (end of block 1):
    - the pass validation has run and its results are in `validation/` (OP-38), linked from
      the README and the [technical note](technical-note.md), whatever the verdict;
-   - the open points at the top of the [release notes](release-notes/v0.1.0.md) are settled;
    - the installation check of [install-check.md](install-check.md) is up to date.
 3. No open issue labelled as a blocker for the version.
 
