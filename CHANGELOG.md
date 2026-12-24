@@ -207,3 +207,6 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   orbit altitude (30.86° to 46.00°, SentiWiki) instead of the 29.1° to 46.0° envelope over
   the orbit: it is 250 km wide at 693 km, the nominal IW swath, instead of 274 km, and pass
   start and end times are no longer up to about 3 seconds too generous (#9).
+- Map on a phone: the map, the timeline and the panel sit one under the other; the panels used
+  to cover the area shown. On a wide screen the map is fitted beside them. The passes no longer
+  wait for every background tile to load.

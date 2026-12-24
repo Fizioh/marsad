@@ -130,3 +130,21 @@ test("the map loads with its passes, and a pass can be chosen", async ({ page })
 
   expect(errors).toEqual([]);
 });
+
+test("on a phone, the map, its timeline and its panel do not overlap", async ({ page }) => {
+  await page.setViewportSize({ width: 412, height: 839 });
+  await page.goto("/?day=2026-12-14");
+  const list = page.getByRole("list", { name: "Passes over the demonstration area" });
+  await list.getByRole("button", { name: /SENTINEL-2B/ }).click();
+
+  const boxOf = async (selector: string) => (await page.locator(selector).boundingBox())!;
+  const [map, timeline, panel] = [await boxOf(".map"), await boxOf(".timeline"), await boxOf(".panel")];
+  expect(map.height).toBeGreaterThan(290);
+  expect(map.y + map.height).toBeLessThanOrEqual(timeline.y + 1);
+  expect(timeline.y + timeline.height).toBeLessThanOrEqual(panel.y + 1);
+  expect(panel.height).toBeGreaterThan(290);
+
+  // The answer to a tap on the sea shows, even from the bottom of the list.
+  await page.mouse.click(map.x + map.width / 2, map.y + map.height / 2);
+  await expect(page.getByText("Depth 88 m")).toBeInViewport();
+});

@@ -83,9 +83,29 @@ function bounds(geometry: GeoJSON.Polygon | GeoJSON.MultiPolygon): LngLatBoundsL
   return [Math.min(...lons), Math.min(...lats), Math.max(...lons), Math.max(...lats)];
 }
 
+/** Below this width the panels are around the map, not over it (see App.css). */
+const STACKED = "(width <= 720px)";
+
+/**
+ * Padding that keeps what the map is fitted to out from under the panel (left) and the
+ * timeline (bottom), plus ``margin`` pixels, less on a small map.
+ */
+function freePadding(map: HTMLElement, margin: number) {
+  const { clientWidth: width, clientHeight: height } = map;
+  const around = Math.min(margin, width / 10, height / 10);
+  if (window.matchMedia(STACKED).matches) return around;
+  return {
+    top: around,
+    right: around,
+    bottom: around + Math.min(280, height * 0.4),
+    left: around + Math.min(332, width * 0.5),
+  };
+}
+
 export default function App() {
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<maplibregl.Map | null>(null);
+  const panel = useRef<HTMLElement>(null);
   const [loaded, setLoaded] = useState(false);
   const [lookup, setLookup] = useState<Lookup | null>(null);
   // The view a link asked for; kept in the address bar as it changes, so it can be shared.
@@ -118,16 +138,21 @@ export default function App() {
       container: container.current,
       style: mapStyle(),
       bounds: DEMO_BBOX,
-      fitBoundsOptions: { padding: 40 },
-      attributionControl: { compact: false },
+      fitBoundsOptions: { padding: freePadding(container.current, 40) },
+      // Folded behind a button by MapLibre once the map moves, on narrow screens only.
+      attributionControl: {},
     });
     map.current = instance;
     instance.addControl(new maplibregl.NavigationControl(), "top-right");
     instance.addControl(new maplibregl.ScaleControl({ unit: "nautical" }), "bottom-left");
-    instance.on("load", () => setLoaded(true));
+    // Not "load", which waits for every tile: the passes must show even when the services
+    // behind the background map are slow or down.
+    instance.on("style.load", () => setLoaded(true));
     instance.on("click", async (event) => {
       const { lng: lon, lat } = event.lngLat.wrap();
       setLookup({ lon, lat, depth: "…", zone: "…" });
+      // On a phone the panel may be scrolled down its list: show the answer.
+      if (window.matchMedia(STACKED).matches) panel.current?.scrollTo({ top: 0 });
       const { depth, zone } = await lookupPoint(lon, lat);
       setLookup({
         lon,
@@ -214,7 +239,9 @@ export default function App() {
         : images[index] && imageFeatures([images[index]]);
     map.current?.getSource<GeoJSONSource>("selected")?.setData(data ?? EMPTY);
     const geometry = (view === "passes" ? passes[index] : images[index])?.footprint;
-    if (geometry) map.current?.fitBounds(bounds(geometry), { padding: 80 });
+    if (geometry && container.current) {
+      map.current?.fitBounds(bounds(geometry), { padding: freePadding(container.current, 80) });
+    }
   }, [selected, view, passes, images]);
 
   const reset = () => {
@@ -237,7 +264,7 @@ export default function App() {
 
   return (
     <div className="app">
-      <aside className="panel">
+      <aside ref={panel} className="panel">
         <h1>Marsad</h1>
         <p>Which satellite sees which sea area, and when.</p>
         {lookup ? (
