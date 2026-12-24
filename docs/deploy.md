@@ -19,17 +19,20 @@ The map calls the API on the same origin, so no cross-origin access is allowed.
 ## Deploy a version
 
 Pushing a version tag (`vX.Y.Z`, see [releasing.md](releasing.md)) starts the **Deploy**
-workflow (`.github/workflows/deploy.yml`):
+workflow (`.github/workflows/deploy.yml`), which builds the two images from the tag and
+pushes them to GHCR. It does not touch the server.
 
-1. it builds the two images from the tag and pushes them to GHCR;
+To update the server, run the same workflow by hand (Actions tab, **Deploy**, "Run
+workflow") with the version:
+
+1. it builds and pushes the images again from the tag;
 2. it copies the Compose files and the database scripts to the server;
 3. on the server, it pulls the images of that version and runs
    `docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --wait`;
 4. it waits until `https://<domain>/health` reports the new version.
 
-To roll back, run the workflow by hand (Actions tab, **Deploy**, "Run workflow") with the
-previous version. The database is not touched by a deployment; back it up first if a
-version changes its schema ([backup.md](backup.md)).
+To roll back, run it with the previous version. The database is not touched
+by a deployment; back it up first if a version changes its schema ([backup.md](backup.md)).
 
 ## One-time setup
 

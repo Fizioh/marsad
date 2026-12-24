@@ -34,7 +34,8 @@ FROM python:3.13-slim AS runtime
 LABEL org.opencontainers.image.title="marsad" \
       org.opencontainers.image.description="MCP server and HTTP API: satellite passes, depth and maritime zones" \
       org.opencontainers.image.source="https://github.com/Fizioh/marsad" \
-      org.opencontainers.image.licenses="Apache-2.0"
+      org.opencontainers.image.licenses="Apache-2.0" \
+      io.modelcontextprotocol.server.name="io.github.Fizioh/marsad"
 
 RUN groupadd --system --gid 10001 marsad \
     && useradd --system --uid 10001 --gid marsad --home-dir /home/marsad --create-home \
