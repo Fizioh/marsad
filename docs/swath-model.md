@@ -132,6 +132,7 @@ generous, so a granule can list the area when the swath only comes near it.
   of the pass. For Sentinel-1, which looks to the side, it is not the incidence
   angle of the radar.
 - A pass already in progress at the start of the search, or still in progress at
-  its end, is cut at that time.
+  its end, keeps its real start and end and is flagged with
+  `overlaps_window_edge`, see [passes.md](passes.md).
 - Zones must not span more than 180° of longitude. A zone crossing the antimeridian
   is accepted, see [passes.md](passes.md#zones-crossing-the-antimeridian).

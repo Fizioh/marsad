@@ -50,6 +50,35 @@ marsad-check-concordance --days 30 --output concordance.md
 The Live data check workflow runs the same command every Monday and prints the report in its
 summary.
 
+## Results of 21 December 2026
+
+First weekly run with all five families (Live data check, run
+[50800851414](https://github.com/Fizioh/marsad/actions/runs/50800851414), commit 8617348).
+Period: 2026-11-21 12:30 to 2026-12-21 12:30 UTC, demonstration area.
+
+**256 of 276 predicted passes (93 %) produced at least one image; 16 of 1146 catalogue images
+are not accounted for by a predicted pass.** The total is dominated by VIIRS, which records
+continuously: read the rates per satellite.
+
+| Satellite | Passes checked | With image | Without image | Rate | Too recent |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| LANDSAT-8 | 10 | 6 | 4 | 60 % | 1 |
+| LANDSAT-9 | 10 | 8 | 2 | 80 % | 1 |
+| NISAR | 0 | 0 | 0 | n/a | 21 |
+| NOAA-20 | 84 | 82 | 2 | 98 % | 6 |
+| NOAA-21 | 87 | 87 | 0 | 100 % | 3 |
+| SENTINEL-1C | 25 | 21 | 4 | 84 % | 1 |
+| SENTINEL-1D | 24 | 21 | 3 | 88 % | 0 |
+| SENTINEL-2A | 12 | 7 | 5 | 58 % | 0 |
+| SENTINEL-2B | 12 | 12 | 0 | 100 % | 0 |
+| SENTINEL-2C | 12 | 12 | 0 | 100 % | 0 |
+
+- All 16 unexplained images are NOAA-20 granules. The catalogue's VIIRS footprints are
+  generous ([swath-model.md](swath-model.md)), which probably explains them; it was not
+  checked granule by granule.
+- No Sentinel or Landsat image is unexplained.
+- The period overlaps the run of 13 December by 22 days, so the two are not independent.
+
 ## NISAR, September 2026
 
 NISAR frames are published more than a month late, so the live data check also runs the

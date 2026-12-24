@@ -1,12 +1,11 @@
 [build-system]
-requires = ["hatchling>=1.25"]
+requires = ["hatchling>=1.25", "hatch-fancy-pypi-readme>=24.1"]
 build-backend = "hatchling.build"
 
 [project]
 name = "marsad"
-dynamic = ["version"]
+dynamic = ["version", "readme"]
 description = "Which satellite sees which sea area, and when. An MCP server for satellite pass prediction and bathymetry lookups, built on PostGIS and open data."
-readme = "README.md"
 keywords = ["mcp", "satellite", "sentinel", "maritime", "bathymetry", "postgis"]
 license = "Apache-2.0"
 license-files = ["LICENSE"]
@@ -82,12 +81,25 @@ include = [
     "/src",
     "/tests",
     "/docs",
+    "/evals",
+    "/data/demo",
     "/CHANGELOG.md",
     "/DATA_LICENSES.md",
 ]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/marsad"]
+
+# The README links to files of the repository; on the PyPI page those links must be absolute.
+[tool.hatch.metadata.hooks.fancy-pypi-readme]
+content-type = "text/markdown"
+
+[[tool.hatch.metadata.hooks.fancy-pypi-readme.fragments]]
+path = "README.md"
+
+[[tool.hatch.metadata.hooks.fancy-pypi-readme.substitutions]]
+pattern = '\]\((?!https?://|#|mailto:)([^)\s]+)\)'
+replacement = '](https://github.com/Fizioh/marsad/blob/main/\1)'
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
