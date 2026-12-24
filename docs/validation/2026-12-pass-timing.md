@@ -1,7 +1,7 @@
 # Validation report: timing of Sentinel passes against the ESA acquisition plans
 
 - Date run: 2026-12-24
-- Commit: `f7a8174813ca` (branch of the pull request that added this report)
+- Commit: `0840cf7a1148` (branch of the pull request that added this report); same rows as the first run, at `f7a8174813ca`
 - Author: Benosmane Yassine, run by a coding agent
 - Status: Draft, waiting for the maintainer's reading
 - Reproduce with: the command under [Data](#data)
