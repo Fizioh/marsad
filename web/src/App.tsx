@@ -99,7 +99,7 @@ function freePadding(map: HTMLElement, margin: number) {
     top: around,
     right: around,
     bottom: around + Math.min(280, height * 0.4),
-    left: around + Math.min(332, width * 0.5),
+    left: around + Math.min(364, width * 0.5),
   };
 }
 
