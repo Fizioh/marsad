@@ -17,6 +17,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import threading
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -148,6 +149,20 @@ def _write_cache(path: Path, tle: TLE) -> None:
     tmp.replace(path)
 
 
+_locks: dict[Path, threading.Lock] = {}
+_locks_guard = threading.Lock()
+
+
+def download_lock(path: Path) -> threading.Lock:
+    """Lock held while the cache file ``path`` is read and, if needed, downloaded.
+
+    The HTTP server answers requests in threads: without it, two requests that find the
+    cache empty would both download the same satellite.
+    """
+    with _locks_guard:
+        return _locks.setdefault(path.absolute(), threading.Lock())
+
+
 def fetch_tle(
     norad_id: int,
     *,
@@ -169,6 +184,13 @@ def fetch_tle(
         )
     now = now or datetime.now(UTC)
     path = cache_path(norad_id, root)
+    with download_lock(path):
+        return _cached_or_downloaded(norad_id, path, client, max_age, now)
+
+
+def _cached_or_downloaded(
+    norad_id: int, path: Path, client: httpx.Client | None, max_age: timedelta, now: datetime
+) -> TLE:
     cached = _read_cache(path)
     if cached and cached.fetched_at and now - cached.fetched_at < max_age:
         return cached

@@ -148,3 +148,21 @@ test("on a phone, the map, its timeline and its panel do not overlap", async ({ 
   await page.mouse.click(map.x + map.width / 2, map.y + map.height / 2);
   await expect(page.getByText("Depth 88 m")).toBeInViewport();
 });
+
+test("on a wide screen, the panel, the timeline and the scale do not cover each other", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1360, height: 820 });
+  await page.goto("/?day=2026-12-14");
+  await expect(page.getByRole("button", { name: /SENTINEL-1C/ }).first()).toBeVisible();
+  const box = async (selector: string) => {
+    const found = await page.locator(selector).boundingBox();
+    if (!found) throw new Error(`${selector} is not on the page`);
+    return found;
+  };
+  // As tall as a long list of passes makes it.
+  await page.locator(".panel").evaluate((panel) => (panel.style.height = "2000px"));
+  const panel = await box(".panel");
+  expect(panel.x + panel.width).toBeLessThanOrEqual((await box(".timeline")).x);
+  expect(panel.y + panel.height).toBeLessThanOrEqual((await box(".maplibregl-ctrl-scale")).y);
+});

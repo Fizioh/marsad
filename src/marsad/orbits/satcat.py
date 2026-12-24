@@ -29,7 +29,13 @@ from pathlib import Path
 
 import httpx
 
-from marsad.orbits.celestrak import DEFAULT_TIMEOUT, USER_AGENT, CelesTrakError, data_dir
+from marsad.orbits.celestrak import (
+    DEFAULT_TIMEOUT,
+    USER_AGENT,
+    CelesTrakError,
+    data_dir,
+    download_lock,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -164,42 +170,44 @@ def load_status(
     failure: Exception | None = None
     for norad_id in dict.fromkeys(norad_ids):
         path = cache_path(norad_id, root)
-        cached = _read_cache(path)
-        if cached and cached.fetched_at and now - cached.fetched_at < max_age:
-            records[norad_id] = cached
-            continue
-        if failure is None:
-            try:
-                record = parse_records(_download(norad_id, client), norad_id)
-            except (httpx.HTTPError, CelesTrakError) as exc:
-                # Stop downloading for this call: CelesTrak asks clients to stop on
-                # errors instead of trying again (and blocks those that do not).
-                failure = exc
-            else:
-                record = SatcatRecord(
-                    record.norad_id,
-                    record.name,
-                    record.ops_status_code,
-                    record.decay_date,
-                    fetched_at=now,
-                )
-                write_cache(path, record)
-                records[norad_id] = record
+        with download_lock(path):
+            cached = _read_cache(path)
+            if cached and cached.fetched_at and now - cached.fetched_at < max_age:
+                records[norad_id] = cached
                 continue
-        if cached:
-            logger.warning(
-                "SATCAT download for NORAD %s failed or skipped (%s); using cached status from %s",
-                norad_id,
-                failure,
-                cached.fetched_at,
-            )
-            records[norad_id] = cached
-        else:
-            logger.warning(
-                "no SATCAT status for NORAD %s (%s); using the built-in catalogue",
-                norad_id,
-                failure,
-            )
+            if failure is None:
+                try:
+                    record = parse_records(_download(norad_id, client), norad_id)
+                except (httpx.HTTPError, CelesTrakError) as exc:
+                    # Stop downloading for this call: CelesTrak asks clients to stop on
+                    # errors instead of trying again (and blocks those that do not).
+                    failure = exc
+                else:
+                    record = SatcatRecord(
+                        record.norad_id,
+                        record.name,
+                        record.ops_status_code,
+                        record.decay_date,
+                        fetched_at=now,
+                    )
+                    write_cache(path, record)
+                    records[norad_id] = record
+                    continue
+            if cached:
+                logger.warning(
+                    "SATCAT download for NORAD %s failed or skipped (%s); "
+                    "using cached status from %s",
+                    norad_id,
+                    failure,
+                    cached.fetched_at,
+                )
+                records[norad_id] = cached
+            else:
+                logger.warning(
+                    "no SATCAT status for NORAD %s (%s); using the built-in catalogue",
+                    norad_id,
+                    failure,
+                )
     return records
 
 
