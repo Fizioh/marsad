@@ -59,7 +59,7 @@ jobs:
           docker push "ghcr.io/fizioh/marsad-web:$VERSION"
 
   deploy:
-    # By hand only: a release must not put the open API online by itself (issue #20).
+    # By hand only: a release must not put the open API online by itself (ADR-0003).
     if: github.event_name == 'workflow_dispatch'
     needs: images
     runs-on: ubuntu-latest
