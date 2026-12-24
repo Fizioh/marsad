@@ -174,7 +174,6 @@ export default function App() {
     if (satellites.length === 0) {
       source("tracks")?.setData(EMPTY);
       source("footprints")?.setData(EMPTY);
-      source("images")?.setData(EMPTY);
       return;
     }
     let cancelled = false;
@@ -182,7 +181,6 @@ export default function App() {
     fetchImages(bboxPolygon(DEMO_BBOX).geometry, day, satellites)
       .then((found) => {
         if (cancelled) return;
-        source("images")?.setData(imageFeatures(found));
         setImages(found);
         setImageStatus(`${found.length} images in the ${IMAGE_DAYS} days up to ${day}`);
       })
@@ -229,6 +227,13 @@ export default function App() {
     const shown = time === null ? passes : passes.filter((pass) => isNear(pass, time));
     map.current?.getSource<GeoJSONSource>("footprints")?.setData(footprintFeatures(shown));
   }, [loaded, passes, time]);
+
+  // Outlines of the catalogue images, with their list only: a hundred of them hide the passes.
+  useEffect(() => {
+    if (!loaded) return;
+    const shown = view === "images" ? images : [];
+    map.current?.getSource<GeoJSONSource>("images")?.setData(imageFeatures(shown));
+  }, [loaded, view, images]);
 
   // Highlight the selected pass or image and zoom to its footprint.
   useEffect(() => {
