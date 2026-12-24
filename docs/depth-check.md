@@ -2,16 +2,16 @@
 
 This is the output of `marsad-check-depths` on the GEBCO_2026 grid loaded by the
 **Live data check** workflow, run
-[49173796172](https://github.com/Fizioh/marsad/actions/runs/49173796172) of
-13 December 2026 (commit 4be9c8a). Reproduce it with `marsad-check-depths` once the
+[51587820372](https://github.com/Fizioh/marsad/actions/runs/51587820372) of
+24 December 2026. Reproduce it with `marsad-check-depths` once the
 bathymetry is loaded (README, "Checking depths against the control points"). The
 points, their sources and their limits are described in
 [data/demo/README.md](../data/demo/README.md).
 
 ## Reading the results
 
-- **The grid is read correctly.** Twelve of the fifteen points are within about 12 % of
-  the published depth, and ten within 25 m. That includes 2 m at GIK01056 in the Strait
+- **The grid is read correctly.** Sixteen of the twenty points are within about 12 % of
+  the published depth, and fifteen within 25 m. That includes 2 m at GIK01056 in the Strait
   of Hormuz and 5 m at 774 m depth off Ras al Hadd.
 - **Large differences come from steep slopes.** GIK01066 (+222 m) and GIK01061 (-87 m)
   lie on the steep slope of the Gulf of Oman. There, a 1965 position uncertainty of about
@@ -21,12 +21,15 @@ points, their sources and their limits are described in
   16 m there, and the surrounding Gulf floor is under 100 m deep. Either the published
   position is too coarse for this spot or the depth was recorded differently. The point
   is kept as published and listed here as unexplained.
-- **The other Persian Gulf points agree.** Four of the five are within 12 m of their
-  published depth (between -12 m and +3 m).
+- **The other offshore Persian Gulf points agree.** Four of the five are within 12 m of
+  their published depth (between -12 m and +3 m).
+- **The near-shore points agree within 3.2 m.** Off Sharjah, Ajman and Umm al Quwain, in 4
+  to 14 m of water, four of the five are within 1.2 m. The tide is not corrected in the
+  published depths and GEBCO is rounded to the metre, so percentages mean little there.
 
 ## Report
 
-Generated on 2026-12-13 22:41 UTC with Marsad 0.0.1, from `data/demo/control_points.geojson`.
+Generated on 2026-12-24 12:53 UTC with Marsad 0.0.1, from `data/demo/control_points.geojson`.
 
 Depths in metres, positive down. Difference = Marsad minus reference; relative difference = difference / reference depth.
 
@@ -47,15 +50,20 @@ Depths in metres, positive down. Difference = Marsad minus reference; relative d
 | GIK01082 | 54.0000 | 26.1000 | 92.0 | 83.0 | -9.0 | -9.8 % | GEBCO_2026, 15" |
 | GIK01194 | 55.2500 | 26.0000 | 82.0 | 85.0 | +3.0 | +3.7 % | GEBCO_2026, 15" |
 | GIK01195 | 55.3000 | 26.2000 | 143.0 | 16.0 | -127.0 | -88.8 % | GEBCO_2026, 15" |
+| UAE coast 1 | 55.5178 | 25.5190 | 4.5 | 4.0 | -0.5 | -11.1 % | GEBCO_2026, 15" |
+| UAE coast 2 | 55.4739 | 25.5198 | 13.9 | 14.0 | +0.1 | +0.7 % | GEBCO_2026, 15" |
+| UAE coast 3 | 55.4834 | 25.4856 | 9.6 | 10.0 | +0.4 | +4.2 % | GEBCO_2026, 15" |
+| UAE coast 4 | 55.3825 | 25.4290 | 9.8 | 13.0 | +3.2 | +32.7 % | GEBCO_2026, 15" |
+| UAE coast 5 | 55.3589 | 25.3733 | 13.2 | 12.0 | -1.2 | -9.1 % | GEBCO_2026, 15" |
 
 ### Summary
 
-- Control points: 15
-- Compared (sea in the grid): 15
+- Control points: 20
+- Compared (sea in the grid): 20
 - On land in the grid: 0
 - Out of coverage: 0
-- Mean difference (bias): +11.1 m
-- Mean absolute difference: 43.5 m
-- Root mean square difference: 74.3 m
+- Mean difference (bias): +8.4 m
+- Mean absolute difference: 32.9 m
+- Root mean square difference: 64.4 m
 - Largest absolute difference: 222.0 m
-- Median absolute relative difference: 9.8 %
+- Median absolute relative difference: 9.4 %
