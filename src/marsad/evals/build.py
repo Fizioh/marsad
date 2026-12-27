@@ -11,7 +11,7 @@ from datetime import datetime, timedelta
 from typing import Any
 
 from marsad.evals.environment import REFERENCE_TIME, frozen_passes
-from marsad.evals.questions import CANNOT_ANSWER, OracleCall, Question, derive
+from marsad.evals.questions import CANNOT_ANSWER, AnswerType, OracleCall, Question, derive
 
 
 @dataclass(frozen=True)
@@ -89,7 +89,7 @@ def _passes_question(
     start: datetime,
     hours: float,
     text: str,
-    answer_type: str,
+    answer_type: AnswerType,
 ) -> Question:
     start, passes = _clean_window(area, satellites, start, hours)
     end = start + timedelta(hours=hours)

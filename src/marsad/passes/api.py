@@ -74,7 +74,7 @@ def next_passes(
         pydantic.ValidationError: invalid horizon or naive start datetime.
     """
     query = PassQuery(
-        satellites=satellites if isinstance(satellites, str) else list(satellites),
+        satellites=[satellites] if isinstance(satellites, str) else list(satellites),
         horizon_days=horizon_days,
         start=start,
     )

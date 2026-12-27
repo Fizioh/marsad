@@ -150,7 +150,7 @@ def grade(question: Question, answer: Any) -> bool:
     if kind == "enum":
         return isinstance(answer, str) and answer.strip().lower() == expected
     if kind == "satellites":
-        return isinstance(answer, list) and sorted(
-            {normalise_satellite(a) for a in answer}
-        ) == sorted(expected)
+        return isinstance(answer, list) and {normalise_satellite(a) for a in answer} == set(
+            expected
+        )
     raise ValueError(f"unknown answer type {kind!r}")

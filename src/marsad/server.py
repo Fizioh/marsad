@@ -57,7 +57,7 @@ Predictions are geometric: a pass means the sensor could image the area, not tha
 image was acquired. Depths and boundaries are not fit for navigation or legal use.
 """
 
-READ_ONLY = ToolAnnotations(readOnlyHint=True, destructiveHint=False, idempotentHint=True)
+READ_ONLY = ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True)
 
 Longitude = Annotated[
     float, Field(ge=-180, le=180, description="WGS84 longitude in degrees east (-180 to 180)")

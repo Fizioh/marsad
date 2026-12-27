@@ -31,6 +31,7 @@ from typing import Any
 import httpx
 from mcp.server.auth.provider import AccessToken
 from mcp.server.auth.settings import AuthSettings
+from pydantic import AnyHttpUrl
 
 logger = logging.getLogger(__name__)
 
@@ -79,8 +80,8 @@ class AuthConfig:
 
     def settings(self) -> AuthSettings:
         return AuthSettings(
-            issuer_url=self.issuer,
-            resource_server_url=self.resource,
+            issuer_url=AnyHttpUrl(self.issuer),
+            resource_server_url=AnyHttpUrl(self.resource),
             required_scopes=list(self.scopes) or None,
             validate_token_resource=True,
         )

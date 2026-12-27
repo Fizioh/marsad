@@ -102,7 +102,7 @@ class AnthropicAgent:
     async def answer(self, question: Question, client: Client) -> Transcript:
         started = time.monotonic()
         listed = await client.list_tools()
-        tools = [
+        tools: list[Any] = [
             {
                 "name": tool.name,
                 "description": tool.description or "",
@@ -113,7 +113,7 @@ class AnthropicAgent:
         system = SYSTEM_PROMPT
         if client.instructions:
             system += "\n\nInstructions of the Marsad server:\n" + client.instructions
-        messages: list[dict[str, Any]] = [{"role": "user", "content": question.question}]
+        messages: list[Any] = [{"role": "user", "content": question.question}]
         extra: dict[str, Any] = {}
         if self.effort:
             extra["output_config"] = {"effort": self.effort}

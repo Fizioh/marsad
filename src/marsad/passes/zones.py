@@ -62,7 +62,7 @@ def to_geometry(zone: Zone, resolver: ZoneResolver | None = None) -> Polygon | M
         if data is None:
             raise InvalidZoneError("the GeoJSON Feature has no geometry")
         try:
-            geometry = shape(data)
+            geometry = shape(dict(data))
         except (KeyError, TypeError, ValueError, AttributeError) as exc:
             raise InvalidZoneError(f"invalid GeoJSON geometry: {exc}") from exc
     else:

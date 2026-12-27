@@ -28,6 +28,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+from typing import Literal
 
 import numpy as np
 import shapely
@@ -55,7 +56,7 @@ class RawPass:
     start: datetime
     end: datetime
     max_elevation_deg: float
-    orbit_direction: str
+    orbit_direction: Literal["ascending", "descending"]
     footprint: BaseGeometry | None = None
     overlaps_window_edge: bool = False
 
@@ -124,7 +125,7 @@ class _FootprintTester:
         left, right = swath_edges(track, self.model)
         left, right = left[::2], right[::2]
         lines = shapely.linestrings(np.stack([left, right], axis=1))
-        return shapely.intersects(lines, self.zone)
+        return np.asarray(shapely.intersects(lines, self.zone))
 
     def bisect(self, outside: float, inside: float, tolerance_s: float) -> float:
         """Instant where the footprint enters or leaves the zone, to ``tolerance_s``."""
@@ -207,7 +208,9 @@ def find_passes(
             continue
         inside = np.unique(np.concatenate([[t_start], fine[first : last + 1], [t_end]]))
         lat_rate = np.diff(tester.track(np.array([t_start, t_end + 1.0])).lat)[0]
-        direction = "ascending" if lat_rate > 0 else "descending"
+        direction: Literal["ascending", "descending"] = (
+            "ascending" if lat_rate > 0 else "descending"
+        )
         if direction not in directions:
             continue
 

@@ -46,6 +46,7 @@ docker compose up -d --wait   # PostGIS, mcp and api services
 ```bash
 ruff check .
 ruff format --check .
+mypy                                         # types of src/marsad
 pytest -m "not integration"                  # unit tests, no database, no network
 pytest -m integration                        # needs docker compose up
 MARSAD_MCP_URL=http://127.0.0.1:8000/mcp MARSAD_API_URL=http://127.0.0.1:8080 \
@@ -84,8 +85,8 @@ API and MCP behind it). A pull request is mergeable only when CI is green.
   both together and update the README tables.
 - **MCP and API stay in step.** A new lookup gets a tool, an endpoint, tests for both and
   a line in the README.
-- **Style:** ruff (line length 100, rules `E F W I B UP SIM`), type hints, docstrings that
-  explain why. Code, comments, docs and commit messages are in English.
+- **Style:** ruff (line length 100, rules `E F W I B UP SIM`), type hints checked by mypy,
+  docstrings that explain why. Code, comments, docs and commit messages are in English.
 - Update `CHANGELOG.md` (Keep a Changelog, under `[Unreleased]`) when users would notice
   the change.
 
