@@ -212,7 +212,7 @@ def _iso(value: datetime) -> str:
 
 
 def _collections(names: Iterable[str]) -> list[str]:
-    ids = []
+    ids: list[str] = []
     catalogue_ids = {value.lower(): value for value in CATALOGUE_OF}
     for name in names:
         key = name.strip().lower()
@@ -234,7 +234,8 @@ def _search_catalogue(
     """Images of one catalogue, following ``next`` links up to ``limit`` or ``MAX_PAGES``."""
     images: list[Image] = []
     url: str | None = f"{root.rstrip('/')}/search"
-    method, payload = "POST", body
+    method = "POST"
+    payload: dict[str, Any] | None = body
     for _ in range(MAX_PAGES):
         if url is None or len(images) >= limit:
             break

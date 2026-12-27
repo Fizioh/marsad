@@ -79,6 +79,7 @@ pre-commit install           # once: runs ruff and the commit message check
 docker compose up -d --wait  # for the database tests
 ruff check .
 ruff format --check .
+mypy
 pytest
 ```
 

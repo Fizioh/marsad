@@ -121,3 +121,9 @@ def connect(
     return psycopg.connect(
         conninfo(read_only=read_only), autocommit=autocommit, connect_timeout=connect_timeout
     )
+
+
+def table_exists(conn: psycopg.Connection, table: str) -> bool:
+    """Whether ``table`` (``schema.name``) exists; it may be empty."""
+    row = conn.execute("SELECT to_regclass(%s) IS NOT NULL", (table,)).fetchone()
+    return row is not None and bool(row[0])

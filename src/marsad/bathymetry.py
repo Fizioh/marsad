@@ -9,7 +9,7 @@ raw value is also returned, unchanged, as ``elevation_m``.
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Any, Literal
 
 import psycopg
 from pydantic import BaseModel, Field
@@ -116,7 +116,7 @@ LIMIT 1
 
 def table_exists(conn: psycopg.Connection) -> bool:
     """Whether ``marsad.bathymetry`` exists (it may still be empty)."""
-    return conn.execute("SELECT to_regclass(%s) IS NOT NULL", (TABLE,)).fetchone()[0]
+    return db.table_exists(conn, TABLE)
 
 
 def depth_at(lon: float, lat: float, *, conn: psycopg.Connection | None = None) -> DepthResult:
@@ -143,7 +143,7 @@ def depth_at(lon: float, lat: float, *, conn: psycopg.Connection | None = None) 
         raise DataNotLoadedError(f"{TABLE} does not exist: run marsad-load-bathymetry")
     params = {"lon": point.longitude, "lat": point.latitude, "tol": EDGE_TOLERANCE_PX}
     row = conn.execute(DEPTH_QUERY, params).fetchone()
-    base = {"longitude": point.longitude, "latitude": point.latitude}
+    base: dict[str, Any] = {"longitude": point.longitude, "latitude": point.latitude}
     if row is None:
         return DepthResult(**base, status="out_of_coverage")
 

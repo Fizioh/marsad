@@ -10,7 +10,7 @@ that fall in no zone: a grid value of 0 m or above means land.
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Any, Literal
 
 import psycopg
 from pydantic import BaseModel, Field
@@ -140,11 +140,11 @@ def maritime_zone_at(
             return maritime_zone_at(lon, lat, conn=own)
 
     for table in TABLES:
-        if not conn.execute("SELECT to_regclass(%s) IS NOT NULL", (table,)).fetchone()[0]:
+        if not db.table_exists(conn, table):
             raise DataNotLoadedError(f"{table} does not exist: run marsad-load-zones")
 
     params = {"lon": point.longitude, "lat": point.latitude}
-    base = {"longitude": point.longitude, "latitude": point.latitude}
+    base: dict[str, Any] = {"longitude": point.longitude, "latitude": point.latitude}
     columns = ("zone_type", "name", "sovereign", "territory", "mrgid", "source")
     rows = conn.execute(ZONES_QUERY, params).fetchall()
     found = [Zone(**dict(zip(columns, row, strict=True))) for row in rows]
@@ -152,7 +152,8 @@ def maritime_zone_at(
         first, *others = found
         return ZoneResult(**base, **first.model_dump(), also_in=others)
 
-    if not conn.execute(EEZ_COVERAGE_QUERY, params).fetchone()[0]:
+    covered = conn.execute(EEZ_COVERAGE_QUERY, params).fetchone()
+    if covered is None or not covered[0]:
         return ZoneResult(**base, zone_type="out_of_coverage")
     land_source = _land_source(conn, point)
     if land_source is not None:
@@ -199,7 +200,7 @@ def zone_geometry(name: str, *, conn: psycopg.Connection | None = None) -> dict:
         with db.connect(autocommit=True, read_only=True) as own:
             return zone_geometry(name, conn=own)
 
-    if not conn.execute("SELECT to_regclass(%s) IS NOT NULL", (TABLES[0],)).fetchone()[0]:
+    if not db.table_exists(conn, TABLES[0]):
         raise DataNotLoadedError(f"{TABLES[0]} does not exist: run marsad-load-zones")
     row = conn.execute(ZONE_BY_NAME_QUERY, {"name": name}).fetchone()
     if row is not None:

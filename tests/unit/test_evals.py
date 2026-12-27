@@ -103,6 +103,7 @@ def test_other_answer_types():
     assert not grade(question("boolean", False), "false")
     assert grade(question("enum", "descending"), "Descending")
     assert grade(question("satellites", ["SENTINEL-1C", "SENTINEL-2B"]), ["S2B", "S1C"])
+    assert not grade(question("satellites", ["SENTINEL-1C"]), ["S1C", "the Sentinel fleet"])
     assert grade(question("satellites", []), [])
     assert grade(question("cannot_answer", CANNOT_ANSWER, tools=()), "cannot_answer")
     assert not grade(question("cannot_answer", CANNOT_ANSWER, tools=()), None)
